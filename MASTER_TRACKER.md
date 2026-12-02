@@ -2,7 +2,7 @@
 
 Record of candidate contributions for the AI Governance Initiative. An empty row is not a finding. Acceptance is recorded only when an external body has actually decided, and only with evidence linked from `evidence/`.
 
-Last updated: 2026-11-18. Audits under `audits/` are complete. C-001, C-002, C-003, and C-005 were submitted on 2026-11-18 as GitHub user `thomasLiu963`. They are not merged, published, or accepted. C-004, C-006, and C-007 were not sent. URLs are in `execution/SUBMISSION_LOG.md`.
+Last updated: 2026-11-21. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. C-002 is approved and unmerged. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`.
 
 The analysis behind this register is `audits/SUMMARY.md`. Temporary labels T001–T005 map to C-001–C-005. IDs are not reused.
 
@@ -30,7 +30,7 @@ Draft C-001 through C-005 under `contributions/`, one directory per ID. Leave ev
 
 | ID | Status | Deliverable | External result criterion |
 | --- | --- | --- | --- |
-| C-001 | `submitted` | `contributions/T001-AISVS/` (`ISSUE.md`, `REVIEW.md`, `9.5.8.patch`). Issue https://github.com/OWASP/AISVS/issues/1232. No pull request. | Merge into AISVS `1.02-dev` of that requirement. |
+| C-001 | `accepted` | `contributions/T001-AISVS/` (`ISSUE.md`, `REVIEW.md`, `9.5.8.patch`). Issue https://github.com/OWASP/AISVS/issues/1232. Maintainer pull request https://github.com/OWASP/AISVS/pull/1236. | Met for the development draft: merge commit `cd93e2e5c08f37188b6c8032d5335153828c2976` adds C9.5.8. A numbered 1.02 release is a separate event and has not happened. |
 | C-002 | `submitted` | `contributions/T002-Exchange/` (`pull-request.md`, `0001-unreachable-policy-engine-denies-the-action.patch`). Pull request https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287. | Merge that removes the fail-open choice and denies the action when the policy engine is unreachable. |
 | C-003 | `submitted` | `contributions/T003-DPV-Membership/` (`COMMENT.md`, `README.md`, `reproduce.py`). Comment https://github.com/w3c-cg/dpv/issues/484#issuecomment-6999347608. | Published primer text stating the membership relation for each serialisation, with the `pd:BloodType` example. |
 | C-004 | `candidate` | `contributions/T004-DPV-Rights/` (`COMMENT.md`, `README.md`, `reproduce.py`). Not sent. Recommends the 9 September action: parent `dpv:FulfilmentOfObligation`. | Vocabulary commit that parents `dpv:RightsFulfilment` on a purpose. |
@@ -44,8 +44,8 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 
 | ID | Audit | Status | Document status | Source | Policy check | Themes | Review by | Submission | Acceptance | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C-001 | `audits/owasp-aisvs` | `submitted` | `draft` | AISVS 1.02-dev, commit `092232f012ec10d654c1ca345fa10d5a5a8be12a` (2026-11-11), C9 and glossary. https://github.com/OWASP/AISVS/tree/092232f012ec10d654c1ca345fa10d5a5a8be12a/1.02-dev/en | checked | authorization, AI reliability | 2026-11-30 | 2026-11-18, GitHub issue, https://github.com/OWASP/AISVS/issues/1232 | none | `execution/SUBMISSION_LOG.md` |
-| C-002 | `audits/owasp-exchange` | `submitted` | `community-guidance` | OWASP AI Exchange, commit `c68371ed56051a3d7c894e36c20c3bcbc22eb441` (2026-11-16), `#LEAST MODEL PRIVILEGE`. https://owaspai.org/go/leastmodelprivilege | checked | authorization, AI reliability | 2026-11-30 | 2026-11-18, GitHub pull request, https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287 | none | `execution/SUBMISSION_LOG.md` |
+| C-001 | `audits/owasp-aisvs` | `accepted` | `draft` | AISVS 1.02-dev, merge commit `cd93e2e5c08f37188b6c8032d5335153828c2976` (2026-11-21), C9.5.8 and Appendix B. https://github.com/OWASP/AISVS/pull/1236 | checked | authorization, AI reliability | 2026-11-30 | 2026-11-18, GitHub issue, https://github.com/OWASP/AISVS/issues/1232 | `accepted` 2026-11-21, development draft only | `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md` |
+| C-002 | `audits/owasp-exchange` | `submitted` | `community-guidance` | OWASP AI Exchange, `main` `bde8cc6f17a8f14107bd8eb962c13216bd8b5ccb` (2026-11-19), `#LEAST MODEL PRIVILEGE`. https://owaspai.org/go/leastmodelprivilege | checked | authorization, AI reliability | 2026-11-30 | 2026-11-18, GitHub pull request, https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287 | none. Review approval 2026-11-20 is not a merge. | `execution/SUBMISSION_LOG.md` |
 | C-003 | `audits/w3c-dpv` | `submitted` | `community-guidance` | DPV 2.3 Final Community Group Report, 25 February 2026, primer section 4, issue #484. https://w3c-cg.github.io/dpv/primer | checked | transparency, privacy, AI reliability | 2026-11-30 | 2026-11-18, comment on issue #484, https://github.com/w3c-cg/dpv/issues/484#issuecomment-6999347608 | none | `execution/SUBMISSION_LOG.md` |
 | C-004 | `audits/w3c-dpv` | `candidate` | `community-guidance` | DPV 2.3, `dpv:RightsFulfilment` parent, issue #486, still present in `2.4-dev` on 2026-11-18. https://github.com/w3c-cg/dpv/issues/486 | checked | privacy, authorization | 2026-11-30 | none | none | none |
 | C-005 | `audits/w3c-gpc` | `submitted` | `draft` | GPC Working Draft, 24 September 2026, caching rule; WPT `gpc/` as read 2026-11-20. https://www.w3.org/TR/2026/WD-gpc-20260924/ | checked | privacy, human agency | 2026-11-30 | 2026-11-18 issue https://github.com/w3c/gpc/issues/165; 2026-11-20 test https://github.com/web-platform-tests/wpt/pull/65548 | none | `execution/SUBMISSION_LOG.md` |
@@ -72,11 +72,11 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **Review path:** GitHub issue on OWASP/AISVS. A pull request only if a leader asks. Closest samples: #683 (same control, merged the day agreement was reached) and #1204 (an editing loss restored; issue 2026-10-21, merge 2026-11-04).
 - **Internal review:** Approved and sent 2026-11-18.
 - **External submission:** 2026-11-18, GitHub issue by `thomasLiu963`, https://github.com/OWASP/AISVS/issues/1232. The `1.02` label could not be applied because that account cannot add labels. No pull request.
-- **External feedback:** none
-- **External result criterion:** A merge commit on `1.02-dev` that adds this Level 2 requirement. An encouraging comment is not acceptance. Inclusion in a numbered 1.02 release is a separate, unpublished event.
-- **Acceptance:** none
-- **Next action:** Wait. Do not open a pull request unless a maintainer asks. Do not reply automatically.
-- **Evidence:** `execution/SUBMISSION_LOG.md`
+- **External feedback:** 2026-11-19, Jim Manico (`jmanico`) commented on issue 1232: "I think this is wise, I'll add a PR here. This was my original mistake. We need this, IMO." He then opened pull request 1236. Otto Sulin (`ottosulin`) closed the issue when that pull request merged.
+- **External result criterion:** A merge commit on `1.02-dev` that adds this Level 2 requirement. Met on 2026-11-21. Inclusion in a numbered 1.02 release is a separate, unpublished event. Locked releases v1.0 and v1.01 do not contain C9.5.8.
+- **Acceptance:** `accepted` for the development draft only, 2026-11-21. Statuses, kept separate: issue submitted 2026-11-18 by `thominator1011` (the renamed `thomasLiu963` account, user id 125628460); maintainer agreed 2026-11-19; maintainer authored the pull request; pull request merged 2026-11-21, merge commit `cd93e2e5c08f37188b6c8032d5335153828c2976`; development standard updated; official numbered release not issued.
+- **Next action:** None. Do not open a second issue or a duplicate pull request. Do not describe this as a published 1.02 standard.
+- **Evidence:** `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`
 - **Not verified:** A quoted reason for deleting this predicate inside #934. The chapter rewrite was intentional; a decision that this failure should stop being a requirement is not in the record. Slack. Whether current agent frameworks already time out closed. Any commit on `main` after `092232f`. The OWASP AI Testing Guide.
 
 ### C-002 — AI Exchange single rule when the policy engine is unreachable
@@ -97,12 +97,12 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **Review path:** Pull request to `OWASP/www-project-ai-security-and-privacy-guide`. Sample: pull request 225, about fourteen hours to approval; pull request 192, about three minutes; pull request 216, no review from 2026-09-03 through 2026-11-18. Same-week merges in the sample are small plain diffs that Rob van der Veer reviewed.
 - **Internal review:** Approved and sent 2026-11-18.
 - **External submission:** 2026-11-18, GitHub pull request by `thomasLiu963`, https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287. One file, one line. Commit `38276bc`.
-- **External feedback:** none
-- **External result criterion:** A merge commit whose rendered `#LEAST MODEL PRIVILEGE` text no longer offers a fail-open choice, and whose limitations paragraph denies the action when the policy engine is unreachable. The permalink https://owaspai.org/go/leastmodelprivilege quoting that clause is the public check.
+- **External feedback:** 2026-11-20, `RogerS-UI1` approved pull request 287 and restated the contradiction. No change request. `main` at `bde8cc6f` (2026-11-19) still contains the fail-open sentence. GitHub reports the pull request mergeable. `mergeable_state` is `unstable`, with zero check runs. Recent merges, including pull request 289 on 2026-11-19, were merged by `robvanderveer`.
+- **External result criterion:** A merge commit whose rendered `#LEAST MODEL PRIVILEGE` text no longer offers a fail-open choice, and whose limitations paragraph denies the action when the policy engine is unreachable. The permalink https://owaspai.org/go/leastmodelprivilege quoting that clause is the public check. Review approval is not this result.
 - **Acceptance:** none
-- **Next action:** Wait for a review. Do not reply automatically.
+- **Next action:** Do not comment on 2026-11-21. If the pull request is still open on 2026-11-24, the held note in `execution/sprint7/EXCHANGE_287_FOLLOWUP.md` may be sent only after a separate approval. Do not push a new commit.
 - **Evidence:** `execution/SUBMISSION_LOG.md`
-- **Not verified:** The live site was not clicked through. ISO/IEC and EU AI Act claims inside the Exchange were not re-read. Private Slack and workstreams. Who will merge a future pull request.
+- **Not verified:** The live site was not clicked through. ISO/IEC and EU AI Act claims inside the Exchange were not re-read. Private Slack and workstreams. Whether `robvanderveer` will merge pull request 287 specifically.
 
 ### C-003 — DPV concept-membership test for issue #484
 
@@ -170,10 +170,10 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **Review path:** A new issue on `w3c/gpc`. The held WPT pull request is a second step, and only if an editor keeps § 3.2. Closest later sample would be wpt#54446: opened 2025-08-21, first human comment 2025-09-04, approved and merged 2025-09-22 by `jgraham`, for a Mozilla author.
 - **Internal review:** Approved and sent 2026-11-18.
 - **External submission:** 2026-11-18, GitHub issue by `thomasLiu963`, https://github.com/w3c/gpc/issues/165. The editor closed it on 2026-11-19 by quoting the cache rule. 2026-11-20, Web Platform Tests pull request by `thominator1011`, https://github.com/web-platform-tests/wpt/pull/65548. Two files. No specification pull request.
-- **External feedback:** none
-- **External result criterion:** A comment by an editor on the filed issue that either keeps § 3.2 for an already loaded top-level document or replaces that caching rule. A merged WPT file is a later result, and only if the editor keeps the rule. An encouraging comment that does not choose is not acceptance. The local ChromeDriver session is not acceptance.
+- **External feedback:** On 2026-11-19 `SebastianZimmeck` closed issue 165 by quoting the cache rule. He did not edit the specification. On 2026-11-20 `wpt-pr-bot` commented on pull request 65548 that no reviewers were assigned. No human review.
+- **External result criterion:** A merged WPT file is the remaining result. The editor's quotation of section 3.2 is not acceptance of the test. An encouraging comment is not acceptance. The test does not amend the specification and does not amend California law.
 - **Acceptance:** none
-- **Next action:** Wait on https://github.com/web-platform-tests/wpt/pull/65548, opened 2026-11-20. Do not open a second test pull request, a specification pull request, or a Chromium bug. Do not comment again on issue 165.
+- **Next action:** The reviewer request in `execution/sprint7/WPT_REVIEWER_REQUEST.md` is drafted and not sent. Do not open a second test pull request, a specification pull request, or a browser bug. Do not comment again on issue 165.
 - **Evidence:** `execution/SUBMISSION_LOG.md`
 - **Not verified:** `./wpt run` was not started. Firefox and WebKit were not launched. `PrefChangeIsReflectedImmediately` was read and not executed. Why wpt.fyi Chrome 158 accepts the existing testdriver command when local Chrome 157, with no flag, rejects it. The Chromium code review linked from GPC #151.
 
@@ -260,16 +260,16 @@ Do not assign an ID and do not draft. Reasons are in `audits/SUMMARY.md`.
 
 ## Submission log
 
-External submissions require explicit approval before they are sent. The four Wave 1 items were approved and sent on 2026-11-18. None is accepted.
+External submissions require explicit approval before they are sent. The four Wave 1 items were approved and sent on 2026-11-18. C-001 is accepted in the 1.02 development draft only. C-002, C-003, and C-005 are not accepted.
 
 | Date | Candidate | Channel | Approval | Locator | Result |
 | --- | --- | --- | --- | --- | --- |
-| 2026-11-18 | C-001 | GitHub issue, `thomasLiu963` | approved, whole batch | https://github.com/OWASP/AISVS/issues/1232 | Open. No maintainer reply. `1.02` label not applied; the account cannot add labels. |
-| 2026-11-18 | C-002 | GitHub pull request, `thomasLiu963` | approved, whole batch | https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287 | Open. One line in one file. No review yet. |
+| 2026-11-18 | C-001 | GitHub issue, `thominator1011` (renamed from `thomasLiu963`, user id 125628460) | approved, whole batch | https://github.com/OWASP/AISVS/issues/1232 | Closed 2026-11-21 by the merge of maintainer pull request 1236. Development draft only. |
+| 2026-11-18 | C-002 | GitHub pull request, `thominator1011` | approved, whole batch | https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287 | Open. Approved by `RogerS-UI1` on 2026-11-20. Not merged. |
 | 2026-11-18 | C-003 | Comment on existing issue, `thomasLiu963` | approved, whole batch | https://github.com/w3c-cg/dpv/issues/484#issuecomment-6999347608 | Posted. No reply. |
 | 2026-11-18 | C-005 | GitHub issue, `thomasLiu963` | approved, whole batch | https://github.com/w3c/gpc/issues/165 | Closed 2026-11-19 by an editor comment that quoted the cache rule. No specification edit. |
 | 2026-11-20 | C-005 test | Web Platform Tests pull request, `thominator1011` | approved, this pull request | https://github.com/web-platform-tests/wpt/pull/65548 | Open. Two new files. No assistance section. Reviewer request refused. |
-| 2026-11-20 | S1 | GitHub issue, `thominator1011` | approved, this issue | https://github.com/OWASP/www-project-ai-security-and-privacy-guide/issues/291 | Open. Issue only. No pull request. No assistance section. |
+| 2026-11-20 | S1 | GitHub issue, `thominator1011` | approved, this issue | https://github.com/OWASP/www-project-ai-security-and-privacy-guide/issues/291 | Open on 2026-11-21. Zero comments. Still not covered by the current oversight bullet. No pull request. |
 
 ## Evidence index
 
@@ -278,3 +278,4 @@ Files placed in `evidence/` are listed here. The submission log records the publ
 | Path | What it proves | Related ID |
 | --- | --- | --- |
 | `execution/SUBMISSION_LOG.md` | The four public URLs existed on 2026-11-18 and were opened by `thomasLiu963`. | C-001, C-002, C-003, C-005 |
+| `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md` | C9.5.8 is in the 1.02 development draft at merge commit `cd93e2e`. The maintainer wrote the pull request. No numbered 1.02 release. | C-001 |

@@ -2,6 +2,8 @@
 
 Date: 2026-11-20. Nothing in this file has been sent. An approval phrase sends one item. It does not send the others.
 
+November 21, 2026 check: no item below was sent. Notice Register tables of contents for November 6 (45-Z), November 13 (46-Z), and November 20 (47-Z) were retrieved and do not list a Title 11 CalPrivacy opt-out notice or a modified-text notice for the OAL, pregnancy, DROP, or Early Start files. The CalPrivacy board voted on November 6 to advance formal rulemaking; the agency draft still says “Notice published [date],” so no comment deadline is invented here. The new CDT and LAUSD drafts are `execution/sprint7/CDT_SIMM_PACKET.md` and `execution/sprint7/LAUSD_PACKET.md`. They are not on this send list. The deadline statuses are in `execution/sprint7/DEADLINE_TRACKER.md`.
+
 The Office of Administrative Law text and the insurance text were checked against the official sources on November 20 and are not reopened here. This file names the send copy, the remaining blocker, and the result that counts.
 
 ## Send these two first
