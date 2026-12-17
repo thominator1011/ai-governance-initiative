@@ -2,7 +2,7 @@
 
 Record of candidate contributions for the AI Governance Initiative. An empty row is not a finding. Acceptance is recorded only when an external body has actually decided, and only with evidence linked from `evidence/`.
 
-Last updated: 2026-11-21. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. C-002 is approved and unmerged. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`.
+Last updated: 2026-12-14. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. Re-read 2026-12-14: C9.5.8 is still in the draft, and the newest release tags are still v1.0 and v1.01. C-002 is review-approved and unmerged, with an unanswered break-glass comment. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`. The December 14 verification is `execution/sprint8/workstream-d/VERIFICATION_LOG.md`.
 
 The analysis behind this register is `audits/SUMMARY.md`. Temporary labels T001–T005 map to C-001–C-005. IDs are not reused.
 
@@ -100,7 +100,7 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **External feedback:** 2026-11-20, `RogerS-UI1` approved pull request 287 and restated the contradiction. No change request. `main` at `bde8cc6f` (2026-11-19) still contains the fail-open sentence. GitHub reports the pull request mergeable. `mergeable_state` is `unstable`, with zero check runs. Recent merges, including pull request 289 on 2026-11-19, were merged by `robvanderveer`.
 - **External result criterion:** A merge commit whose rendered `#LEAST MODEL PRIVILEGE` text no longer offers a fail-open choice, and whose limitations paragraph denies the action when the policy engine is unreachable. The permalink https://owaspai.org/go/leastmodelprivilege quoting that clause is the public check. Review approval is not this result.
 - **Acceptance:** none
-- **Next action:** Do not comment on 2026-11-21. If the pull request is still open on 2026-11-24, the held note in `execution/sprint7/EXCHANGE_287_FOLLOWUP.md` may be sent only after a separate approval. Do not push a new commit.
+- **Next action:** Reply posted 2026-12-15T02:55:09Z. https://github.com/OWASP/www-project-ai-security-and-privacy-guide/pull/287#issuecomment-7721685555. Wait for a merge. Do not push a commit. The approval is not a merge.
 - **Evidence:** `execution/SUBMISSION_LOG.md`
 - **Not verified:** The live site was not clicked through. ISO/IEC and EU AI Act claims inside the Exchange were not re-read. Private Slack and workstreams. Whether `robvanderveer` will merge pull request 287 specifically.
 
@@ -122,10 +122,10 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **Review path:** Comment on #484. Decisions are taken in DPVCG meetings. Documentation fixes in the sample merged the same week or after about eight weeks, usually after a comment by `coolharsh55`. A first pull request without an issue (#86) was closed and redirected.
 - **Internal review:** Approved and sent 2026-11-18.
 - **External submission:** 2026-11-18, comment by `thomasLiu963` on issue #484, https://github.com/w3c-cg/dpv/issues/484#issuecomment-6999347608. No new issue and no pull request.
-- **External feedback:** none
+- **External feedback:** `coolharsh55`, 2026-12-15T11:34:02Z, https://github.com/w3c-cg/dpv/pull/502#issuecomment-7733462945. Discussion only. He will apply the wording. The OWL table rename is not accepted.
 - **External result criterion:** The published primer states, with a worked `pd:BloodType` example, which relation answers category membership in the RDFS+SKOS serialisation and which relation answers it in the OWL serialisation. A merged documentation commit or the v2.4 primer, and a closed issue that points at that text, is the record. The help-wanted label is not acceptance. Our comment is not acceptance.
 - **Acceptance:** none
-- **Next action:** Wait. Do not send a follow-up comment if there is no reply. Do not open a pull request.
+- **Next action:** He replied again at 2026-12-15T13:38:19Z: the pull request does not need to be updated; the group will edit the documents after discussion. https://github.com/w3c-cg/dpv/pull/502#issuecomment-7736848159. Do not comment. Do not push. The narrowed examples are already on the branch as `cd13ecad` and are held locally in `execution/sprint8/workstream-d/0001-dpv-category-membership.patch`. Not merged. Not published.
 - **Evidence:** `execution/SUBMISSION_LOG.md`
 - **Not verified:** Online spreadsheets. The repository CSV export was read. An OWL reasoner was not run; subclass results are SPARQL property paths. Whether `primer/index.html` is generated. The 25 November join link. The Advisory Board LLM document. HTML other than the primer and the SKOS guide.
 
@@ -173,7 +173,7 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **External feedback:** On 2026-11-19 `SebastianZimmeck` closed issue 165 by quoting the cache rule. He did not edit the specification. On 2026-11-20 `wpt-pr-bot` commented on pull request 65548 that no reviewers were assigned. No human review.
 - **External result criterion:** A merged WPT file is the remaining result. The editor's quotation of section 3.2 is not acceptance of the test. An encouraging comment is not acceptance. The test does not amend the specification and does not amend California law.
 - **Acceptance:** none
-- **Next action:** The reviewer request in `execution/sprint7/WPT_REVIEWER_REQUEST.md` is drafted and not sent. Do not open a second test pull request, a specification pull request, or a browser bug. Do not comment again on issue 165.
+- **Next action:** Reviewer request posted 2026-12-15T02:55:10Z. https://github.com/web-platform-tests/wpt/pull/65548#issuecomment-7721685907. If there is no reply by 2027-01-05, one Matrix note. Do not change an assertion, rebase, open a second test, or file a browser bug. Do not comment again on issue 165. A comment is not a merge.
 - **Evidence:** `execution/SUBMISSION_LOG.md`
 - **Not verified:** `./wpt run` was not started. Firefox and WebKit were not launched. `PrefChangeIsReflectedImmediately` was read and not executed. Why wpt.fyi Chrome 158 accepts the existing testdriver command when local Chrome 157, with no flag, rejects it. The Chromium code review linked from GPC #151.
 

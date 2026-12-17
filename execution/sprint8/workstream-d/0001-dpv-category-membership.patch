@@ -1,0 +1,37 @@
+diff --git a/code/jinja2_resources/template_pd.jinja2 b/code/jinja2_resources/template_pd.jinja2
+index e54563fe..7c95ef76 100644
+--- a/code/jinja2_resources/template_pd.jinja2
++++ b/code/jinja2_resources/template_pd.jinja2
+@@ -160,6 +160,14 @@
+   <section id="vocab-special-category">
+     <h2>Special Categories</h2>
+     <p>Special categories are a 'special' type of sensitive personal data requiring additional considerations or obligations defined in laws (or through other forms) that regulate how they should be used or prohibit their use until specific obligations are met. The special categories are defined based on the broad categories defined in [[GDPR]] Article 9, which are further expanded through the concepts defined in PD extension.</p>
++    <p>Blood Type shows how to test whether a concept is special-category data.</p>
++    <pre class="nohighlight"><code>pd:BloodType a dpv:SpecialCategoryPersonalData ;
++    skos:broader pd:MedicalHealth .</code></pre>
++    <p>In the RDFS and SKOS file, the category is <code>rdf:type</code>. <code>skos:broader</code> only says the direct parent is Medical Health. To use the hierarchy instead, follow the broader path in the <a href="https://w3id.org/dpv/primer/#example-broader-parents">primer</a>, or use <code>skos:broaderTransitive</code> when SKOS rules are loaded.</p>
++    <pre class="nohighlight"><code>pd-owl:BloodType a dpv-owl:SpecialCategoryPersonalData ;
++    rdfs:subClassOf pd-owl:MedicalHealth .</code></pre>
++    <p>In DPV-OWL the same category is <code>rdf:type</code>, using the <code>owl</code> IRIs. The parent is a subclass link. Subclass is transitive, and Medical Health is already a subclass of Special Category Personal Data, so instances of Blood Type are special-category data as well.</p>
++    <p>A concept you add does not become special-category data from one <code>skos:broader</code> link to Medical Health. State <code>rdf:type dpv:SpecialCategoryPersonalData</code> if that is what you mean. In DPV-OWL, a subclass link to <code>pd-owl:MedicalHealth</code> is enough for a reasoner to classify instances.</p>
+     {{ list_hierarchy(vocab, head='dpv:SpecialCategoryPersonalData') }}
+   </section>
+ 
+diff --git a/code/jinja2_resources/template_primer.jinja2 b/code/jinja2_resources/template_primer.jinja2
+index 333e6121..3085c29d 100644
+--- a/code/jinja2_resources/template_primer.jinja2
++++ b/code/jinja2_resources/template_primer.jinja2
+@@ -479,6 +479,13 @@ ex:AcmeMarketing rdf:type dpv:Purpose ;
+   <section id="using-dpv-in-use-cases">
+     <h3>Extending Concepts for Use-Cases</h3>
+     <p>Most of the concepts within DPV are provided as hierarchies of classes representing categories of information, which are intentionally generic or abstract or broad so as to permit their application across a diverse and varied landscape of real-world use-cases. In order to accurately reflect the particulars of an use-case, concepts within DPV would (most likely) need to be extended. The specifics for how this should be done depend on the manner in which DPV is utilised. For example, using the default [[DPV]] specification which contains [[RDFS]] and [[SKOS]] semantics, extending is done by declaring a new concept an instance of the top concept using <code>rdf:type</code> and then using <code>skos:broader</code> to denote where it fits within the hierarchy. In [[DPV-OWL]] which uses [[OWL]] semantics, <code>rdfs:subClassOf</code> relationship is used to create hierarchy of sub-classes. Where an exact concept is not present within the DPV and a broader concept exists for representing the same information - one should subtype or extend that broad concept to define the required information.</p>
++    <aside class="example" id="example-broader-parents" title="Direct parent and a longer SKOS path">
++      <p>Blood Type sits under Medical Health, and Medical Health sits under Special Category Personal Data:</p>
++      <pre class="nohighlight"><code>pd:BloodType skos:broader pd:MedicalHealth .
++pd:MedicalHealth skos:broader dpv:SpecialCategoryPersonalData .</code></pre>
++      <p><code>skos:broader</code> names only the direct parent. One step from Blood Type stops at Medical Health. A second step reaches Special Category Personal Data. That longer chain is a path over <code>skos:broader</code>. DPV does not store the path as its own triple.</p>
++      <p><code>skos:broaderTransitive</code> is the transitive parent relation. The DPV files do not contain it. It is inferred when SKOS rules are applied to the chain above. If those rules are not loaded, query the path.</p>
++    </aside>
+     {{ example_aside('dex:E0002') }}
+ 
+     <p>The mechanism for extending concepts (via both subclasses/subtypes and instances) is useful to align existing concepts or vocabularies with the DPV taxonomies, such as by declaring them as subclasses of a particular concept. This permits the creation of domain or jurisdiction specific <i>extensions</i>, such as [[[EU-GDPR]]] for expressing the legal bases provided by GDPR. Extensions also permit more accurate representations of a use-case by extending from multiple concepts to refine and scope the interpretation. This means each concept can have multiple parents representing the intersection of their respective sets.</p>
