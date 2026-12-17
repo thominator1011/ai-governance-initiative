@@ -2,7 +2,7 @@
 
 Record of candidate contributions for the AI Governance Initiative. An empty row is not a finding. Acceptance is recorded only when an external body has actually decided, and only with evidence linked from `evidence/`.
 
-Last updated: 2026-12-14. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. Re-read 2026-12-14: C9.5.8 is still in the draft, and the newest release tags are still v1.0 and v1.01. C-002 is review-approved and unmerged, with an unanswered break-glass comment. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`. The December 14 verification is `execution/sprint8/workstream-d/VERIFICATION_LOG.md`.
+Last updated: 2026-12-16. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. Re-read 2026-12-14: C9.5.8 is still in the draft, and the newest release tags are still v1.0 and v1.01. C-002 is review-approved and unmerged, with an unanswered break-glass comment. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. C-008, C-009, and C-010 were drafted on 2026-12-16 and were not sent. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`. The December 14 verification is `execution/sprint8/workstream-d/VERIFICATION_LOG.md`. The December 16 verification is `execution/sprint8/workstream-b/VERIFICATION_LOG.md`.
 
 The analysis behind this register is `audits/SUMMARY.md`. Temporary labels T001–T005 map to C-001–C-005. IDs are not reused.
 
@@ -37,6 +37,9 @@ Draft C-001 through C-005 under `contributions/`, one directory per ID. Leave ev
 | C-005 | `submitted` | `contributions/T005-GPC-WPT/ISSUE.md`. Issue https://github.com/w3c/gpc/issues/165, closed by the editor without a specification edit. Test pull request https://github.com/web-platform-tests/wpt/pull/65548. | A merge of that test, or a later specification edit that changes the cache rule. |
 | C-006 | `candidate` | Existing USAC resolution draft. Read it. Do not mail it. | Council minutes showing adoption of that resolution. |
 | C-007 | `in-review` | `contributions/C-007-FCC/` (`COMMENT.md`, `APPENDIX.md`, `reproduce.py`). Not sent. | A later order in CG Docket No. 02-278 that defines honoring as a permission record, cancellation of communications still in the caller's control, and a send-time read, or that conditions a category-limited informational revocation on a same-interaction all-categories method. |
+| C-008 | `candidate` | `execution/sprint8/workstream-b/B1_FAS_CMCAF_SENTENCE.md`. Not sent. | The two Financial Aid CMCAF pages no longer say “up to $3,000,” and they point to the Ashe page for the current range. |
+| C-009 | `candidate` | `execution/sprint8/workstream-b/B2_BRUINCHAT_EVALUATION.md`. Not sent. Cases are `NOT RUN`. | A score sheet held by UCLA Financial Aid from a staff run of these 15 hypotheticals. |
+| C-010 | `candidate` | `execution/sprint8/workstream-b/B3_UCSD_CASES.md`. Not sent. Cases are `NOT RUN`. | A TritonAI reply that the four cases will be used in the existing quality check, or a later public note that they were. |
 
 Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tracks without a candidate.
 
@@ -51,6 +54,9 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 | C-005 | `audits/w3c-gpc` | `submitted` | `draft` | GPC Working Draft, 24 September 2026, caching rule; WPT `gpc/` as read 2026-11-20. https://www.w3.org/TR/2026/WD-gpc-20260924/ | checked | privacy, human agency | 2026-11-30 | 2026-11-18 issue https://github.com/w3c/gpc/issues/165; 2026-11-20 test https://github.com/web-platform-tests/wpt/pull/65548 | none | `execution/SUBMISSION_LOG.md` |
 | C-006 | `audits/university-policy` | `candidate` | `proposed-change` | Interim 2026 UCLA Student Conduct Code and Divisional Regulation A-306, read 2026-11-18. Draft: `audits/university-policy/usac-resolution-draft.md` | checked for USAC; UCSA vote threshold `not-checked` | human oversight, AI reliability, transparency, privacy, authorization | 2026-11-30 | none | none | none |
 | C-007 | `audits/fcc` | `in-review` | `proposed-change` | FCC 26-67, released 2026-10-01; Further Notice, 91 FR 67239, comments due 2026-11-25. https://docs.fcc.gov/public/attachments/FCC-26-67A1.pdf | checked | human agency, authorization, human oversight, privacy, transparency, AI reliability | 2026-11-23 | none | none | none |
+| C-008 | `execution/sprint8/workstream-b` | `candidate` | `proposed-change` | UCLA Financial Aid CMCAF sentences, read 2026-12-16. https://financialaid.ucla.edu/how-aid-works/appeals and https://financialaid.ucla.edu/special-aid-programs/campus-medical-care-assistance-fund | checked | AI reliability, transparency | 2026-12-16 | none | none | `execution/sprint8/workstream-b/VERIFICATION_LOG.md` |
+| C-009 | `execution/sprint8/workstream-b` | `candidate` | `proposed-change` | Fifteen hypotheticals from `newfile4.md`, keyed to Financial Aid pages read 2026-12-16. Not run. | checked | AI reliability, human oversight, transparency | 2026-12-16 | none | none | `execution/sprint8/workstream-b/VERIFICATION_LOG.md` |
+| C-010 | `execution/sprint8/workstream-b` | `candidate` | `proposed-change` | UC San Diego SAP page and 2026–27 COA instructions, read 2026-12-16. Not run. | checked | AI reliability, human oversight | 2026-12-16 | none | none | `execution/sprint8/workstream-b/VERIFICATION_LOG.md` |
 
 ## Candidate details
 
@@ -220,6 +226,48 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 - **Acceptance:** none
 - **Evidence:** none
 - **Not verified:** The joint-letter attachment and the underlying EEI, Vibes, NCLC, ABA, and REACH filings, except where FCC 26-67 quotes them. The CGB waiver orders. 47 CFR 1.46. The statute beyond footnote 80's "called party" citation. ECFS comments already filed on this Further Notice. Prevalence, cost, carrier behavior, and model labeling. The filer's name and mailing address.
+
+### C-008 — Replace the $3,000 CMCAF sentence on two Financial Aid pages
+
+- **Audit:** `execution/sprint8/workstream-b`
+- **Exact source:** Appeals page and special-aid CMCAF page, both read 2026-12-16, both stating “up to $3,000.” Ashe fund page the same day: $500–$7,000 for 2025–26 and $500–$9,000 for 2026–27. Budget-increase page the same day: above $500, up to the in-network out-of-pocket maximum, with the application at Ashe. The assistant was not queried.
+- **Document status:** `proposed-change`. The requested text is the paragraph Financial Aid already publishes on the budget-increase page.
+- **Gap or error:** Two pages name one maximum. The office that takes the application publishes other ranges. The third Financial Aid page does not use $3,000.
+- **Proposed change:** Paste the budget-page paragraph over the $3,000 sentence on the two short pages. Do not choose $7,000 or $9,000. Do not write to the Ashe application addresses.
+- **Deliverable:** `execution/sprint8/workstream-b/B1_FAS_CMCAF_SENTENCE.md`. Not sent.
+- **Themes:** AI reliability, transparency.
+- **External submission:** none
+- **External result criterion:** Those two URLs no longer say $3,000 and point to the Ashe page, or they state the range the Ashe page states that day. A Message Center reply is not the edit.
+- **Acceptance:** none
+- **Next action:** Send only after the phrase `approve FAS CMCAF sentence`, and only if the three pages still disagree that morning.
+
+### C-009 — Fifteen hypotheticals for the Financial Aid BruinChat test
+
+- **Audit:** `execution/sprint8/workstream-b`
+- **Exact source:** `newfile4.md`, refined against the Financial Aid pages listed in `VERIFICATION_LOG.md`. All 15 remain `NOT RUN`.
+- **Document status:** `proposed-change`. A score sheet for a testing period the DTS product page already names. Not a new rule.
+- **Gap or error:** The product page does not say what a passing answer is when the pages govern aid. This file does not say the assistant fails the cases. Several original expected behaviors were narrower than the live pages. The refinements are in `B2_BRUINCHAT_EVALUATION.md`. The child-care grant exception and the CMCAF dollar conflict are the two that change a score.
+- **Proposed change:** A staff member asks the 15 hypotheticals, scores them with the key, and keeps the sheet. No student record. An optional DTS sentence stays unsent unless the separate phrase `approve DTS testing sentence` is used, and it is not sent if the sheet is adopted.
+- **Deliverable:** `execution/sprint8/workstream-b/B2_BRUINCHAT_EVALUATION.md`. Not sent.
+- **Themes:** AI reliability, human oversight, transparency.
+- **External submission:** none
+- **External result criterion:** A completed score sheet held by UCLA Financial Aid. Receipt of the note is not that sheet.
+- **Acceptance:** none
+- **Next action:** Send only after `approve BruinChat score sheet`.
+
+### C-010 — Four cases for the UC San Diego Assistant
+
+- **Audit:** `execution/sprint8/workstream-b`
+- **Exact source:** SAP page, 2026–27 COA instructions, TritonAI strategy page, and the assistant page, all read 2026-12-16. Not run.
+- **Document status:** `proposed-change`. Cases for a quality check the strategy page already describes.
+- **Gap or error:** None claimed in the assistant’s answers. The pages already forbid treating the assistant as the source of truth. The cases cover two deadlines that are still open on 2027-02-15, and one that closed on 2026-11-28. UCLA loan language is the wrong key for the UC San Diego cost-of-attendance case.
+- **Proposed change:** Ask tritonai@ucsd.edu to add the four cases to the existing check. No new assistant and no new rule.
+- **Deliverable:** `execution/sprint8/workstream-b/B3_UCSD_CASES.md`. Not sent.
+- **Themes:** AI reliability, human oversight.
+- **External submission:** none
+- **External result criterion:** A reply that the cases will be used, or a later public note that they were.
+- **Acceptance:** none
+- **Next action:** Send only after `approve UCSD cases`.
 
 ## Tracks without a candidate
 
