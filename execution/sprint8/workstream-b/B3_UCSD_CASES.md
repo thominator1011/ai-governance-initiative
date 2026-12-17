@@ -1,6 +1,10 @@
-# C-010 — Four cases for the UC San Diego Assistant
+# Do not send
 
-Status: not sent. Phrase: `approve UCSD cases`
+Wrong lane. The packet’s UCSD ask is the transcript-matching question in `packets/B5_UCSD_INQUIRY.md`. These four financial-aid cases are not that ask.
+
+# C-010 — earlier UCSD financial-aid cases
+
+Status: dropped. Not sent.
 
 These cases were not run. They are not a claim that TritonGPT answered any of them badly. They use UC San Diego pages only. UCLA dollar figures, UCLA unit caps, and UCLA “loans in most circumstances” are the wrong key here.
 

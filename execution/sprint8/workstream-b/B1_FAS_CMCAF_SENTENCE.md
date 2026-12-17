@@ -1,6 +1,8 @@
 # C-008 — Financial Aid CMCAF sentence
 
-Status: not sent. Phrase: `approve FAS CMCAF sentence`
+Backup. Not the BruinChat evaluation. Not sent. Phrase: `approve FAS CMCAF sentence`
+
+The dollar conflict remains a scoring note on FA07. This message is a separate page edit, for the Financial Aid office, using a paragraph that office already publishes. Do not describe it as a chatbot failure.
 
 ## What is wrong, and where
 

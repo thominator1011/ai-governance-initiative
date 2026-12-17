@@ -1,0 +1,14 @@
+Name: Thomas Liu
+Email: thominator369@g.ucla.edu
+Different contact: N/A
+Campus: UCLA
+
+I am a UCLA undergraduate researching confidence and verification in AI-assisted decisions. I suggest a small clarification to Risk 3 (Transparency) of the UC AI Council Risk Assessment Guide v1.1 and its initial assessment version. Where confidence thresholds determine which outputs proceed or receive human review, the threshold should be validated against independently established outcomes for representative intended-use cases, including errors among outputs that pass the threshold and the proportion referred for review. This complements the existing Risk 5 testing and monitoring provisions.
+
+Suggested addition immediately after the existing mitigating factor:
+Where a predefined confidence threshold is relied upon to permit unsupervised outputs or determine which cases require human review, its effectiveness is validated against independently established outcomes for representative intended-use cases, including the error rate among outputs that pass the threshold and the proportion referred for review. Thresholds are reassessed following material changes to the system or its intended use.
+
+Optional corresponding supplier question in Section 6:
+If confidence is used to determine whether an output proceeds or is referred for human review, what use-case-specific validation demonstrates its effectiveness, including errors among outputs that pass the threshold and the proportion referred for review?
+
+Thank you for considering this clarification; I would be happy to provide additional context.

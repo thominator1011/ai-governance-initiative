@@ -1,0 +1,45 @@
+Hi,
+
+I'm a UCLA undergraduate interested in contributing a resolution on the reliability of AI-assisted student services, especially financial aid and academic advising. The proposal builds on UC's existing AI risk assessment guidance and would encourage practical tests for appropriate human referral, recognition of appeals and exceptions, and preservation of students' decision-making preferences.
+
+A working draft is below. It follows the public resolution template, including the sentence that updates the official platform. It is not an adopted resolution, and I have not filed the AIR form. The January 2025 syllabus resolution is a different instrument, and this draft does not restate it.
+
+Could you let me know the cutoff for consideration at the January 2027 Board meeting and whether a student proposer should work with a particular council member or committee beforehand? I would appreciate any guidance on the appropriate route.
+
+Thank you,
+Thomas Liu
+
+---
+
+DRAFT — not filed, not adopted
+
+Resolution on Reliable AI-Assisted Student Services and Student Agency
+January 9, 2027, if that meeting is confirmed
+
+Author(s):
+
+WHEREAS, UC campuses deploy and develop AI-enabled services that can inform students' decisions regarding financial aid, enrollment, advising, and other university services; and
+
+WHEREAS, the UC Responsible AI Principles and UC AI Council Risk Assessment Guide establish a systemwide foundation for assessing AI risks, with implementation decisions made through campus governance; and
+
+WHEREAS, students may reasonably rely on seemingly authoritative AI-generated guidance, and an inaccurate or incomplete response may discourage a student from pursuing an available appeal, exception, or reliable human source of assistance; and
+
+WHEREAS, an AI system's reported confidence is not necessarily evidence that its outputs are correct, and evaluation of confidence-based routing should consider incorrect outputs that pass the threshold, as well as cases referred for review; and
+
+WHEREAS, students' educational and financial decisions may depend on their own circumstances, preferences, and priorities, which should not be silently replaced by system assumptions; and
+
+THEREFORE BE IT RESOLVED, the official platform of the UC Student Association shall be updated to represent the values expressed in this resolution; and,
+
+THEREFORE BE IT FURTHER RESOLVED, that the University of California Student Association supports practical, risk-proportionate evaluation safeguards for AI systems providing consequential student services; and,
+
+THEREFORE BE IT FURTHER RESOLVED, that UCSA urges the UC AI Council and appropriate campus service owners to consider incorporating the following safeguards into existing AI evaluation and deployment processes:
+
+1. When confidence thresholds determine whether an output proceeds without further review or is routed to staff, validate the threshold using independently established outcomes and evaluate the rate of incorrect accepted outputs.
+
+2. For student-facing guidance about consequential services, include representative routine, exception, and appeal cases in testing; verify that the system identifies applicable options, communicates material limitations, and directs students to appropriate human assistance.
+
+3. Where recommendations depend on unresolved student preferences or circumstances, distinguish institutional requirements from discretionary advice, and help students identify relevant trade-offs or seek clarification rather than silently assuming a priority; and,
+
+THEREFORE BE IT FURTHER RESOLVED, that UCSA encourages a bounded voluntary pilot with willing UC campus service owners, such as in financial aid or academic advising, using existing quality-assurance processes, synthetic scenarios where appropriate, and privacy-preserving reporting of the resulting lessons; and,
+
+THEREFORE BE IT FINALLY RESOLVED, that UCSA requests that its appropriate officers and student representatives communicate this position to the UC AI Council and relevant university stakeholders and seek an update on opportunities for implementation.

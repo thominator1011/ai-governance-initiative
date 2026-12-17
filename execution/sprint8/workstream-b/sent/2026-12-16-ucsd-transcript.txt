@@ -1,0 +1,9 @@
+Hello,
+
+I'm a UCLA undergraduate studying the relationship between AI confidence, verification and decision-making. I saw the TritonAI transcript-matching workflow and its published validation and human-review process.
+
+I'm developing a small evaluation framework for confidence-based institutional AI oversight. I was curious whether the workflow's quality monitoring includes independently checked samples of matches that proceed above the confidence threshold, in addition to precision/recall and review-queue monitoring. If that is already covered, no changes may be needed; if useful, I would be happy to share a short methodology for measuring residual errors and review workload across thresholds.
+
+I am not requesting access to any students' records or production data. Thank you for your time.
+
+Thomas Liu

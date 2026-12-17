@@ -1,6 +1,10 @@
-# C-009 — BruinChat financial-aid score sheet
+# Do not send this message
 
-Status: not sent. The 15 cases are `NOT RUN`. Phrase: `approve BruinChat score sheet`
+The send copy is `packets/B2_BRUINCHAT_INQUIRY.md`, which is the inquiry already in `newfile1.md`. The case notes that still matter are in `TEST_FIXTURE.md`. There is no score.
+
+# C-009 — earlier score-sheet draft
+
+Status: not a send. The 15 cases are `NOT RUN`.
 
 This is the score sheet for the assistant on the Financial Aid site, the one the virtual-connect page calls BruinChat. It is not a finding that the assistant failed a case. No session was run. No student identifier, award letter, or other education record goes into a prompt.
 
