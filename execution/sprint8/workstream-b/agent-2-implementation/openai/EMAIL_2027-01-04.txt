@@ -1,0 +1,18 @@
+To: aphilippo@career.ucla.edu
+From: Thomas Liu <thominator369@g.ucla.edu>
+Date to send: 4 January 2027
+Subject: A one-page exercise for CareerAI or a student AI workshop
+
+Hello,
+
+I am a UCLA undergraduate. The Career Center's CareerAI pilot, and the systemwide OpenAI workshops described in the 19 November 2026 UCOP FAQ, both ask students to use AI on real decisions and to be able to check the work and explain how they used it.
+
+I wrote a one-page exercise that fits an existing coaching session or workshop. The student states two priorities and does not tell the tool which one wins. They then check one factual claim against a UCLA or employer page, and they write down which priority they chose and what the page said. It does not need a new tool, a new approval, or any student record from your side.
+
+The page is attached. If CareerAI is no longer the right place for this, I would appreciate a pointer to whoever is setting the student workshops.
+
+Thank you,
+Thomas Liu
+UCLA
+
+Attach: EXERCISE.md

@@ -1,0 +1,274 @@
+{
+  "retrieved": "2026-12-18",
+  "endpoint": "https://api.ror.org/v2/organizations",
+  "queries": {
+    "University of California Los Angeles": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.97,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/046rm7j60",
+          "name": "University of California, Los Angeles"
+        },
+        {
+          "chosen": false,
+          "score": 0.89,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/05rrcem69",
+          "name": "University of California, Davis"
+        }
+      ]
+    },
+    "University of California, Los Angeles": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": true,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/046rm7j60",
+          "name": "University of California, Los Angeles"
+        },
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.91,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/05rrcem69",
+          "name": "University of California, Davis"
+        }
+      ]
+    },
+    "University of California Berkeley": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.97,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/01an7q238",
+          "name": "University of California, Berkeley"
+        },
+        {
+          "chosen": false,
+          "score": 0.9,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00d9ah105",
+          "name": "University of California, Merced"
+        }
+      ]
+    },
+    "University of California, Berkeley": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": true,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/01an7q238",
+          "name": "University of California, Berkeley"
+        },
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.92,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00d9ah105",
+          "name": "University of California, Merced"
+        }
+      ]
+    },
+    "University of California San Francisco": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.97,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/043mz5j54",
+          "name": "University of California, San Francisco"
+        },
+        {
+          "chosen": false,
+          "score": 0.92,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/0168r3w48",
+          "name": "University of California San Diego"
+        }
+      ]
+    },
+    "University of California, San Francisco": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": true,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/043mz5j54",
+          "name": "University of California, San Francisco"
+        },
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.93,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/05rrcem69",
+          "name": "University of California, Davis"
+        }
+      ]
+    },
+    "University of California Davis": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.97,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/05rrcem69",
+          "name": "University of California, Davis"
+        },
+        {
+          "chosen": false,
+          "score": 0.91,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/04gyf1771",
+          "name": "University of California, Irvine"
+        }
+      ]
+    },
+    "University of California, Davis": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": true,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/05rrcem69",
+          "name": "University of California, Davis"
+        },
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.93,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/04gyf1771",
+          "name": "University of California, Irvine"
+        }
+      ]
+    },
+    "University of California San Diego": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": true,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/0168r3w48",
+          "name": "University of California San Diego"
+        },
+        {
+          "chosen": false,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.91,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/05rrcem69",
+          "name": "University of California, Davis"
+        }
+      ]
+    },
+    "University of California": {
+      "number_of_results": 10,
+      "top": [
+        {
+          "chosen": true,
+          "score": 1.0,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/00pjdza24",
+          "name": "University of California System"
+        },
+        {
+          "chosen": false,
+          "score": 0.93,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/0556gk990",
+          "name": "Touro University California"
+        },
+        {
+          "chosen": false,
+          "score": 0.86,
+          "matching_type": "SINGLE SEARCH",
+          "id": "https://ror.org/030sa3819",
+          "name": "State of California"
+        }
+      ]
+    },
+    "UCLA": {
+      "number_of_results": 0,
+      "top": []
+    },
+    "MIT": {
+      "number_of_results": 0,
+      "top": []
+    }
+  }
+}

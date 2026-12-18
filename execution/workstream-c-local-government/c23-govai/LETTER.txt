@@ -1,0 +1,18 @@
+To: digitalprivacy@sanjoseca.gov
+Subject: Figure 4 of the measuring guide — what a question-and-answer percentage has to include
+
+Hello,
+
+I am a UCLA undergraduate studying how people rely on computational answers. The GovAI Coalition's September 2024 Guide to Measuring AI Performance invites additions, and the March 13, 2024 letter gives this address for that conversation.
+
+Figure 4's question-and-answer row lists accuracy of statements and relevance to the question. The guide says a later version will add detail. I am sending a short block for that row, not a new guide.
+
+The block asks an agency that reports a percentage of correct resident answers to publish the questions, the grader, the source and link checks, the count of omissions that change the next step, the treatment of an ambiguous official page, the match of phone and email and hours, and whether the person was given a route to a staff member. It does not set a passing score. Your guide already says the range depends on the use.
+
+San José's December 17, 2026 release says Ask SJ is answering 98 percent of residents' questions correctly. I have not tested Ask SJ, and I am not asserting that the figure is wrong. The current Figure 4 row cannot tell a reader what the figure includes. The attached block is meant to make the next version able to.
+
+I am not requesting a committee seat. Thank you for considering the paragraph.
+
+Thomas Liu
+
+Attachment: the Figure 4 block only.

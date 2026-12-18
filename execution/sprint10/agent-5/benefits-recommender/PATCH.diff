@@ -1,0 +1,256 @@
+--- a/src/shared/links.js
++++ b/src/shared/links.js
+@@ -39,7 +39,15 @@
+  * @property {string} id
+  * The id of this target link.
+  * @property {string} language
+- * The language for this target link.
++ * The language the caller requested, as an ISO 639-1 code or a Chinese script code.
++ * @property {string|null} contentLanguage
++ * The language of the strings actually chosen. "mixed" when fields come from more than one language.
++ * @property {string|null} leadLanguage
++ * Language of the lead text that was selected.
++ * @property {string|null} catalystLanguage
++ * Language of the catalyst text that was selected.
++ * @property {string|null} urlLanguage
++ * Language of the URL that was selected.
+  * @property {string} lead
+  * The "lead text" of this target link.
+  * @property {string} catalyst
+@@ -51,6 +59,45 @@
+  */
+ 
+ /**
++ * Use a translated field when it is present. Otherwise use the English field.
++ * A missing English translation is an empty string, not a thrown error.
++ * @param {object|undefined} translation
++ * @param {object} english
++ * @param {string} key
++ * @param {string} requestedLanguage
++ * @returns {{value: string, language: (string|null)}}
++ */
++const pickField = (translations, requestedLanguage, key) => {
++  const translation = translations[requestedLanguage];
++  const english = translations.en;
++  if (translation && translation[key]) {
++    return { value: translation[key], language: requestedLanguage };
++  }
++  if (english && english[key]) {
++    return { value: english[key], language: "en" };
++  }
++  const alternate = Object.entries(translations).find(
++    ([code, pack]) => pack && pack[key] && code !== requestedLanguage
++  );
++  if (alternate) {
++    return { value: alternate[1][key], language: alternate[0] };
++  }
++  return { value: "", language: null };
++};
++
++/**
++ * @param {Array<string|null>} languages
++ * @returns {string|null}
++ */
++const summarizeLanguage = (languages) => {
++  const present = languages.filter((language) => language);
++  const unique = [...new Set(present)];
++  if (unique.length === 1) return unique[0];
++  if (unique.length === 0) return null;
++  return "mixed";
++};
++
++/**
+  * From the list of target definitions, construct link objects for the given language and host.
+  * @param {import('./s3.js').Target[]} targets
+  * Target definitions from the Airtable-derived `benefits-recs-defs.json` file.
+@@ -62,30 +109,36 @@
+  * A processed list of target links in the requested language.
+  */
+ exports.assembleLinks = (targets, language, hostDef) => {
+-  // Return a single set of values for each link, based on language.
+-  // Default to English where values are unavailable.
+   const links = targets.map((target) => {
+-    const { id, translations } = target;
+-
++    const { id, translations = {} } = target;
+     const translation = translations[language];
+-    const { en } = translations;
++    const english = translations.en || {};
+ 
+-    // Get the SVG markup for the icon.
+-    const iconKey = translation?.icon || en.icon;
+-    const graphic = icons[iconKey];
++    const lead = pickField(translations, language, "lead");
++    const catalyst = pickField(translations, language, "catalyst");
++    const linkUrl = pickField(translations, language, "url");
++    const analytics = translation?.analytics || english.analytics || "";
++    const iconKey =
++      translation?.icon ||
++      english.icon ||
++      (lead.language ? translations[lead.language]?.icon : undefined);
++    const graphic = iconKey ? icons[iconKey] : "";
++    const urlWithAnalytics = addAnalytics(linkUrl.value, analytics, hostDef);
+ 
+-    const lead = translation?.lead || en.lead || "";
+-    const catalyst = translation?.catalyst || en.catalyst || "";
+-    const linkUrl = translation?.url || en.url || "";
+-    const analytics = translation?.analytics || en.analytics || "";
+-    const urlWithAnalytics = addAnalytics(linkUrl, analytics, hostDef);
+-
+     return {
+-      lead,
+-      catalyst,
++      lead: lead.value,
++      catalyst: catalyst.value,
+       url: urlWithAnalytics,
+       graphic,
+       language,
++      contentLanguage: summarizeLanguage([
++        lead.language,
++        catalyst.language,
++        linkUrl.language,
++      ]),
++      leadLanguage: lead.language,
++      catalystLanguage: catalyst.language,
++      urlLanguage: linkUrl.language,
+       id,
+     };
+   });
+--- a/src/shared/snippets.js
++++ b/src/shared/snippets.js
+@@ -30,18 +30,29 @@
+     .map((rankedSnippetDef) => rankedSnippetDef.snippetDef);
+ 
+   // Find highest ranked snippet for each placement.
++  // The text may come from another language when this request has no snippet of its own.
++  // Return that language so the caller can tell a fallback from a translation.
+ 
+-  const header = sortedSnippetDefs.find(
+-    (snippetDef) => snippetDef.placement === "header"
+-  )?.text;
++  const pick = (placement) => {
++    const snippetDef = sortedSnippetDefs.find(
++      (snippetDef) => snippetDef.placement === placement
++    );
++    return {
++      text: snippetDef?.text,
++      language: snippetDef?.language || null,
++    };
++  };
+ 
+-  const tagline = sortedSnippetDefs.find(
+-    (snippetDef) => snippetDef.placement === "tagline"
+-  )?.text;
++  const header = pick("header");
++  const tagline = pick("tagline");
++  const experimentName = pick("experiment_name");
+ 
+-  const experimentName = sortedSnippetDefs.find(
+-    (snippetDef) => snippetDef.placement === "experiment_name"
+-  )?.text;
+-
+-  return { header, tagline, experimentName };
++  return {
++    header: header.text,
++    headerLanguage: header.language,
++    tagline: tagline.text,
++    taglineLanguage: tagline.language,
++    experimentName: experimentName.text,
++    experimentNameLanguage: experimentName.language,
++  };
+ };
+--- a/src/shared/templates.js
++++ b/src/shared/templates.js
+@@ -109,6 +109,17 @@
+   background: var(--benefits-recs-icon-background, #EDEDEF);
+   fill: var(--benefits-recs-icon-fill, #003688);
+ }
++
++.language-note {
++  display: inline-block;
++  margin-left: 0.5rem;
++  font-size: 0.75rem;
++  font-weight: 700;
++  line-height: 1.2;
++  letter-spacing: 0.04em;
++  text-transform: uppercase;
++  color: var(--benefits-recs-text-color, #3B3A48);
++}
+ `;
+ 
+ const openIcon = /* html */ `
+@@ -118,15 +129,60 @@
+ </svg>
+ `;
+ 
+-const defaultLinkHtml = (link) => /* html */ `
+-<li>
++const langAttr = (code) =>
++  typeof code === "string" && /^[a-z]{2}(?:-[A-Za-z]+)?$/.test(code)
++    ? ` lang="${code}"`
++    : "";
++
++const hreflangAttr = (code) =>
++  typeof code === "string" && /^[a-z]{2}(?:-[A-Za-z]+)?$/.test(code)
++    ? ` hreflang="${code}"`
++    : "";
++
++const LANGUAGE_NAMES = {
++  en: "English",
++  es: "Español",
++  "zh-Hans": "简体中文",
++  "zh-Hant": "繁體中文",
++};
++
++const languageNote = (fieldLanguage, requestedLanguage) => {
++  if (!fieldLanguage || fieldLanguage === requestedLanguage) return "";
++  const name = LANGUAGE_NAMES[fieldLanguage];
++  if (!name) return "";
++  return `<span class="language-note"${langAttr(fieldLanguage)}>${name}</span>`;
++};
++
++const defaultLinkHtml = (link) => {
++  const requested = link.language;
++  const leadNote =
++    link.leadLanguage && link.leadLanguage !== requested
++      ? languageNote(link.leadLanguage, requested)
++      : "";
++  const catalystNote =
++    link.catalystLanguage &&
++    link.catalystLanguage !== requested &&
++    link.catalystLanguage !== link.leadLanguage
++      ? languageNote(link.catalystLanguage, requested)
++      : "";
++  const urlNote =
++    link.urlLanguage &&
++    link.urlLanguage !== requested &&
++    link.urlLanguage !== link.catalystLanguage &&
++    link.urlLanguage !== link.leadLanguage
++      ? languageNote(link.urlLanguage, requested)
++      : "";
++
++  return /* html */ `
++<li${langAttr(link.contentLanguage)}>
+   <span class="link-icon" aria-hidden="true">${link.graphic}</span>
+-  <span class="lead">${link.lead}</span>
+-  <a class="catalyst" href="${link.url}" target="_blank" rel="noopener noreferrer">
+-    ${link.catalyst}<span class="open-icon" aria-hidden="true">${openIcon}</span>
++  <span class="lead"${langAttr(link.leadLanguage)}>${link.lead}${leadNote}</span>
++  <a class="catalyst"${langAttr(link.catalystLanguage)}${hreflangAttr(link.urlLanguage)} href="${link.url}" target="_blank" rel="noopener noreferrer">
++    ${link.catalyst}${catalystNote}${urlNote}<span class="open-icon" aria-hidden="true">${openIcon}</span>
+   </a>
+ </li>
+ `;
++};
+ 
+ const defaultHtml = (data) => {
+   const linkList = data.links.map((link) => defaultLinkHtml(link)).join("\n");
+@@ -141,7 +197,7 @@
+       data-language-query="${data.language.query}"
+       data-language-selection="${data.language.selection}"
+     >
+-      <h2>${data.header}</h2>
++      <h2${langAttr(data.headerLanguage)}>${data.header}</h2>
+       <ul class="link-list">
+         ${linkList}
+       </ul>

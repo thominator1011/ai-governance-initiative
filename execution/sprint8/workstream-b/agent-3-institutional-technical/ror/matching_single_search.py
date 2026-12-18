@@ -1,0 +1,260 @@
+import json
+
+from rorapi.common.models import Errors
+from rorapi.settings import ES7
+from rorapi.common.es_utils import ESQueryBuilder
+from rorapi.common.matching_common import (
+    check_latin_chars,
+    get_country_codes,
+    normalize,
+    to_region,
+)
+from rorapi.v2.models import MatchingResult as MatchingResultV2
+
+from collections import namedtuple
+from rapidfuzz import fuzz
+from itertools import groupby
+
+MIN_SCORE = 96
+MIN_SCORE_FOR_RETURN = 50
+
+MATCHING_TYPE_SINGLE = "SINGLE SEARCH"
+
+# Matching strategy from Marple:
+# https://gitlab.com/crossref/labs/marple/-/blob/main/strategies_available/affiliation_single_search/strategy.py?ref_type=heads
+
+
+def get_countries(string):
+    """Extract country codes the the string and map to regions."""
+
+    codes = get_country_codes(string)
+    return [to_region(c) for c in codes]
+
+
+def last_non_overlapping(candidates):
+    matched = None
+    for candidate in candidates:
+        overlap = False
+        for other in candidates:
+            if candidate.organization["_id"] == other.organization["_id"]:
+                continue
+            if (
+                candidate.start <= other.start <= candidate.end
+                or candidate.start <= other.end <= candidate.end
+                or other.start <= candidate.start <= other.end
+                or other.start <= candidate.end <= other.end
+            ):
+                overlap = True
+        if not overlap:
+            matched = candidate
+    return matched
+
+
+def is_better(aff, candidate, other):
+    score = 0
+    if "univ" in candidate.name.lower() and "univ" not in other.name.lower():
+        score += 1
+    if "univ" not in candidate.name.lower() and "univ" in other.name.lower():
+        score -= 1
+    c_diff = abs(len(candidate.name) - len(aff))
+    o_diff = abs(len(other.name) - len(aff))
+    if o_diff - c_diff > 4:
+        score += 1
+    if c_diff - o_diff > 4:
+        score -= 1
+    if candidate.start > other.end:
+        score += 1
+    if other.start > candidate.end:
+        score -= 1
+    if candidate.score > 99 and other.score < 99:
+        score += 1
+    if candidate.score < 99 and other.score > 99:
+        score -= 1
+    return score > 0
+
+
+def rescore(aff, candidates):
+    new_scores = []
+    for candidate in candidates:
+        ns = 0
+        for other in candidates:
+            if is_better(aff, candidate, other):
+                ns += 1
+        new_scores.append(ns)
+    return [c._replace(rescore=ns) for c, ns in zip(candidates, new_scores)]
+
+
+def score(aff, candidate):
+    best = MatchedOrganization(
+        organization=candidate,
+        name="",
+        score=0,
+        rescore=0,
+        start=-1,
+        end=-1,
+        matching_type=MATCHING_TYPE_SINGLE,
+        substring=aff,
+        chosen=False,
+    )
+    for candidate_name in candidate["_source"]["affiliation_match"]["names"]:
+        if hasattr(candidate_name, "name"):
+            name = candidate_name["name"]
+            if (
+                name.lower() in ["university school", "university hospital"]
+                or len(name) >= len(aff) + 4
+                or len(name) < 5
+                or (" " not in name and aff.lower() != name.lower())
+                or (" " not in aff and aff.lower() != name.lower())
+            ):
+                continue
+            alignment = fuzz.partial_ratio_alignment(normalize(aff), normalize(name))
+            if alignment.score > best.score:
+                best = MatchedOrganization(
+                    organization=candidate,
+                    name=name,
+                    score=alignment.score,
+                    rescore=alignment.score,
+                    start=alignment.src_start,
+                    end=alignment.src_end,
+                    matching_type=MATCHING_TYPE_SINGLE,
+                    substring=aff,
+                    chosen=False,
+                )
+    return best
+
+def prefer_closer_overlapping_name(candidates):
+    """Choose the closer name when an overlapping rescore tie would select nothing.
+
+    A short parent name can score 100 because it is contained in the
+    affiliation, while the campus name scores just under 100 when a comma is
+    missing. The length bonus and the near-exact bonus then cancel, the spans
+    overlap, and no record is chosen. Prefer the unique candidate whose name
+    is closer in length to the affiliation by more than 4 characters and whose
+    alignment covers a longer span. Equal distances stay unchosen.
+    """
+    aff_len = len(candidates[0].substring)
+
+    def sort_key(candidate):
+        span = candidate.end - candidate.start
+        return (
+            abs(len(candidate.name) - aff_len),
+            -span,
+            -candidate.score,
+            candidate.name,
+        )
+
+    ranked = sorted(candidates, key=sort_key)
+    best = ranked[0]
+    if len(ranked) == 1:
+        return best
+    second = ranked[1]
+    best_gap = abs(len(best.name) - aff_len)
+    second_gap = abs(len(second.name) - aff_len)
+    closer_by_more_than_four = second_gap - best_gap > 4
+    longer_span = (best.end - best.start) > (second.end - second.start)
+    if closer_by_more_than_four and longer_span:
+        return best
+    return None
+
+
+def choose_candidate(rescored):
+
+    top_score = max([c.rescore for c in rescored])
+    top_scored = [c for c in rescored if c.rescore == top_score]
+
+    if len(top_scored) == 1:
+        return top_scored[0]
+
+    separated = last_non_overlapping(top_scored)
+    if separated is not None:
+        return separated
+    return prefer_closer_overlapping_name(top_scored)
+
+MatchedOrganization = namedtuple(
+    "MatchedOrganization",
+    [
+        "organization",
+        "name",
+        "score",
+        "rescore",
+        "start",
+        "end",
+        "matching_type",
+        "substring",
+        "chosen",
+    ],
+)
+MatchedOrganization.__new__.__defaults__ = (None, None, 0, 0, 0, 0, None, None, False)
+
+def match_by_query(text, query, countries):
+    """Match affiliation text using specific ES query."""
+    scored_candidates = []
+    scored_candidates_to_return = []
+    chosen_candidate = None
+    chosen_true = None
+    results = query.execute()
+    candidates = results.hits.hits
+    if candidates:
+        active_candidates = [score(text, c) for c in candidates if c["_source"]["status"] == "active"]
+        scored_candidates_to_return = [s for s in active_candidates if s.score >= MIN_SCORE_FOR_RETURN]
+        scored_candidates = [s for s in scored_candidates_to_return if s.score >= MIN_SCORE]
+        #### choose candidate ####
+        if scored_candidates:
+            if (len(scored_candidates) == 1):
+                chosen_candidate = scored_candidates[0]
+            rescored_candidates = rescore(text, scored_candidates)
+            if rescored_candidates:
+                chosen_candidate = choose_candidate(rescored_candidates)
+            if chosen_candidate:
+                if (countries
+                    and to_region(chosen_candidate[0]["_source"]["locations"][0]["geonames_details"]["country_code"]) 
+                    not in countries):
+                    pass
+                else:
+                    chosen_true = MatchedOrganization(
+                        organization=chosen_candidate.organization,
+                        name=chosen_candidate.name,
+                        rescore=chosen_candidate.rescore,
+                        score=round(chosen_candidate.score / 100, 2),
+                        start=chosen_candidate.start,
+                        end=chosen_candidate.end,
+                        matching_type=MATCHING_TYPE_SINGLE,
+                        substring=chosen_candidate.substring,
+                        chosen=True,
+                    )
+
+    return chosen_true, scored_candidates_to_return
+
+
+def get_output(chosen, all_matched):
+    all_matched = sorted(all_matched, key=lambda x: x.score, reverse=True)[:10]
+    all_matched = [
+        s._replace(score=round(s.score / 100, 2)) for s in all_matched
+    ]
+    if chosen:
+        all_matched = [
+            a
+            for a in all_matched
+            if a.organization["_id"] != chosen.organization["_id"]
+        ]
+        all_matched.insert(0, chosen)
+    return all_matched
+
+
+def get_candidates(aff, countries):
+    qb = ESQueryBuilder()
+    qb.add_affiliation_query(aff, 200)
+    return match_by_query(aff, qb.get_query(), countries)
+
+
+def match_affiliation(affiliation):
+    countries = get_countries(affiliation)
+    chosen, all_matched = get_candidates(affiliation, countries)
+    return get_output(chosen, all_matched)
+
+
+def match_organizations(params):
+    if "affiliation" in params:
+        matched = match_affiliation(params.get("affiliation"))
+        return None, MatchingResultV2(matched)
+    return Errors(["'affiliation' parameter missing"]), None

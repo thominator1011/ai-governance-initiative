@@ -1,110 +1,72 @@
 # CDT — consequential-decision record
 
-DRAFT. Do not email. Read December 13, 2026. This replaces the send text in `execution/sprint7/CDT_SIMM_PACKET.md`. That November 21 letter asks for two sentences beside a Part 2 safeguard checkbox. Technology Letter 26-04 removed that checkbox. Do not send it.
+DRAFT. Do not email. Revised December 17, 2026, after a re-read of the December 2026 SIMM PDFs, Technology Letter 26-04, and the live SAM pages. This is the send text. The model-version sentence is not in it.
 
-A person checks every quotation against the documents named below before any later send. Nothing in this file has been emailed.
+Nothing in this file has been emailed.
 
-## What was read
+## Who can change the text, and whether email is available
 
-- Technology Letter 26-04, signed by Chris Given, State CIO and Director, effective December 4, 2026. https://www.cdt.ca.gov/policy/technology-letters/technology-letter-26-04/
-- Technology Alert 26-13, issue date December 4, 2026, effective December 7, 2026. https://www.cdt.ca.gov/resources/tech-alerts/ta-26-13-generative-ai-risk-assessment-process-updates/
-- SIMM 5305-F, December 2026. https://www.cdt.ca.gov/wp-content/uploads/policy/simm/SIMM-5305-F-Generative-Artificial-Intelligence-Risk-Assessment.pdf
-- SIMM 5305-F.1, December 2026, including sections 1.4, 2.2, 3.2(c), 3.4(b), 3.5, and the safeguard examples. https://www.cdt.ca.gov/wp-content/uploads/policy/simm/SIMM-5305-F.1-Generative-Artificial-Intelligence-Risk-Assessment-Instructions.pdf
-- SIMM 5305-F.3, December 2026, questions 7, 12, 13, 14, 15, 17, and 18 as returned from the PDF. https://www.cdt.ca.gov/wp-content/uploads/policy/simm/SIMM-5305-F.3-GenAI-Frequently-Asked-Questions.pdf
-- SAM 4986.9, live Department of General Services page, read December 13, 2026. https://www.dgs.ca.gov/Resources/SAM/TOC/4900/4986-9
-- SAM 4986.12, live Department of General Services page, read December 13, 2026. https://www.dgs.ca.gov/Resources/SAM/TOC/4900/4986-12
-- Government Code section 11549.65, official display, read December 13, 2026.
+A member of the public may send a recommendation to security@state.ca.gov. That is the address Technology Letter 26-04 and SIMM 5305-F.1, section 5, give for questions. The letter is not a Notice Register comment. CDT has no duty to answer or to adopt it.
 
-## Already required
+Two different offices publish the two versions of the change.
 
-These are not open gaps. The letter does not ask CDT to add them again.
+- SAM 4986.12 is the State Administrative Manual section. The live page is published by the Department of General Services and was last revised February 2026. Technology Letter 26-04, signed by the State CIO, did not amend it. A new sentence there is a manual amendment. The Office of Information Security does not publish that page.
+- SIMM 5305-F.1 is published by the California Department of Technology, Office of Information Security. A sentence in section 3.5 is administrative guidance CDT can issue without a Department of General Services revision. It instructs the assessment. It does not, by itself, amend SAM 4986.12.
 
-SAM 4986.12 still says: "All GenAI output used for decision making must be supplemented with human verification to ensure accuracy and factuality." The same section still says users must review and verify GenAI output for relevance before use. Technology Letter 26-04 does not revise section 4986.12.
+The letter asks for the SAM paragraph. It offers the SIMM sentence only if the manual is not amended. It does not ask for both as cumulative duties.
 
-SIMM 5305-F.1 defines human verification as one or more people reviewing and validating GenAI output for accuracy, correctness, and factual alignment before it is used. It defines a consequential decision as a decision or judgment with a legal, material, or similarly significant effect on an individual's life in a stated list: employment, education, housing, essential utilities, family planning and child protective services, health care or health insurance, financial services, the criminal justice system, legal services, voting, and access to benefits or services or assignment of penalties.
+## What the December 2026 texts already require
 
-Section 3.4(b) of the form scores the role in decision making. Moderate is selected when a person retains independent decision-making authority and the practical ability to evaluate the GenAI output and make the final decision. High is selected when GenAI materially determines a consequential decision, replaces meaningful human decision-making, or acts without human intervention. The instructions say GenAI does not become High solely because its output is referenced in a consequential decision when a person independently evaluates the information and retains meaningful authority.
+SAM 4986.12: "All GenAI output used for decision making must be supplemented with human verification to ensure accuracy and factuality." Users must also review and verify the output for relevance before use.
 
-Section 3.5 requires the entity to list risks and corresponding safeguards. The instructions give examples, including human review, verification against authoritative sources, authority to override, change management for model changes, and records when necessary for auditability. The examples are examples. They are not a mandatory checklist. Part 2 is no longer that checklist. FAQ question 14 says Part 2 is Agency oversight, and only for a Moderate or High determination.
+SIMM 5305-F.1, section 1.4, defines human verification as review and validation for accuracy, correctness, and factual alignment before use. It defines "consequential decision."
 
-Section 3.2(c) asks what models and versions are used, if known. The instructions say to enter "Unknown" or "Vendor does not disclose" when the vendor does not disclose them. Section 2.2 allows a previously completed assessment to be reused for a closely aligned change. The stated example is a vendor update of a summarization capability whose functionality and departmental use remain closely aligned. FAQ question 13 leaves the closely-aligned judgment to the entity and its Information Security Officer. A new assessment is required when a change introduces risks that were not reasonably evaluated. FAQ question 18 accepts prior forms through January 29, 2027. Beginning January 30, 2027, a new assessment uses the December form.
+Section 3.4(b) scores, at assessment time, whether a person has authority and the practical ability to evaluate the output. Section 3.5 requires a list of safeguards. Appendix A examples include human review, verification against authoritative or trusted sources, and records when necessary for auditability. The instructions say those examples do not establish additional requirements.
 
-SAM 4986.9, as posted on the live page, requires the 5305-F before award, submission and consultation for high risk, submission for moderate risk, and retention for low risk. For moderate and high risk it still requires vendor documentation of development, training, datasets, algorithms, and pre-trained models. It requires a governance team to monitor changing risks through the lifecycle. It does not require a per-decision file or a performance result for each later model version.
+None of those provisions requires a record, kept with the decision, naming the employee who performed the review, identifying independent evidence by source and subject, stating that the employee could change or reject the output, and stating what the employee did.
 
-## Still missing
+## What is held out of the letter
 
-The decision file still does not have to name the employee who could accept, change, or reject the output, identify evidence that employee examined other than the model's explanation, or state whether the employee accepted, changed, or rejected the output. The Moderate score describes a capability at the time of the assessment. SAM 4986.12 requires the verification. Neither one requires an artifact kept with the decision.
-
-A later model version used as a basis for a consequential decision can stay on the old assessment. Section 2.2 and FAQ question 13 do not treat a model or version change as significant when the business purpose is unchanged. Section 3.2(c) expressly allows the identifier to be unknown.
-
-## What is not justified
-
-Do not restore a Part 2 checkbox. That Part is now an Agency signature.
-
-Do not require a numeric performance result, and do not say that use fails when the vendor withholds the version identifier. Section 3.2(c) just made "Vendor does not disclose" an acceptable answer. An undefined "result" is not a check an examiner can apply. A new 5305-F for every model change would undo the reuse rule Technology Letter 26-04 published nine days ago.
-
-Do not attach the new record to every GenAI output. Grammar, summarization, and other uses that do not support a consequential decision stay under the human-verification sentence SAM 4986.12 already has.
-
-## What remains justified
-
-The record is justified because the December texts require the person to be able to evaluate the output, and they do not require proof, with the decision, that the person examined anything other than the model's explanation. The term to use is CDT's own term, "consequential decision." It is already defined. It is narrower than "eligibility, benefit, right, obligation, or similar individualized consequence."
-
-The version sentence is justified only as a limit on silent reuse. A model or version change that supports a consequential decision is not closely aligned merely because the purpose is unchanged. Before that version is used, the entity records the identifier if the vendor provides it, or records that the vendor does not disclose it, and records who confirmed that the SAM 4986.12 record for that use is in place. Use is not forbidden when the identifier is withheld.
-
-## How a change is adopted
-
-The State CIO publishes a Technology Letter. The Office of Information Security publishes the SIMM. The Department of General Services publishes the SAM section. Technology Letter 26-04 is the current example: it announces the SIMM revisions and the SAM 4986.9 update, effective December 4, 2026, and it was signed by the State CIO. There is no Notice Register file and no duty to answer.
-
-Government Code section 11549.65(a) tells CDT to update its report and to consult as appropriate. It does not create a petition and it does not require this record. Subsection (c) tells state agencies to follow the Government Operations Agency, the Department of General Services, and CDT policies on GenAI procurement. A published SAM or SIMM sentence is the policy those agencies follow. It is not a regulation filed with the Secretary of State.
-
-Questions on this letter go to security@state.ca.gov. That is the address in Technology Letter 26-04 and in SIMM 5305-F.1, section 5. Technology Letter 25-01 used ITpolicy@state.ca.gov. This recommendation uses the office named on the December 4 letter.
-
-## Time, and what can be verified by February 15, 2027
-
-The December form is in force. Prior forms may be used for assessments completed on those forms through January 29, 2027. Nothing in the letter, the alert, or the FAQ schedules another revision.
-
-| Outcome | What it is here | By February 15, 2027 |
-| --- | --- | --- |
-| Submission | The email, after a separate approval | Possible only if you approve a send. Not sent. |
-| Acknowledgment | A reply that does not adopt the sentences | Possible. CDT has no duty to send one. |
-| Substantive endorsement | A reply that says the sentences will be added | Not established. A reply is not this unless it says so. |
-| Published policy change | A later SAM 4986.12 or SIMM 5305-F.1 that contains the sentences | The result that counts. Not scheduled. Unlikely during a transition that runs through January 29. |
-| Binding regulatory adoption | A California Code of Regulations filing | Not this mechanism. Do not describe a SAM or SIMM sentence as one. |
+A separate sentence about recording a later model version under section 2.2 is not in the letter. Section 2.2 already lists the factors for reuse, including decision-making role and potential impacts, and section 3.2(c) already accepts "Unknown" or "Vendor does not disclose." Adding a version log in the same letter reopens a reuse rule CDT published on December 4 and gives a reason to set the decision record aside. The version sentence is preserved below and is not approved for sending.
 
 ## Letter, if later approved
 
-Leave the cover off the email. The name and a public email are required. No telephone.
+Leave the cover off the email. Use a name and an email only if the email may be public. No telephone.
 
 **To:** security@state.ca.gov
 
-**Subject:** SIMM 5305-F.1 and SAM 4986.12 — record when GenAI output supports a consequential decision
+**Subject:** SIMM 5305-F.1 and SAM 4986.12 — record of the review when GenAI output supports a consequential decision
 
 ```text
 California Department of Technology
 Office of Information Security
 
-Technology Letter 26-04, effective December 4, 2026, replaced the Part 2 safeguard checklist with Agency oversight and moved the instructions to SIMM 5305-F.1. I am not asking you to restore that checklist.
+Technology Letter 26-04, effective December 4, 2026, replaced the Part 2 safeguard checklist with Agency oversight and moved the instructions to SIMM 5305-F.1. I am not asking you to restore that checklist, and I am not asking for a new assessment each time a model version changes.
 
-SAM 4986.12 already requires human verification when GenAI output is used for decision making. SIMM 5305-F.1 defines that verification. It treats a person's practical ability to evaluate the output as the difference between a Moderate and a High score for role in decision making. Section 3.5 asks the entity to list safeguards. The instructions give human review, verification against a source other than the model, and records for auditability as examples. They do not require the decision file to name the employee who could change the output, to identify the evidence that employee examined other than the model's explanation, or to state whether the employee accepted, changed, or rejected the output.
+SAM 4986.12 requires that GenAI output used for decision making be supplemented with human verification of accuracy and factuality, and that users review and verify the output for relevance before use. SIMM 5305-F.1 defines that verification and defines "consequential decision." Section 3.4(b) treats a person's authority and practical ability to evaluate the output as the difference between a Moderate score and a High score. Section 3.5 requires the entity to list safeguards. Appendix A gives examples, including human review, verification against authoritative or trusted sources, and records when necessary for auditability. The instructions say those examples do not establish additional requirements.
 
-Section 3.2(c) asks for the model and version if known, and it tells the entity to enter "Unknown" or "Vendor does not disclose" when the vendor does not provide them. Section 2.2, and question 13 of SIMM 5305-F.3, allow a closely aligned change to stay on the existing assessment. A later model version used as a basis for a consequential decision can remain inside that rule. I am not asking you to forbid use when the vendor withholds the identifier, and I am not asking for a numeric performance result.
+Those provisions require the verification. They do not require a record, kept with the decision, of the employee who performed it. The Moderate score describes a capability when the assessment is completed. An example that says "when necessary" or "when appropriate" does not name the reviewer, the independent evidence, or the disposition.
 
 Please add this paragraph to SAM 4986.12, after the sentence that GenAI output used for decision making must be supplemented with human verification:
 
-"When that output is a basis for a consequential decision, as that term is defined in SIMM 5305-F.1, the state entity keeps a record with the decision. The record names the employee who could accept, change, or reject the output, identifies the evidence that employee examined other than the model's own explanation, and states whether the employee accepted, changed, or rejected the output. The record is not required for GenAI output that does not support a consequential decision."
+"When that output is a basis for a consequential decision, as that term is defined in SIMM 5305-F.1, the employee who reviews the output may change it or reject it, and the decision may be made on that employee's determination. The state entity keeps a record with the decision. The record names the employee who reviewed the output. It identifies the independent evidence that employee considered, by the source and the subject of the evidence, and it does not copy the underlying sensitive record. Independent evidence is evidence other than the model's own explanation. The record states whether the employee accepted the output, changed it, or rejected it. The record is not required when the output is not a basis for a consequential decision."
 
-Please add this sentence to SIMM 5305-F.1, Section 2.2, with the criteria for a closely aligned change:
+The paragraph uses the term SIMM 5305-F.1 already defines. It does not apply to grammar, summarization, or any other use that does not support a consequential decision. It does not require a numeric performance result, a new appeal, or a signature on every GenAI output. Human verification for other decision-making uses remains the sentence SAM 4986.12 already has.
 
-"A change in the model, or in the model version, used as a basis for a consequential decision is not closely aligned solely because the business purpose is unchanged. Before the entity uses that model or version as a basis for a consequential decision, it records the version identifier if the vendor provides it, or records that the vendor does not disclose it, the date, and the name of the person who confirmed that the record required by SAM 4986.12 for that use is in place. The entity does not fail the use solely because the vendor does not disclose the identifier."
+If SAM 4986.12 is not amended, please add this instruction to SIMM 5305-F.1, Section 3.5, after the statement that the safeguard examples do not establish additional requirements:
 
-When Section 3.4(b) is Moderate or High because the use supports a consequential decision, Section 3.5 should describe the SAM 4986.12 record as an implemented or planned safeguard. These sentences do not require a signature on every GenAI output, a new appeal, or a new assessment for every model change.
+"When the intended use makes GenAI output a basis for a consequential decision, as defined in Section 1.4, the entity's procedures for that use provide that the employee who reviews the output may change it or reject it and that the decision may be made on that employee's determination. The entity keeps a record with the decision. The record names the employee who reviewed the output, identifies the independent evidence that employee considered, by source and subject, without copying the underlying sensitive record, and states whether the employee accepted the output, changed it, or rejected it. Independent evidence is evidence other than the model's own explanation. This instruction does not apply when the output is not a basis for a consequential decision."
+
+The Section 3.5 instruction is the alternative. It is not a second duty to be added on top of the SAM paragraph. When Section 3.4(b) is Moderate or High because the use supports a consequential decision, the safeguard list in Section 3.5 should name the record the entity will keep.
 
 Name
 Email
 ```
 
-## Accurate sentence, only if the published text contains the record
+## Held — do not include in the email
 
-"The California Department of Technology required a record, kept with a consequential decision, naming the employee who could change the generative-AI output and the evidence that employee examined other than the model's explanation."
+A model or version change can remain on an existing assessment when Section 2.2's factors are met. A record of the new identifier, or of the vendor's nondisclosure, would be a separate and weaker request. It is not part of this draft.
 
-If only the version sentence is published, use that sentence alone. A sent email is a recommendation. It is not this sentence.
+## Accomplishment
+
+The sentence that may be claimed is a later published SAM 4986.12 paragraph, or, if only the alternative is published, a later SIMM 5305-F.1 Section 3.5 instruction, containing the record. A sent email is not that sentence. A reply that does not say the sentence will be published is not that sentence. Nothing in Technology Letter 26-04, Technology Alert 26-13, or SIMM 5305-F.3 schedules another revision. Prior forms may be used through January 29, 2027. A published sentence by February 15, 2027, is not established.

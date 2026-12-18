@@ -1,0 +1,16 @@
+To: ceja@ucsc.edu
+From: Thomas Liu <thominator369@g.ucla.edu>
+Date to send: 4 January 2027
+Subject: Citation numbers in one Essential Needs Navigator answer
+
+Hello,
+
+I am a UCLA undergraduate. On 18 December 2026 I asked the public Navigator at https://ucbasicneeds.ucsc.edu/ucen two questions with the campus set to UC Los Angeles. These are two responses, not a measure of the whole system.
+
+The food-closet answer matched the published Basic Needs page on the Student Activities Center address, the phone, the email, and the academic-year hours of Monday through Friday, 9:00 AM to 4:00 PM. In that same answer the bracketed numbers did not match the source list. The hours sentence was marked [4], and that link opened the CPO basic-needs page. Source [4] in the list was financialeducation.ucla.edu. Source [3] was the CPO page. A second question, about needing food today while still undecided on a CalFresh application, kept both options and asked whether I have a Hill meal plan. I am not reporting the benefit amounts or office-status sentences in that second answer as errors, because I did not re-check each of those pages.
+
+The useful change is small: make each inline number open the same URL the source list assigns to that number. The two prompts can be reused as a pair. I can send them. I am not requesting any student record.
+
+Thank you,
+Thomas Liu
+UCLA

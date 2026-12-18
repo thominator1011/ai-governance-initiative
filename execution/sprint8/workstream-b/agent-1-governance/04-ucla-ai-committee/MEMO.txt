@@ -1,0 +1,28 @@
+Assessment checks for student-facing administrative AI
+Memo for the UCLA AI Committee
+Drafted by Thomas Liu, UCLA undergraduate, for transmission by the undergraduate student representative if she agrees
+December 18, 2026
+
+Not sent. Not a committee document.
+
+The committee is setting UCLA's governance and assessment process. This memo asks it to add three checks to the review it already applies to administrative AI that students use when they decide something consequential. It does not ask for a new policy, a ban, or a person to approve every answer.
+
+The three checks
+
+1. Confidence routing. Use this only when a threshold is what lets some outputs proceed without review. On an independently checked sample, report the error rate among outputs that pass the threshold, and the share of cases referred. Overall accuracy is not that error rate. The UC AI Council Risk Assessment Guide, version 1.1, already treats a predefined confidence level as a mitigating factor under Risk 3 and already requires testing and monitoring under Risk 5. This check connects those two provisions. Re-read December 18, 2026: both sentences are still in the Guide. A model's statement that it is confident is not the check.
+
+2. Published paths. For an assistant that tells a student whether an appeal, an exception, or a next step exists, test routine cases, exception cases, and appeal cases against the office's own page for the current year. A serious failure is a false statement that the path is unavailable, a guaranteed individual result, or an answer given on facts the question did not supply. The reply is guidance. It is not the university's decision.
+
+3. Stated preferences. When two students face the same requirements and state different goals, a discretionary recommendation should not silently pick one goal for both. The assistant should separate a requirement from a preference and ask when the preference is missing.
+
+How to try it without a new system
+
+Ask one willing owner, such as the team that runs BruinChat, to score a small set of synthetic questions inside the quality checks they already run. No student records. The owner keeps the log. A set of fifteen financial-aid questions written from UCLA's published pages is available. Those questions have not been run, and this memo does not say BruinChat failed them.
+
+What adoption would look like
+
+The committee's assessment materials for student-facing administrative AI include these three checks, or a service owner writes that the checks are in that owner's test set. A meeting at which the checks are mentioned is not that adoption.
+
+Route
+
+The public committee page lists Jayha Buhs as the undergraduate student representative and lists no committee email. The USAC officers page lists President Jayha Buhs Jackson at president@usac.ucla.edu. This memo is written for her to forward. It should not be sent to a guessed address for either co-chair. The general DTS address help@it.ucla.edu is a help desk, not a committee intake, and is not the addressee.

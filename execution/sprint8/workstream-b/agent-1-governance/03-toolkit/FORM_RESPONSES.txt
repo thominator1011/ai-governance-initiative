@@ -1,0 +1,26 @@
+UC AI Guidance, Tools, and Resources Idea Submission Form
+https://survey.alchemer.com/s3/7878101/UC-AI-Tools-and-Resources-Submission-Form
+Fields read December 18, 2026. Not submitted.
+This is not the Risk Assessment Guide feedback form. Do not paste the December 16 Risk 3 paragraph into this form.
+
+1. Name
+Thomas Liu
+
+2. Email
+thominator369@g.ucla.edu
+
+3. Who should we contact with questions
+N/A
+
+4. Campus/Location
+UCLA
+
+5. Please briefly describe your submission
+I am a UCLA undergraduate. This is a draft toolkit for scoring a student-facing administrative assistant against the campus's own pages. It covers policy fidelity, exceptions and appeals, false statements that assistance is unavailable, escalation when facts are missing, and recommendations that assume a priority the student has not stated. Where an owner uses a confidence threshold to release outputs without review, it asks for the error rate among outputs that pass and the share of cases referred. That measurement is separate from the Risk 3 clarification I submitted on December 16.
+
+The privacy boundary is synthetic prompts, no student records, and the service owner keeps the log. The worked example has not been run against a live assistant. I would rather a service owner try it before the Council publishes it. I am offering the draft so the Council can say whether a resource of this kind is useful. It is not a request for a new policy, and it is not a claim of UC endorsement.
+
+6. File
+Upload TOOLKIT_FOR_SUBMISSION.pdf only.
+
+What counts later: the Council publishes the toolkit, or writes that it will not. A form receipt is not publication.

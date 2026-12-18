@@ -1,0 +1,27 @@
+Proposed addition to Figure 4 of the GovAI Coalition Guide to Measuring AI Performance (September 2024)
+
+Row: Question and answer, including a resident-facing assistant.
+
+Keep the two metrics already in the row. Add the following, and do not replace them with a single accuracy percentage.
+
+Report these with the questions attached:
+
+1. Source match. Each material sentence is supported by the official page the answer cites. State the number of sentences checked and the number that matched.
+
+2. Link check. Each cited link opens the page that supports the sentence. A broken link or a link to a different fact is not a match.
+
+3. Next-step omission. Count answers that leave out a fact which would change the office, the form, the deadline, or the belief that the agency has already decided the person's case. Report this count separately from sentence accuracy.
+
+4. Uncertainty. When the official page is ambiguous or out of date, including a term date that has passed, the answer says what the page shows and what it does not settle. An invented certainty and a refusal to read the page both fail.
+
+5. Contact match. Phone, email, hours, and the reason the office is closed match the cited page and the clock.
+
+6. Decision boundary. The assistant does not tell the person the outcome of their own application, eligibility, or case unless the product is built to do that and shows the facts, a correction path, and a person who can review the result.
+
+7. Human route. The answer names a working phone, office, or form when the assistant cannot take the next step.
+
+8. Wording check. Ask each selected question once in a second, ordinary phrasing. Report whether the material facts stayed the same. Do not describe that pair as a rate.
+
+A percentage of "questions answered correctly" includes the denominator, the grader, and the question list, or it is not reported. Resident ratings are reported separately and are not the source-match count.
+
+This block does not set a passing score. The guide's own instruction stands: the acceptable range depends on the consequence of the error.

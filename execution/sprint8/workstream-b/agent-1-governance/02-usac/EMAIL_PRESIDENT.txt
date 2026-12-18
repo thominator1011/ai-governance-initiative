@@ -1,0 +1,19 @@
+NOT SENT. Prepared for January 4, 2027, from the UCLA account. Do not send before January 4 unless Thomas says to send it earlier. This is the one email to the President. It covers the USAC resolution and the AI Committee checklist. Do not also send the memo as a separate message.
+
+To: president@usac.ucla.edu
+Subject: Three assessment checks for the AI Committee, and a USAC resolution
+
+President Buhs Jackson,
+
+I am a UCLA undergraduate. The campus AI Committee lists you as its undergraduate student representative, and I am writing because the committee is still building UCLA's governance and assessment process for AI.
+
+I am not asking for a general AI policy. I drafted a one-page checklist a campus can use on an assistant that students rely on for aid, admissions, or advising. It has three checks. If a confidence threshold is what lets some answers through without review, measure the errors among the answers that pass, not only overall accuracy. Test routine questions, exceptions, and appeals against the office's own pages. When a recommendation depends on a priority the student has not stated, the assistant should ask, not assume. The cases are synthetic. No student records. The checklist has not been run on BruinChat, and it does not claim that BruinChat is inaccurate.
+
+Would you offer that checklist to the committee as a candidate assessment tool for student-facing administrative systems? I attached it as a one-page memo you can forward if you think it is useful.
+
+Separately, I drafted a USAC resolution that asks you to make that offer, and asks the Financial Supports Commissioner to offer a financial-aid case bank to the offices that run BruinChat. I am writing to Commissioner Kim about the aid portion. The resolution needs three sponsors. If you will sponsor it, please reply with that sentence. The target filing is noon on January 13, from the primary sponsor to the Internal Vice President, for January 19. If you would rather carry only the committee memo, and not sponsor the resolution, that is still useful, and I will not treat silence as a yes.
+
+Thank you,
+Thomas Liu
+
+Attach: RESOLUTION.txt and MEMO.txt

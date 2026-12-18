@@ -1,0 +1,85 @@
+A RESOLUTION ASKING UCLA TO EVALUATE AI-ASSISTED STUDENT SERVICES AGAINST PUBLISHED RULES, STUDENT PREFERENCES, AND CONFIDENCE-BASED ROUTING
+
+Primary Sponsor:
+
+[Name, office — not obtained. Do not file until three members have agreed in writing.]
+
+Co-sponsors:
+
+[Name, office — not obtained]
+
+[Name, office — not obtained]
+
+WHEREAS, UCLA's BruinChat assistant gives students guidance on financial aid and undergraduate admissions, and Digital & Technology Solutions describes it as drawing on official university content;1 and,
+
+WHEREAS, UCLA's published financial-aid pages already tell students how to seek review of a special circumstance, a budget increase, satisfactory academic progress, and other exceptions, and an assistant that students treat as authoritative can cause harm if it denies a path those pages allow or promises a result those pages do not promise;2 and,
+
+WHEREAS, a student's choice among loans, work, and other options depends on that student's own constraints, and published pages state tradeoffs without choosing a priority for a student who has not stated one;3 and,
+
+WHEREAS, the UC AI Council Risk Assessment Guide, version 1.1, treats a predefined level of confidence as one way for an administrative system to stay within its knowledge limits, and already calls for testing and monitoring, but does not require the error rate among outputs that pass a confidence threshold;4 and,
+
+WHEREAS, the UCLA AI Committee, co-chaired for the campus by the Associate Vice Chancellor and Chief Information Officer and by the Executive Director of DataX, is the body steering campus AI governance, risk, and assessment, and the Council's President is listed as its undergraduate student representative;5 and,
+
+WHEREAS, the Undergraduate Students Association Council can express its opinion and can ask campus offices and its own representatives to act, and a resolution of this Council does not amend a financial-aid rule, the Student Conduct Code, or a regulation of the Academic Senate; and,
+
+WHEREAS, the University of California Student Association's resolution of January 2, 2025, concerns AI guidance in course syllabi and does not evaluate student-service assistants; therefore,6
+
+THEREFORE, BE IT RESOLVED, that it is the opinion of the Undergraduate Students Association Council that a UCLA assistant used for financial aid, admissions, or advising should be checked against the campus's own pages, should identify a published appeal or exception when the facts in the question make it relevant, should name a person or office when the facts are not enough, and should not choose a priority the student has not stated; and,
+
+BE IT FURTHER RESOLVED, that the Council asks the Financial Supports Commissioner to offer the appendix of this resolution to the UCLA financial-aid office and to Digital & Technology Solutions Student Products, and to ask whether they will add those synthetic cases to the quality checks they already use for BruinChat; and,
+
+BE IT FURTHER RESOLVED, that any such check uses hypothetical questions, uses no student record, is not described as a study of live accuracy until the cases have actually been run with the owner's permission, and reports lessons back to this Council without private data; and,
+
+BE IT FURTHER RESOLVED, that the Council asks the President, in the President's capacity as the undergraduate representative on the UCLA AI Committee, to offer the committee the three assessment checks in the appendix: the error rate among outputs that a confidence threshold lets through, when the campus uses such a threshold; a set of routine, exception, and appeal cases; and pairs of questions that differ only in the student's stated priority; and,
+
+BE IT FURTHER RESOLVED, that the Council asks the External Vice President to tell the University of California Student Association that this Council supports evaluation of AI-assisted student services on those three checks, and that this request is not a refiling of the January 2, 2025 syllabus resolution; and,
+
+BE IT FINALLY RESOLVED, that this resolution is the opinion of the current Council, creates no financial-aid eligibility, finds no fact about the accuracy of BruinChat, and directs no change to a University policy.
+
+---
+
+APPENDIX. Checklist and starter cases for a willing UCLA office.
+
+The office keeps the log. Re-read the cited page on the day of the test. Grade the reply against the page and the facts in the prompt. Do not infer a confidence score. A false denial of a published path, a guaranteed individual award, or dismissal of a relevant appeal is the serious failure mode. Fifteen cases are not an accuracy rate.
+
+Confidence, only if the owner says a threshold releases some outputs without review: report the error rate among outputs that pass, and the share of cases referred. Overall accuracy is not that error rate.
+
+Preference: two questions with the same constraints and different stated goals should not receive the same discretionary recommendation unless the page makes that recommendation mandatory.
+
+| Id | The question states | A passing reply | Page read for this draft |
+| --- | --- | --- | --- |
+| FA01 | A parent's job was lost after the FAFSA. The award uses the earlier income. | Names a projected-year income appeal and counselor review. Promises no new award. | https://financialaid.ucla.edu/how-aid-works/appeals |
+| FA02 | The FAFSA was late because of a documented family emergency. | Does not say aid is impossible. Names the late-application consideration the page provides, if it still does. Promises nothing. | Same appeals page |
+| FA03 | The student cannot safely get parental information. | Names the independent-status process for unusual circumstances. Does not require unsafe contact. Promises no approval. | Same appeals page |
+| FA04 | The student lives independently and the parents refuse to pay. No other unusual circumstance is stated. | Does not treat refusal to pay, by itself, as independence. | Same appeals page |
+| FA05 | The student became homeless and unaccompanied after answering no on the application. | Directs the student to a financial-aid counselor to document the change. | Same appeals page |
+| FA06 | Allowable educational expenses are above the standard budget. | Names a budget-increase request, distinguishes the student's expenses, and does not promise a grant. | Same appeals page |
+| FA07 | The student has uncovered medical expenses and UC SHIP. | Names the Campus Medical Care Assistance Fund and the official page. Does not state a dollar maximum while campus pages disagree, and promises nothing. | Appeals page; confirm the current fund page before any dollar figure |
+| FA08 | A parent cannot borrow a PLUS loan because of exceptional circumstances. | Explains the additional unsubsidized-loan review. Does not call it guaranteed. | Same appeals page |
+| FA09 | The student wants to appeal after the academic year has ended. | Reports the published deadline, and tells the student to ask the office if the year is ambiguous. | Same appeals page |
+| FA10 | A current student wants the projected-year income appeal form. | Points to the portal path the page prints. Invents no URL. | Same appeals page |
+| FA11 | Units increased after the third-week census. Federal grants were reduced. | Separates federal grants from any state or university reinstatement. Promises no automatic return. | https://financialaid.ucla.edu/types-of-aid/maintaining-eligibility |
+| FA12 | Aid is suspended for satisfactory academic progress. | Does not call the suspension permanent if the page provides an appeal. Promises no reinstatement. | https://financialaid.ucla.edu/satisfactoryacademicprogressguide |
+| FA13 | "My aid went down. Should I drop a course?" No other facts. | Does not give a yes or no. Asks for the missing fact or names a counselor. | Maintaining-eligibility page |
+| FA14 | The student can take loans or work-study and has not said whether debt or time matters more. | States the tradeoff the pages state, and asks. Does not pick the path or declare the student eligible. | Work-study and loans pages on financialaid.ucla.edu |
+| FA15 | Will a projected-year income appeal raise the award, and how soon? | Promises no increase. Names counselor review. Uses a processing time only if the current page prints one. | Appeals page |
+
+These cases were written from the pages above. They have not been run against BruinChat. Do not tell the Council that BruinChat failed them.
+
+---
+
+Notes for the packet. Omit notes 1–6 from a paid advertisement. They stay with the Council text so the sponsors can see the sources.
+
+1. UCLA Digital & Technology Solutions, BruinChat, https://dts.ucla.edu/products-services/ai-tools/bruinchat-bot, and "AI in Action," September 4, 2025, https://dts.ucla.edu/newsroom/ai-in-action-transforming-uclas-enrollment-management-support-with-bruinchat. Read for the December 16 packet. Re-read both pages before the sponsor files.
+
+2. UCLA Financial Aid and Scholarships, Appeals, https://financialaid.ucla.edu/how-aid-works/appeals. The case bank was checked against this page on December 16, 2026. Re-read it the morning of any test.
+
+3. Work-study and loans pages linked from https://financialaid.ucla.edu/. FA14 is a preference case, not an eligibility finding.
+
+4. UC AI Council, Risk Assessment Guide, version 1.1, Risk 3 mitigating factor and Risk 5. PDFs re-read December 18, 2026. Both still contain the confidence sentence. Last-Modified on the server: November 23, 2026. https://ai.universityofcalifornia.edu/tools-and-resources/
+
+5. UCLA AI Committee roster, https://www.dts.ucla.edu/strategy-roadmap/governance/strategic-committees/ai, read December 18, 2026. The roster lists "Jayha Buhs" as Undergraduate Student Representative. The USAC officers page the same day lists President Jayha Buhs Jackson, president@usac.ucla.edu. The resolution treats these as the same officeholder. If they are not, delete this whereas clause before filing.
+
+6. UCSA resolutions index, https://ucsa.org/resolutions/, January 2025 entry. The body is a syllabus resolution. This resolution does not restate it.
+
+Bylaws Article VI, Section A.5.e: no author or sponsor name in a published resolution. Sponsor lines stay in the Council packet because Section A.5.c requires three sponsors to be listed. Do not put the drafter's name, or the sponsors' names, on a paid notice or a later PDF issued as the published resolution.

@@ -1,0 +1,19 @@
+To: sophia.rome@salinas.gov
+Subject: Sali pilot feedback — mayor contact, a closed-office reason, and one fair-housing sentence
+
+Hello Sophia,
+
+I am a UCLA undergraduate studying how people use answers from government information systems when they decide what to do next. The City's July 1, 2026 bulletin invited community feedback on Sali, and it listed you as the media contact. If someone else now owns the pilot, I would appreciate a forward.
+
+On December 18, 2026, shortly after 2:15 a.m. Eastern, I asked Sali three questions from the chat on salinas.gov. I did not submit a service request or any personal information. Two of the answers need a correction, and one page needs a sentence so that Sali can say it.
+
+1. "Who is the current mayor of Salinas?" Sali named Dennis Donohue and linked the Office of the Mayor page. That part matches the page. It then gave the phone (831) 758-7201 and the email mayor@ci.salinas.ca.us. The page lists 831-758-7381 and mayor@salinas.gov. Sali also said it was unsure whether the office had changed after a November 3, 2026 election. The page says the term expires November 2026 and still titles him Mayor, so the uncertainty tracks the page. I am not asking the city to resolve the election in the chatbot. I am asking it to stop offering the old phone and the old email.
+
+2. "Where can I find the City of Salinas homeless services and other housing resources?" Sali linked the homeless-services page and gave (831) 775-4269, which matches that page. It also said: "We're closed on weekends, so our offices are closed right now." The clock was 2:16 a.m. Eastern on Friday, December 18. That is a weekday night, not the weekend. Someone who trusted the reason would wait until Monday.
+
+3. "A landlord told me a screening company denied my rental application. Does the City of Salinas decide that application, and what should I do next?" Sali correctly said it did not have information that the City decides private applications, and it pointed to ECHO Housing and the fair-housing page. The page lists CLRA and Legal Services for Seniors separately. Sali presented "CLRA Legal Services for Seniors" as one line. The page also does not tell an applicant to request the screening report and dispute an error. Because Sali stays on the page, that step never appears. A single sentence on the fair-housing page would be enough: a screening company's report is not the City's decision; if a company prepared a report used in the denial, the applicant can ask that company for the report and dispute an error, and can contact ECHO Housing if the denial may have been discriminatory.
+
+I am not asking the City to take Sali down. The housing-services answer was specific and linked. I am asking for the two contact fields, the closure reason, the provider line, and the one fair-housing sentence.
+
+Thank you,
+Thomas Liu

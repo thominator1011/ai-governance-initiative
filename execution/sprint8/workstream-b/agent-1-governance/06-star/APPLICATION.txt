@@ -1,0 +1,48 @@
+NOT SUBMITTED. File at https://ucsa.org/get-involved/stars/ only if Thomas approves and can attend January 15, 19, and 20, 2027. Deadline on the page: December 29, 2026. Do not invent the blank fields.
+
+First Name
+Thomas
+
+Last Name
+Liu
+
+Email
+thominator369@g.ucla.edu
+
+Phone
+[Thomas fills this in]
+
+Major
+[Thomas fills this in]
+
+Year of Study
+[Thomas fills this in. Undergraduate.]
+
+Campus
+UCLA
+
+Organization Affiliation
+None. I am applying as a UCLA undergraduate.
+
+Can you attend both days of the upcoming Regents meeting and a prep meeting the Friday before?
+[Thomas selects. The page lists January 19-20, 2027, at UCLA, deadline December 29. The Friday before is January 15. Select "Yes." only if all three days are possible. If not, do not submit.]
+
+Why do you want to be a Student Advocate at the next Regents Meeting?
+I am a UCLA undergraduate studying how people use AI systems when the output affects a real decision. The January meeting is at UCLA, and I can attend both days and the Friday preparation if I am selected. I want the time with Regents and UCOP staff to be about a specific measurement in administrative AI, not a general request to slow AI down. UC already has a Risk Assessment Guide. The gap I would describe is narrow: when a confidence threshold is what lets an administrative output go out without review, the threshold should be checked by the errors among the outputs that pass it. I am applying because that conversation is with the people who oversee the system, and because the meeting is on my campus.
+
+What is the issue you are interested in advocating for?
+UC campuses use AI for administrative work that students rely on, including guidance about financial aid and other student services, and processing tasks that route cases by confidence. The UC AI Council's Risk Assessment Guide, version 1.1, already says a system can stay within its knowledge limits by reaching a predefined level of confidence, and it already calls for testing and monitoring. It does not say to measure the error rate among the outputs that pass the threshold, or the share of cases sent for review. An overall accuracy number can look strong while the cases that skip review are the wrong ones. A review queue aimed at low-confidence cases will not catch those.
+
+Students also use assistants to decide whether an appeal or an exception is available. If the assistant says a path does not exist, or assumes a priority the student never stated, the student can make a worse decision without anyone having changed a rule. I am not claiming a named UC system has failed. I have not run those tests. The request is that evaluation include those checks before a campus relies on the output.
+
+The comment I would give is short. The rest of the meeting is for the follow-up: what a campus would have to record, and the fact that this does not require a person to approve every output and does not require every system to publish a score.
+
+On your chosen issue, what is one specific policy change that you will request of the Regents you speak to at the meeting?
+When the UC AI Council next revises the Risk Assessment Guide, add one sentence to Risk 3. Where a confidence threshold determines which administrative outputs proceed without review, validate the threshold on representative cases by the error rate among outputs that pass it and by the proportion referred for review. Reassess it after a material change. Do not treat a model's statement that it is confident as that validation. This adds a measurement to the testing Risk 5 already describes. It does not ban a system, and it does not require human approval of every output.
+
+How do you plan to address student priorities around affordability, accessibility, diversity, and/or quality of UC education?
+The administrative systems I am describing sit on affordability. Financial-aid guidance is how a student finds an appeal after a job loss, a budget increase, or a satisfactory-academic-progress suspension. An assistant that misses the published path, or that tells the student aid is impossible, changes whether the student can pay for the term. The same is true of an assistant that chooses loans over work, or the reverse, without asking which cost the student is trying to avoid. Accessibility belongs in the same check: the test cases have to include the published exceptions for unusual circumstances, not only the routine question. Quality, here, is whether the student can tell a requirement from a suggestion and can reach a person when the facts are incomplete. I would use the one or two minutes of public comment on the confidence-threshold sentence, and I would use the informal conversations to connect that sentence to aid appeals and to unstated priorities. I would not present a list of unrelated demands.
+
+Public comment, if selected. About 160 words. Do not read this unless UCSA's preparation assigns the comment.
+
+Students use UC administrative AI to decide whether they can appeal a financial-aid decision and to get answers that sound final. The University already has a Risk Assessment Guide. It treats a confidence score as a reason to trust an output, and it already requires testing. It does not require the University to count the mistakes among the outputs that pass the cutoff. A high overall accuracy can hide those mistakes, because the review queue is looking at the low-confidence cases. I am asking the Regents to direct the UC AI Council, at its next revision of the Guide, to add that one measurement: the error rate among outputs that pass the threshold, and the share of cases referred. That is not a ban on these systems, and it is not a demand that a person approve every answer. It is a way to tell whether the threshold is doing the job the Guide already cites it for.

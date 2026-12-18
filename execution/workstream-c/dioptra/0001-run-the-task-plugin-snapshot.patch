@@ -1,0 +1,684 @@
+diff --git a/src/dioptra/sdk/utilities/contexts/_import_temp.py b/src/dioptra/sdk/utilities/contexts/_import_temp.py
+index 600c667..1e7e186 100644
+--- a/src/dioptra/sdk/utilities/contexts/_import_temp.py
++++ b/src/dioptra/sdk/utilities/contexts/_import_temp.py
+@@ -16,21 +16,76 @@
+ # https://creativecommons.org/licenses/by/4.0/legalcode
+ import importlib
+ import sys
++from collections.abc import Iterator
+ from contextlib import contextmanager
+ from pathlib import Path
++from typing import Any
++
++
++def _package_root(package_name: str) -> str:
++    """Return the top-level package an import will pin in ``sys.modules``."""
++    return package_name.partition(".")[0]
++
++
++def _snapshot_plugin_registry(package: str) -> dict[str, dict[str, Any]] | None:
++    """Copy one pyplugs package registry so a temporary import can be undone."""
++    from dioptra.pyplugs._plugins import _PLUGINS
++
++    registered = _PLUGINS.get(package)
++    if registered is None:
++        return None
++    return {plugin: dict(funcs) for plugin, funcs in registered.items()}
++
++
++def _restore_plugin_registry(
++    package: str, snapshot: dict[str, dict[str, Any]] | None
++) -> None:
++    """Put one pyplugs package registry back to a previous snapshot."""
++    from dioptra.pyplugs._plugins import _PLUGINS
++
++    if snapshot is None:
++        _PLUGINS.pop(package, None)
++        return
++    _PLUGINS[package] = {plugin: dict(funcs) for plugin, funcs in snapshot.items()}
++
++
++def _restore_modules(root: str, saved: dict[str, Any]) -> None:
++    """Drop modules this import added and put back the ones it replaced."""
++    current = [
++        name
++        for name in list(sys.modules)
++        if name == root or name.startswith(f"{root}.")
++    ]
++    for name in current:
++        del sys.modules[name]
++    sys.modules.update(saved)
+ 
+ 
+ @contextmanager
+-def import_temp(package_name: str, path: Path):
+-    """
+-    Context manager to temporarily add a module
++def import_temp(package_name: str, path: Path) -> Iterator[Any]:
++    """Import a module, then undo the import and any plugin registration it caused.
++
++    Artifact plugins are imported under the same package name as task plugins.
++    Leaving that module, its parent package, or its ``@pyplugs.register`` entries
++    in place makes the next import reuse this copy. Callers that need the loaded
++    classes keep the object this yields; the import tables do not.
+     """
+-    sys.path.insert(0, path.resolve().as_posix())
+-    module = importlib.import_module(package_name)
++    root = _package_root(package_name)
++    inserted = path.resolve().as_posix()
++    sys.path.insert(0, inserted)
++    saved_modules = {
++        name: sys.modules[name]
++        for name in list(sys.modules)
++        if name == root or name.startswith(f"{root}.")
++    }
++    saved_plugins = _snapshot_plugin_registry(root)
+     try:
++        module = importlib.import_module(package_name)
+         yield module
+     finally:
+-        sys.path.pop(0)
+-        for name in list(sys.modules.keys()):
+-            if name.startswith(f"{package_name}."):
+-                del sys.modules[name]
++        try:
++            sys.path.remove(inserted)
++        except ValueError:
++            pass
++        _restore_modules(root, saved_modules)
++        _restore_plugin_registry(root, saved_plugins)
+diff --git a/src/dioptra/sdk/utilities/run_dioptra_job.py b/src/dioptra/sdk/utilities/run_dioptra_job.py
+index dac5235..a463c94 100644
+--- a/src/dioptra/sdk/utilities/run_dioptra_job.py
++++ b/src/dioptra/sdk/utilities/run_dioptra_job.py
+@@ -16,8 +16,11 @@
+ # https://creativecommons.org/licenses/by/4.0/legalcode
+ 
+ import argparse
++import importlib
++import importlib.util
+ import json
+ import os
++import sys
+ import tarfile
+ from pathlib import Path, PurePosixPath
+ from typing import (
+@@ -502,6 +505,147 @@ def _run_tracked_job(
+         raise e
+ 
+ 
++def _artifact_task_entries(file: Mapping[str, Any]) -> list[dict[str, Any]]:
++    """Return the artifact tasks declared by one plugin file."""
++    return list(file["tasks"]["artifacts"])
++
++
++def _files_match(left: Path, right: Path) -> bool:
++    """Return whether two plugin files exist and have the same bytes."""
++    return (
++        left.is_file() and right.is_file() and left.read_bytes() == right.read_bytes()
++    )
++
++
++def _import_kept(directory: Path, module_name: str) -> Any:
++    """Import a module from a directory and leave it registered."""
++    inserted = directory.resolve().as_posix()
++    sys.path.insert(0, inserted)
++    try:
++        return importlib.import_module(module_name)
++    finally:
++        try:
++            sys.path.remove(inserted)
++        except ValueError:
++            pass
++
++
++def _drop_registrations_from_module(module_name: str) -> None:
++    """Remove pyplugs functions defined while loading one module object."""
++    from dioptra.pyplugs._plugins import _PLUGINS
++
++    package, _, plugin = module_name.rpartition(".")
++    registered = _PLUGINS.get(package)
++    if not registered or plugin not in registered:
++        return
++    kept = {
++        name: info
++        for name, info in registered[plugin].items()
++        if getattr(info.func, "__module__", None) != module_name
++    }
++    if kept:
++        registered[plugin] = kept
++        return
++    del registered[plugin]
++    if not registered:
++        del _PLUGINS[package]
++
++
++def _load_divergent_artifact_module(
++    context: Context,
++    plugin_name: str,
++    module_name: str,
++    serialize_file: Path,
++    plugins_file: Path,
++) -> Any:
++    """Load an artifact class from a snapshot that differs from the task plugin.
++
++    The package path stays on the task-plugin tree, so a helper the artifact
++    file imports is the task snapshot's helper when that helper was not itself
++    the changed file. Function tasks in the changed file are then loaded again
++    from the task snapshot. The returned module is the artifact snapshot's.
++    """
++    spec = importlib.util.spec_from_file_location(module_name, serialize_file)
++    if spec is None or spec.loader is None:
++        raise RuntimeError(f"Could not load artifact plugin file {serialize_file}")
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[module_name] = module
++    try:
++        spec.loader.exec_module(module)
++    except Exception:
++        sys.modules.pop(module_name, None)
++        raise
++    artifact_module = module
++    _drop_registrations_from_module(module_name)
++    sys.modules.pop(module_name, None)
++    if plugins_file.is_file():
++        _import_kept(context.plugins_dir, module_name)
++    return artifact_module
++
++
++def _open_artifact_module(
++    context: Context,
++    plugin_name: str,
++    filename: str,
++    log: BoundLogger,
++) -> Any:
++    """Import the module that defines an artifact task.
++
++    An unchanged file is imported from the task-plugin tree and left there, so
++    the artifact class and the function tasks share one copy of any helper
++    class. A changed file is loaded from the artifact snapshot without leaving
++    that package pinned over the task snapshot.
++    """
++    stem = Path(filename).stem
++    module_name = f"{plugin_name}.{stem}"
++    plugins_file = context.plugins_dir / plugin_name / filename
++    serialize_file = context.serialize_dir / plugin_name / filename
++    if _files_match(plugins_file, serialize_file):
++        return _import_kept(context.plugins_dir, module_name)
++
++    task_package = context.plugins_dir / plugin_name
++    if task_package.is_dir():
++        _import_kept(context.plugins_dir, plugin_name)
++        log.warn(
++            "Artifact plugin file differs from the task plugin snapshot",
++            plugin=plugin_name,
++            filename=filename,
++        )
++        return _load_divergent_artifact_module(
++            context, plugin_name, module_name, serialize_file, plugins_file
++        )
++
++    with import_temp(module_name, context.serialize_dir) as module:
++        return module
++
++
++def _capture_artifact_tasks(
++    plugin_file: Any,
++    artifact_tasks: Iterable[dict[str, Any]],
++    plugin_snapshot_id: int,
++) -> list[tuple[str, ArtifactTaskEntry]]:
++    """Collect artifact classes declared by one loaded plugin file."""
++    captured: list[tuple[str, ArtifactTaskEntry]] = []
++    for artifact_task in artifact_tasks:
++        task = getattr(plugin_file, artifact_task["name"], None)
++        if task is None:
++            raise RuntimeError(
++                f"Failed to locate artifact task: {artifact_task['name']}"
++            )
++        if issubclass(task, ArtifactTaskInterface):
++            captured.append(
++                (
++                    task.__name__,
++                    ArtifactTaskEntry(
++                        task=task,
++                        plugin_snapshot_id=plugin_snapshot_id,
++                        task_id=artifact_task["id"],
++                    ),
++                )
++            )
++    return captured
++
++
+ def _build_artifact_tasks(
+     context: Context, plugins: Iterable[dict[str, Any]], log: BoundLogger
+ ) -> dict[str, ArtifactTaskEntry]:
+@@ -511,23 +655,19 @@ def _build_artifact_tasks(
+     for plugin in plugins:
+         plugin_name: str = plugin["name"]
+         for file in plugin["files"]:
+-            filename = Path(file["filename"]).stem
+-            # only temporarily import - might clash with deserialization
+-            with import_temp(
+-                f"{plugin_name}.{filename}", context.serialize_dir
+-            ) as plugin_file:
+-                for artifact_task in file["tasks"]["artifacts"]:
+-                    task = getattr(plugin_file, artifact_task["name"], None)
+-                    if task is None:
+-                        raise RuntimeError(
+-                            f"Failed to locate artifact task: {artifact_task['name']}"
+-                        )
+-                    if issubclass(task, ArtifactTaskInterface):
+-                        result[task.__name__] = ArtifactTaskEntry(
+-                            task=task,
+-                            plugin_snapshot_id=plugin["snapshotId"],
+-                            task_id=artifact_task["id"],
+-                        )
++            artifact_tasks = _artifact_task_entries(file)
++            # A function-task file has nothing to serialize. Importing it from
++            # the artifact snapshot registers those functions and hides the
++            # task snapshot.
++            if not artifact_tasks:
++                continue
++            plugin_file = _open_artifact_module(
++                context, plugin_name, file["filename"], log
++            )
++            for name, entry in _capture_artifact_tasks(
++                plugin_file, artifact_tasks, plugin["snapshotId"]
++            ):
++                result[name] = entry
+     return result
+ 
+ 
+@@ -540,12 +680,16 @@ def _create_engine_schema(
+     for plugin in plugins:
+         plugin_name: str = plugin["name"]
+         for file in plugin["files"]:
++            artifact_tasks = _artifact_task_entries(file)
++            if not artifact_tasks:
++                continue
+             filename = Path(file["filename"]).stem
+-            # only temporarily import - might clash with deserialization
++            # The task-plugin tree is not on disk yet. Import the artifact
++            # snapshot only long enough to read its validation schema.
+             with import_temp(
+                 f"{plugin_name}.{filename}", context.serialize_dir
+             ) as plugin_file:
+-                for artifact_task in file["tasks"]["artifacts"]:
++                for artifact_task in artifact_tasks:
+                     task = getattr(plugin_file, artifact_task["name"], None)
+                     if task is None:
+                         raise RuntimeError(
+diff --git a/tests/unit/sdk/utilities/test_dual_role_plugin_snapshot.py b/tests/unit/sdk/utilities/test_dual_role_plugin_snapshot.py
+new file mode 100644
+index 0000000..89bdd52
+--- /dev/null
++++ b/tests/unit/sdk/utilities/test_dual_role_plugin_snapshot.py
+@@ -0,0 +1,368 @@
++# This Software (Dioptra) is being made available as a public service by the
++# National Institute of Standards and Technology (NIST), an Agency of the United
++# States Department of Commerce. This software was developed in part by employees of
++# NIST and in part by NIST contractors. Copyright in portions of this software that
++# were developed by NIST contractors has been licensed or assigned to NIST. Pursuant
++# to Title 17 United States Code Section 105, works of NIST employees are not
++# subject to copyright protection in the United States. However, NIST may hold
++# international copyright in software created by its employees and domestic
++# copyright (or licensing rights) in portions of software that were assigned or
++# licensed to NIST. To the extent that NIST holds copyright in this software, it is
++# being made available under the Creative Commons Attribution 4.0 International
++# license (CC BY 4.0). The disclaimers of the CC BY 4.0 license apply to all parts
++# of the software developed or licensed by NIST.
++#
++# ACCESS THE FULL CC BY 4.0 LICENSE HERE:
++# https://creativecommons.org/licenses/by/4.0/legalcode
++"""A task plugin and an artifact plugin can be two snapshots of one package."""
++
++import importlib
++import sys
++from pathlib import Path
++
++import pytest
++import structlog
++
++from dioptra.pyplugs._plugins import _PLUGINS
++from dioptra.sdk.utilities import run_dioptra_job
++from dioptra.sdk.utilities.contexts import import_temp
++from dioptra.task_engine.task_engine import run_experiment
++
++PLUGIN = "skew_plugin"
++TASKS = "from dioptra import pyplugs\n\n@pyplugs.register\ndef scale(x):\n    return x * {}\n"
++TYPES = "class Box:\n    def __init__(self, value):\n        self.value = value\n"
++BOX_TASKS = (
++    "from dioptra import pyplugs\n"
++    "from .types import Box\n\n"
++    "@pyplugs.register\n"
++    "def make_box(value):\n"
++    "    return Box(value * {})\n"
++)
++TEXT_ARTIFACTS = (
++    "from pathlib import Path\n"
++    "from dioptra.sdk.api.artifact import ArtifactTaskInterface\n\n"
++    "class TextArtifactTask(ArtifactTaskInterface):\n"
++    "    @staticmethod\n"
++    "    def serialize(working_dir, name, contents, **kwargs):\n"
++    "        path = Path(working_dir, name).with_suffix('.txt')\n"
++    "        path.write_text(str(contents))\n"
++    "        return path\n"
++    "    @staticmethod\n"
++    "    def deserialize(working_dir, path, **kwargs):\n"
++    "        return Path(working_dir, path).read_text()\n"
++    "    @staticmethod\n"
++    "    def validation():\n"
++    "        return None\n"
++)
++BOX_ARTIFACTS = (
++    "from pathlib import Path\n"
++    "from dioptra.sdk.api.artifact import ArtifactTaskInterface\n"
++    "from .types import Box\n\n"
++    "class BoxArtifactTask(ArtifactTaskInterface):\n"
++    "    @staticmethod\n"
++    "    def serialize(working_dir, name, contents, **kwargs):\n"
++    "        path = Path(working_dir, name).with_suffix('.txt')\n"
++    "        kind = 'box' if isinstance(contents, Box) else 'other'\n"
++    "        path.write_text(f'{kind}:{contents.value}')\n"
++    "        return path\n"
++    "    @staticmethod\n"
++    "    def deserialize(working_dir, path, **kwargs):\n"
++    "        return Path(working_dir, path).read_text()\n"
++    "    @staticmethod\n"
++    "    def validation():\n"
++    "        return None\n"
++)
++MARKED_ARTIFACTS = (
++    "from pathlib import Path\n"
++    "from dioptra.sdk.api.artifact import ArtifactTaskInterface\n\n"
++    "class TextArtifactTask(ArtifactTaskInterface):\n"
++    "    @staticmethod\n"
++    "    def serialize(working_dir, name, contents, **kwargs):\n"
++    "        path = Path(working_dir, name).with_suffix('.txt')\n"
++    "        path.write_text({marker!r} + str(contents))\n"
++    "        return path\n"
++    "    @staticmethod\n"
++    "    def deserialize(working_dir, path, **kwargs):\n"
++    "        return Path(working_dir, path).read_text()\n"
++    "    @staticmethod\n"
++    "    def validation():\n"
++    "        return None\n"
++)
++
++
++@pytest.fixture(autouse=True)
++def _clear_skew_plugin() -> object:
++    """Drop the synthetic plugin after each test so later imports are fresh."""
++    yield
++    for name in list(sys.modules):
++        if name == PLUGIN or name.startswith(f"{PLUGIN}."):
++            del sys.modules[name]
++    _PLUGINS.pop(PLUGIN, None)
++    importlib.invalidate_caches()
++
++
++def _write_plugin(root: Path, files: dict[str, str]) -> None:
++    package = root / PLUGIN
++    package.mkdir(parents=True)
++    for name, source in files.items():
++        (package / name).write_text(source)
++
++
++def _plugin_record(files: list[dict[str, object]]) -> list[dict[str, object]]:
++    return [{"name": PLUGIN, "snapshotId": 1, "files": files}]
++
++
++def _run(context: run_dioptra_job.Context, experiment: dict[str, object]) -> None:
++    log = structlog.stdlib.get_logger()
++    plugins = _plugin_record(experiment.pop("plugin_files"))  # type: ignore[arg-type]
++    run_dioptra_job._create_engine_schema(context=context, plugins=plugins, log=log)
++    artifact_tasks = run_dioptra_job._build_artifact_tasks(
++        context=context, plugins=plugins, log=log
++    )
++    run_experiment(
++        experiment_desc=experiment,
++        global_parameters={},
++        artifact_parameters={},
++        artifact_tasks=artifact_tasks,
++        artifacts_dir=context.artifacts_dir,
++        plugins_dir=context.plugins_dir,
++        serialize_dir=context.serialize_dir,
++        deserialize_dir=context.deserialize_dir,
++    )
++
++
++def test_import_temp_releases_the_module_and_plugin_registry(tmp_path: Path) -> None:
++    """A temporary import must not leave the module or its registered functions."""
++    package = tmp_path / PLUGIN
++    package.mkdir()
++    (package / "tasks.py").write_text(TASKS.format(2))
++    with import_temp(f"{PLUGIN}.tasks", tmp_path):
++        assert f"{PLUGIN}.tasks" in sys.modules
++        assert "scale" in _PLUGINS[PLUGIN]["tasks"]
++
++    assert PLUGIN not in sys.modules
++    assert f"{PLUGIN}.tasks" not in sys.modules
++    assert PLUGIN not in _PLUGINS
++
++
++def test_task_plugin_code_is_not_replaced_by_artifact_plugin_snapshot(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """Function tasks run from the task snapshot when only that role was updated.
++
++    This is the failure reported in issue 1497: the artifact snapshot still
++    multiplies by 2, and the task snapshot multiplies by 3.
++    """
++    monkeypatch.chdir(tmp_path)
++    context = run_dioptra_job.Context()
++    context.mkdirs()
++    files = {
++        "tasks.py": "",
++        "artifacts.py": TEXT_ARTIFACTS,
++    }
++    for directory, factor in (
++        (context.serialize_dir, 2),
++        (context.plugins_dir, 3),
++    ):
++        files["tasks.py"] = TASKS.format(factor)
++        _write_plugin(directory, files)
++
++    _run(
++        context,
++        {
++            "plugin_files": [
++                {
++                    "filename": "tasks.py",
++                    "tasks": {
++                        "functions": [{"id": 1, "name": "scale"}],
++                        "artifacts": [],
++                    },
++                },
++                {
++                    "filename": "artifacts.py",
++                    "tasks": {
++                        "functions": [],
++                        "artifacts": [{"id": 2, "name": "TextArtifactTask"}],
++                    },
++                },
++            ],
++            "tasks": {
++                "scale": {
++                    "plugin": f"{PLUGIN}.tasks.scale",
++                    "inputs": [{"name": "x", "type": "integer", "required": True}],
++                    "outputs": {"y": "integer"},
++                }
++            },
++            "graph": {"step": {"scale": {"x": 10}}},
++            "artifact_outputs": {
++                "result": {
++                    "contents": "$step.y",
++                    "task": {"name": "TextArtifactTask"},
++                }
++            },
++        },
++    )
++    assert (tmp_path / "result.txt").read_text() == "30"
++    assert PLUGIN not in sys.modules or not str(
++        sys.modules[PLUGIN].__path__[0]  # type: ignore[attr-defined]
++    ).startswith(str(context.serialize_dir))
++
++
++def test_schema_import_does_not_keep_the_artifact_snapshot(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """Reading the artifact schema must not pin the package to that snapshot."""
++    monkeypatch.chdir(tmp_path)
++    context = run_dioptra_job.Context()
++    context.mkdirs()
++    _write_plugin(
++        context.serialize_dir,
++        {"tasks.py": TASKS.format(2), "artifacts.py": TEXT_ARTIFACTS},
++    )
++    log = structlog.stdlib.get_logger()
++    run_dioptra_job._create_engine_schema(
++        context=context,
++        plugins=_plugin_record(
++            [
++                {
++                    "filename": "tasks.py",
++                    "tasks": {
++                        "functions": [{"id": 1, "name": "scale"}],
++                        "artifacts": [],
++                    },
++                },
++                {
++                    "filename": "artifacts.py",
++                    "tasks": {
++                        "functions": [],
++                        "artifacts": [{"id": 2, "name": "TextArtifactTask"}],
++                    },
++                },
++            ]
++        ),
++        log=log,
++    )
++    assert PLUGIN not in sys.modules
++    assert PLUGIN not in _PLUGINS
++
++
++def test_shared_helper_class_survives_a_task_snapshot_change(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """An unchanged helper stays one class when the task file is the only change.
++
++    ``dioptra_optic`` artifact tasks use ``isinstance`` against a class defined
++    in a sibling module. Loading that sibling twice would make the check fail
++    and the serializer would skip the write.
++    """
++    monkeypatch.chdir(tmp_path)
++    context = run_dioptra_job.Context()
++    context.mkdirs()
++    for directory, factor in (
++        (context.serialize_dir, 2),
++        (context.plugins_dir, 3),
++    ):
++        _write_plugin(
++            directory,
++            {
++                "types.py": TYPES,
++                "tasks.py": BOX_TASKS.format(factor),
++                "artifacts.py": BOX_ARTIFACTS,
++            },
++        )
++
++    _run(
++        context,
++        {
++            "plugin_files": [
++                {
++                    "filename": "tasks.py",
++                    "tasks": {
++                        "functions": [{"id": 1, "name": "make_box"}],
++                        "artifacts": [],
++                    },
++                },
++                {
++                    "filename": "artifacts.py",
++                    "tasks": {
++                        "functions": [],
++                        "artifacts": [{"id": 2, "name": "BoxArtifactTask"}],
++                    },
++                },
++            ],
++            "tasks": {
++                "make_box": {
++                    "plugin": f"{PLUGIN}.tasks.make_box",
++                    "inputs": [{"name": "value", "type": "integer", "required": True}],
++                    "outputs": {"box": "object"},
++                }
++            },
++            "graph": {"step": {"make_box": {"value": 10}}},
++            "artifact_outputs": {
++                "result": {
++                    "contents": "$step.box",
++                    "task": {"name": "BoxArtifactTask"},
++                }
++            },
++        },
++    )
++    assert (tmp_path / "result.txt").read_text() == "box:30"
++
++
++def test_changed_artifact_file_supplies_the_serializer(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """A changed artifact file is the serializer, and the task file still runs."""
++    monkeypatch.chdir(tmp_path)
++    context = run_dioptra_job.Context()
++    context.mkdirs()
++    _write_plugin(
++        context.serialize_dir,
++        {
++            "tasks.py": TASKS.format(2),
++            "artifacts.py": MARKED_ARTIFACTS.format(marker="artifact:"),
++        },
++    )
++    _write_plugin(
++        context.plugins_dir,
++        {
++            "tasks.py": TASKS.format(3),
++            "artifacts.py": MARKED_ARTIFACTS.format(marker="task:"),
++        },
++    )
++    _run(
++        context,
++        {
++            "plugin_files": [
++                {
++                    "filename": "tasks.py",
++                    "tasks": {
++                        "functions": [{"id": 1, "name": "scale"}],
++                        "artifacts": [],
++                    },
++                },
++                {
++                    "filename": "artifacts.py",
++                    "tasks": {
++                        "functions": [],
++                        "artifacts": [{"id": 2, "name": "TextArtifactTask"}],
++                    },
++                },
++            ],
++            "tasks": {
++                "scale": {
++                    "plugin": f"{PLUGIN}.tasks.scale",
++                    "inputs": [{"name": "x", "type": "integer", "required": True}],
++                    "outputs": {"y": "integer"},
++                }
++            },
++            "graph": {"step": {"scale": {"x": 10}}},
++            "artifact_outputs": {
++                "result": {
++                    "contents": "$step.y",
++                    "task": {"name": "TextArtifactTask"},
++                }
++            },
++        },
++    )
++    assert (tmp_path / "result.txt").read_text() == "artifact:30"

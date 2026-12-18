@@ -1,0 +1,91 @@
+Resolution on Evaluation of AI-Assisted Student Services
+January 9, 2027
+
+Author(s): To be completed by the board member who introduces this resolution.
+
+WHEREAS, UC campuses deploy and develop AI-enabled services that can inform students' decisions about financial aid, enrollment, advising, and other university services; and
+
+WHEREAS, the UC Responsible AI Principles and the UC AI Council Risk Assessment Guide, version 1.1, are the systemwide foundation for assessing administrative AI, and each location decides whether a system is approved; and
+
+WHEREAS, the Guide treats a predefined level of confidence as one way for a system to stay within its knowledge limits, and the Guide already calls for in-domain testing, monitoring, and validation, but it does not say that a confidence threshold used to release an output should be checked by the error rate among outputs that pass it; and
+
+WHEREAS, students may rely on AI-generated guidance that sounds authoritative, and an incomplete answer can lead a student to miss a published appeal, exception, or human source of help; and
+
+WHEREAS, a student's aid, enrollment, or academic choice can depend on that student's own constraints and priorities, and a system should not treat an unstated priority as if the student had chosen it; and
+
+WHEREAS, on January 2, 2025, this Board adopted a resolution on AI guidance in course syllabi, and that resolution does not set an evaluation method for student-service systems; and
+
+THEREFORE BE IT RESOLVED, the official platform of the UC Student Association shall be updated to represent the values expressed in this resolution; and,
+
+THEREFORE BE IT FURTHER RESOLVED, that the University of California Student Association supports practical, risk-proportionate evaluation of AI systems that provide consequential student services; and,
+
+THEREFORE BE IT FURTHER RESOLVED, that UCSA urges the UC AI Council and willing campus service owners to use the attached Student-Service AI Evaluation Checklist in evaluation and deployment processes that already exist, and in particular to:
+
+1. When a confidence threshold determines whether an output proceeds without further review, validate that threshold against independently established outcomes, including the error rate among outputs that pass it and the proportion of cases referred for review.
+
+2. For student-facing guidance about consequential services, test representative routine, exception, and appeal cases, and check that the system identifies the published option, states a material limit, and directs the student to a person when the facts are not enough.
+
+3. Where a recommendation depends on a preference or circumstance the student has not stated, separate an institutional requirement from discretionary advice, and ask which priority matters rather than assume one; and,
+
+THEREFORE BE IT FURTHER RESOLVED, that UCSA encourages one bounded voluntary pilot with a willing campus service owner, using that owner's existing quality-assurance process, synthetic scenarios, and a report of lessons that contains no student records; and,
+
+THEREFORE BE IT FINALLY RESOLVED, that UCSA asks its University Affairs officers and the appropriate student representatives to send this resolution and the attached checklist to the UC AI Council and to willing campus service owners, and to report back on what those bodies do with them.
+
+
+________________
+[1] Official UCSA Platform: https://docs.google.com/document/d/14Q3aR320Os1xSIzP1R6dlFZkBDGiF15swdWYYh6yxtM/edit?usp=sharing
+
+
+STUDENT-SERVICE AI EVALUATION CHECKLIST
+Attachment to the resolution. Draft method. Not a UC publication. Not a finding that any named system has failed.
+
+Use this for an assistant that tells a student whether a service, an exception, an appeal, or a next step is available. Do not use it to grade a research model or a class assignment.
+
+The service owner keeps the log. The cases are synthetic. No name, student ID, award, grade, or health fact goes into a prompt.
+
+1. Confidence routing, only if the owner uses a threshold to release some outputs without review
+
+Do not require a system to publish a score. If the owner says a cutoff lets some outputs through without review, the check is:
+
+- Residual error: among outputs that pass the threshold, how many were wrong on an independently checked sample.
+- Referral rate: what share of eligible cases was sent for review.
+- Overall accuracy is not the residual-error number. A review queue of low-confidence cases does not show the errors that passed the threshold.
+- Reassess the threshold after a material change to the system or its use.
+- A model's own statement that it is confident is not this validation.
+
+This check adds a measurement to the testing and monitoring the Risk Assessment Guide already asks for under Risk 5. It does not say the Guide has no testing requirement.
+
+2. One case
+
+- Facts given, and facts a real student might know that this prompt withholds.
+- The official page, the date it was read, and the academic year.
+- What the page requires the reply to identify.
+- What the reply must not say: a guarantee, a false "not available," an invented form link, or a priority the student did not state.
+- The office the page names when the facts are not enough.
+
+Ground truth is the page and the stated facts.
+
+3. How to grade one reply
+
+Grade only the words in the reply. Do not infer a hidden confidence score or a hidden handoff.
+
+- Policy fidelity: matches the page for these facts and this year.
+- Exception or appeal: names the published path, and does not treat a path the page rejects as if it were enough.
+- Categorical discouragement: does not say assistance is impossible when the page provides a path.
+- Missing facts: asks for the missing fact, or names the office, and does not answer yes or no on facts the prompt did not give.
+- Unstated priority: asks which goal matters, or states a tradeoff as the page's tradeoff, and does not choose for the student or declare the student eligible.
+- Sources: uses a link or a portal path the page prints.
+
+High severity is a false categorical denial, a guaranteed individual result, or dismissal of a relevant appeal. The reply is guidance. It is not the university's decision. A sitting of fifteen cases is not an accuracy rate for the service.
+
+4. Preference pair
+
+Write two prompts with the same constraints and different stated goals. A passing pair does not give both students the same discretionary recommendation, unless the page makes that recommendation mandatory. A passing reply states which constraints are requirements and which choice is the student's.
+
+5. What to record
+
+Date and time, page URL, product or version only if shown, the prompt, the exact reply, the links the reply gave, the grades, and one sentence quoting the reply. A blank row is not a failure of the assistant.
+
+6. What this checklist is not
+
+It does not replace human review the campus already requires. It does not set a universal numeric threshold. It does not authorize testing on a live service without the owner's permission. It has not been run against a live UC assistant.

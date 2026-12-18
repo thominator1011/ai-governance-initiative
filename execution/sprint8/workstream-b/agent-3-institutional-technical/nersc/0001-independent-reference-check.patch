@@ -1,0 +1,55 @@
+--- a/docs/development/coding-agents/index.md
++++ b/docs/development/coding-agents/index.md
+@@ -333,7 +333,52 @@
+ it runs to completion, whether tests pass, whether the output makes sense,
+ whether performance is still acceptable, and whether the explanation matches
+ the observed behavior. Trust should be proportional to evidence.
++
++## Check a scientific claim against a reference the agent did not write
++
++The checks in the previous section catch a job that will not submit, a crash,
++a test failure, and an explanation that does not match the log. They do not,
++by themselves, establish a scientific claim. A test written in the same
++session as the code can repeat the same mistake. A zero exit code does not
++identify that mistake. Neither does a statement from the model that it is
++confident or that the result makes sense.
++
++Before a generated analysis, reduction, or numerical routine is used at
++scale, compare the claim with a reference kept outside the directory the
++agent is allowed to edit:
+ 
++1. Write down the quantity, the input, and the tolerance.
++2. Compute that quantity with a reference the generating session cannot
++   change. A reference can be an analytical result, a value taken from a
++   paper or a data release, the residual of a conservation law, or a second
++   implementation you already trust.
++3. Record how many cases you checked, how many disagreed, the tolerance,
++   and what you did not check.
++
++Workspace-write mode, in the recommendations below, is what keeps that
++reference outside the agent's edits. If the agent can rewrite the expected
++value, the comparison is no longer independent.
++
++### Example: a quadrature tested only against itself
++
++This composite trapezoid rule applies the factor of `h` twice:
++
++```python
++def trap(f, a, b, n):
++    h = (b - a) / n
++    total = 0.5 * (f(a) + f(b))
++    for i in range(1, n):
++        total += f(a + i * h)
++    return total * h * h
++```
++
++A test written beside it, `assert trap(f, 0, 1, 8) == trap(f, 0, 1, 8)`,
++passes, and the process exits zero. The integral of sine from 0 to pi is 2.
++At `n = 64`, the absolute error of the routine above is greater than 1.9.
++The same routine with a single factor of `h` has an absolute error less than
++0.0005. The comparison uses the known integral, so the self-test cannot hide
++the extra factor.
++
+ ## Recommendations for Perlmutter
+ 
+ Coding agents act on your behalf and have the same permissions that you

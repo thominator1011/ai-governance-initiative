@@ -1,0 +1,96 @@
+diff --git a/benefits/core/admin/enrollment.py b/benefits/core/admin/enrollment.py
+index 7d8ca2e..facd9bf 100644
+--- a/benefits/core/admin/enrollment.py
++++ b/benefits/core/admin/enrollment.py
+@@ -89,6 +89,23 @@ class EnrollmentFlowForm(forms.ModelForm):
+             self.add_error(None, validation_error)
+ 
+ 
++def enrollment_flow_admin_label(flow) -> str:
++    """Label used when an agency is associated with a flow.
++
++    ``EnrollmentFlow.label`` is the public badge. More than one flow can share it,
++    and ``system_name`` is not unique either. This screen is where a staff user
++    chooses which record an agency will use, so the choice names the record.
++    The public badge itself is unchanged.
++    """
++    public = (getattr(flow, "label", "") or "").strip() or "(no public label)"
++    return f"{flow.system_name} - {public} (#{flow.pk})"
++
++
++class EnrollmentFlowChoiceField(forms.ModelMultipleChoiceField):
++    def label_from_instance(self, obj: EnrollmentFlow) -> str:
++        return enrollment_flow_admin_label(obj)
++
++
+ @admin.register(models.EnrollmentFlow)
+ class SortableEnrollmentFlowAdmin(StaffPermissionMixin, SortableAdminMixin, admin.ModelAdmin):
+     list_display = ("system_name", "label")
+diff --git a/benefits/core/admin/transit.py b/benefits/core/admin/transit.py
+index 276fa72..f580e45 100644
+--- a/benefits/core/admin/transit.py
++++ b/benefits/core/admin/transit.py
+@@ -3,6 +3,7 @@ from django.contrib.auth.models import Group
+ 
+ from benefits.core import models
+ 
++from .enrollment import EnrollmentFlowChoiceField
+ from .forms import TransitAgencyGroupForm
+ from .mixins import StaffPermissionMixin
+ 
+@@ -25,6 +26,14 @@ class TransitAgencyAdmin(StaffPermissionMixin, admin.ModelAdmin):
+ 
+         return fields or super().get_exclude(request, obj)
+ 
++    def formfield_for_manytomany(self, db_field, request, **kwargs):
++        # The default widget labels each flow with EnrollmentFlow.__str__, which is the
++        # public badge. That badge is shared by more than one flow, so the wrong record
++        # can be attached to an agency. The public badge stays on the model.
++        if db_field.name == "enrollment_flows":
++            kwargs["form_class"] = EnrollmentFlowChoiceField
++        return super().formfield_for_manytomany(db_field, request, **kwargs)
++
+     def save_model(self, request, obj, form, change):
+ 
+         if not change:
+diff --git a/tests/pytest/core/admin/test_transit.py b/tests/pytest/core/admin/test_transit.py
+index 171ecee..6975b72 100644
+--- a/tests/pytest/core/admin/test_transit.py
++++ b/tests/pytest/core/admin/test_transit.py
+@@ -3,8 +3,10 @@ from django.contrib import admin
+ from django.contrib.auth.models import Group
+ 
+ from benefits.core import models
++from benefits.core.admin.enrollment import EnrollmentFlowChoiceField
+ from benefits.core.admin.mixins import StaffPermissionMixin
+ from benefits.core.admin.transit import TransitAgencyAdmin
++from benefits.core.models.enrollment import EnrollmentFlow
+ 
+ 
+ @pytest.mark.django_db
+@@ -96,3 +98,25 @@ class TestTransitAgencyAdmin:
+ 
+         assert obj.customer_service_group.name == f"{obj.short_name} Customer Service"
+         assert Group.objects.count() == initial_group_count
++
++    def test_enrollment_flow_choices_distinguish_shared_public_labels(self, admin_user_request):
++        older = EnrollmentFlow.objects.create(system_name="senior", label="CalFresh cardholder")
++        first_calfresh = EnrollmentFlow.objects.create(system_name="calfresh", label="CalFresh cardholder")
++        second_calfresh = EnrollmentFlow.objects.create(system_name="calfresh", label="CalFresh cardholder")
++
++        request = admin_user_request("super")
++        field = self.model_admin.formfield_for_manytomany(
++            models.TransitAgency._meta.get_field("enrollment_flows"),
++            request,
++        )
++
++        assert isinstance(field, EnrollmentFlowChoiceField)
++        labels = [field.label_from_instance(flow) for flow in (older, first_calfresh, second_calfresh)]
++        assert len(set(labels)) == 3
++        assert labels[0] == f"senior - CalFresh cardholder (#{older.pk})"
++        assert labels[1] == f"calfresh - CalFresh cardholder (#{first_calfresh.pk})"
++        assert labels[2] == f"calfresh - CalFresh cardholder (#{second_calfresh.pk})"
++        # The rider-facing badge is still the shared label.
++        assert str(older) == "CalFresh cardholder"
++        assert str(first_calfresh) == "CalFresh cardholder"
++        assert str(second_calfresh) == "CalFresh cardholder"

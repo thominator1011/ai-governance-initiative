@@ -1,0 +1,45 @@
+UCSA Agenda Item Request
+Form: https://ucsa.org/air/
+Ninja Form fields read from the page source on December 18, 2026. Do not submit until Thomas approves.
+Reply address: thominator369@g.ucla.edu. That is the UCLA address recorded on the December 16 guide and financial-aid forms in execution/sprint8/workstream-b/sent/SUBMISSIONS.md. Change it here if that is not the address to use.
+
+File to upload: RESOLUTION_AND_CHECKLIST.pdf in this folder. It is under 2 MB. The form accepts one file. The resolution and the checklist are in that one file. This resolution does not amend the bylaws, so the one-week full-board email for bylaw amendments does not apply.
+
+---
+
+Name of Requestor
+Thomas Liu
+
+Email
+thominator369@g.ucla.edu
+
+Title of Agenda Item
+Resolution on Evaluation of AI-Assisted Student Services
+
+Who will be facilitating this item in the Board meeting?
+Thomas Liu, a UCLA undergraduate, on the virtual meeting, if the Chair allows a non-member to present. Under the bylaws, a board member introduces a resolution. I am asking Cecilia Choy, UCLA's voting member and University Affairs Vice Chair, to introduce it. I will not present myself as a member of the board.
+
+Do you have a presentation or resolution to accompany your item?
+Upload RESOLUTION_AND_CHECKLIST.pdf.
+
+Or, link an online presentation or resolution
+Leave blank unless a Google Doc is created. The file upload is the copy of record. Do not leave a second, different draft at a link.
+
+Please provide any relevant background on your item.
+UC campuses already use AI for student-facing guidance and administrative processing. The UC AI Council Risk Assessment Guide, version 1.1, treats a predefined confidence level as a mitigating factor and already requires testing and monitoring. It does not ask for the error rate among outputs that pass a confidence threshold. This resolution asks the Board to support three evaluation checks for consequential student services: that threshold check, tests of published appeals and exceptions, and a check that a recommendation does not assume a priority the student has not stated. The attached checklist is the method. It uses synthetic cases and no student records. It is not a finding that a named system has failed. The January 2, 2025 syllabus resolution is a different instrument, and this resolution does not restate it. The resolution has not been adopted. A board member must introduce it.
+
+What would you like UCSA to do during this agenda item?
+Draft and adopt a resolution
+
+How much time do you think you'll need?
+10-15 minutes
+
+Is this an item for the whole board or for a specific committee?
+Full Board
+
+Do you have any requests regarding specific times or dates for consideration by the Board?
+Please consider this at the virtual Board meeting listed for Saturday, January 9, 2027. I can attend on the video link. The November 7-8, 2026 agenda said to request items 10 days before the meeting. I am filing to meet that practice. If January 9 cannot take the item, I ask that University Affairs consider it, rather than holding it for the February 20-21 meeting.
+
+---
+
+After submit: save the confirmation page. A confirmation is not adoption. Adoption is the minutes recording a vote.

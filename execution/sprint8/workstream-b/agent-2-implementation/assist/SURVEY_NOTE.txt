@@ -1,0 +1,5 @@
+Use only if the Smartsheet survey at the bottom of the AI tool has a free-text box, and only with a separate approval on 4 January 2027.
+
+Survey: https://app.smartsheet.com/b/form/019fc9c19cf77d4ea5435c135885e8d1
+
+The results panel labels quarter campuses as semester. On 18 December 2026, UCLA, UC Davis, UC Riverside, and UC Santa Cruz appeared as "2025-2026 General Catalog, Semester." Their institution records are Quarter. Course matches I checked for Santa Monica College MATH 7 to UCLA MATH 31A, and for the CHEM 11 plus CHEM 12 series, were otherwise right. A 2022-2023 question was correctly refused. I sent the regression prompts to help@assist.org.

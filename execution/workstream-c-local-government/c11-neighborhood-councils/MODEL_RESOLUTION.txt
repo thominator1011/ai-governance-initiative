@@ -1,0 +1,32 @@
+Resolution on automated results in housing decisions
+
+Draft for neighborhood-council consideration. December 18, 2026.
+Not submitted. Not adopted. Sponsors: none.
+
+This text asks for a report and for rules on the City's own housing portal. It does not ban criminal-history questions. Council File 22-0280, which directed a fair-chance housing ordinance, expired on April 9, 2026, and no ordinance was adopted. Assembly Bill 1018, on automated decision systems, died on the Senate third-reading file on November 30, 2026. This resolution does not ask the City to enact that bill.
+
+Federal and California law already require disclosures and dispute rights when a landlord uses a consumer report or an investigative consumer report, and California fair-housing law already requires an individualized assessment before criminal-history information is used to deny a rental. Those duties are not restated here as if they were new. The City Attorney is asked to say, in writing, which of the steps below are already required and which are not.
+
+WHEREAS, people looking for housing in Los Angeles are often sorted by a screening company's score, code, or recommendation, and that output can be treated as the decision even when a person has not looked at the underlying records;
+
+WHEREAS, a score or recommendation does not, by itself, identify which fact was wrong, which fact was missing, or whether a person reviewed it before an application was denied;
+
+WHEREAS, the Los Angeles Housing Department is building an Affordable and Accessible Housing Registry as a search tool and application portal for deed-restricted units, under a contract with Exygy, Inc. (C-201583), with a term from June 1, 2025 through May 31, 2028, as described in the Department's January 7, 2026 report in Council File 25-0400;
+
+WHEREAS, the Department's information-technology professional-services request for proposals, released November 16, 2026, with proposals due January 11, 2027, at 5:00 p.m. Pacific Time, includes the ability to configure a public portal and chatbots, and this resolution does not ask the City to change the scoring of that competition while proposals are open;
+
+WHEREAS, a neighborhood council may adopt a written resolution and send it to the City, and a community impact statement needs an open Council file on the subject, which this draft does not assume;
+
+THEREFORE, BE IT RESOLVED, that this Neighborhood Council asks the Los Angeles Housing Department, before the Affordable and Accessible Housing Registry tells an applicant that the applicant is eligible, ineligible, ranked, or not ranked, to show the facts used, to provide a way to correct those facts, and to name a person who can review the result, and to treat the automated result as an input to that review rather than as the decision;
+
+BE IT FURTHER RESOLVED, that this Neighborhood Council asks the Department, when it configures any public chatbot or similar assistant that answers housing questions, to test that assistant on a published set of questions before relying on it, and to record, for each question, whether the answer matched the official page, whether a missing fact would change what the person does next, whether uncertainty was stated when the page was ambiguous, whether the cited link opened the page that supports the answer, and whether the person was given a way to reach a staff member;
+
+BE IT FURTHER RESOLVED, that this Neighborhood Council asks the City Attorney to report to the Housing and Homelessness Committee which of the following are already required by the Fair Credit Reporting Act, the Consumer Credit Reporting Agencies Act, the Investigative Consumer Reporting Agencies Act, or the Fair Employment and Housing Act, and which are not:
+
+1. When a housing provider uses an automated recommendation, score, or code from a screening company, the written notice states that the recommendation was used and is not itself the decision.
+2. A person looks at the underlying records before the provider denies the application in reliance on that recommendation.
+3. The applicant can obtain the records and correct an error before the unit is offered to someone else, within the time the existing statutes already allow.
+
+BE IT FURTHER RESOLVED, that the Chair send this resolution to the Councilmember for this neighborhood, to the Chair of the Housing and Homelessness Committee, and to the General Manager of the Los Angeles Housing Department, and that the Council not file a community impact statement unless a current Council file on this subject is identified.
+
+Attachment for the letter, not part of the resolved clauses: the December 18, 2026 source note in SOURCE_LEDGER.md of the internal packet. Do not attach the internal ranking.

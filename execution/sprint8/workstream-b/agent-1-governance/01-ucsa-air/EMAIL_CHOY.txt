@@ -1,0 +1,19 @@
+NOT SENT. Send only if Thomas approves. This is an exception to the January 4 hold: it has to go before December 30, 2026, if January 9 is the target. Send from the UCLA account. Do not send from any other account.
+
+To: evp@usac.ucla.edu
+Subject: Introduce a UCSA resolution at the January 9 virtual board meeting
+
+External Vice President Choy,
+
+I am a UCLA undergraduate. I drafted a resolution for the UCSA board on how campuses evaluate AI systems that students use for financial aid, enrollment, and advising. You are UCLA's voting member, and you are University Affairs Vice Chair, so you are the person who can introduce it.
+
+The January 9, 2027 meeting is the virtual board meeting on UCSA's 2026-27 event calendar. The last posted agenda, for November 7-8, asked that items be requested 10 days ahead, which is December 30. I am filing the agenda form this week so that date is met. The resolution still needs you, or another board member, to introduce it. I can present the evaluation method on the video meeting if the Chair allows a non-member to do that. I will not describe myself as a member of the board.
+
+The resolution asks UCSA to support three checks and to send a one-page checklist to the UC AI Council and to any campus office that wants to try it. The checks are: the error rate among outputs that pass a confidence threshold, when a threshold is what lets an output through; tests of published appeals and exceptions; and a check that a recommendation does not assume a priority the student has not stated. It uses synthetic cases. It does not say that a UCLA or other campus system has failed. It does not restate the January 2, 2025 syllabus resolution. A passed resolution would be UCSA's position. It would not be a University regulation.
+
+The draft is attached. The author line is blank until you decide whether your name belongs there. If you will introduce it, please reply with that sentence. If you cannot, I will not ask you again.
+
+Thank you,
+Thomas Liu
+
+Attach: RESOLUTION_AND_CHECKLIST.pdf
