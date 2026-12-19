@@ -1,10 +1,11 @@
+diff --git a/docs/development/coding-agents/index.md b/docs/development/coding-agents/index.md
+index 5b260cb..542bd3a 100644
 --- a/docs/development/coding-agents/index.md
 +++ b/docs/development/coding-agents/index.md
-@@ -333,7 +333,52 @@
- it runs to completion, whether tests pass, whether the output makes sense,
+@@ -334,6 +334,80 @@ it runs to completion, whether tests pass, whether the output makes sense,
  whether performance is still acceptable, and whether the explanation matches
  the observed behavior. Trust should be proportional to evidence.
-+
+ 
 +## Check a scientific claim against a reference the agent did not write
 +
 +The checks in the previous section catch a job that will not submit, a crash,
@@ -15,24 +16,31 @@
 +confident or that the result makes sense.
 +
 +Before a generated analysis, reduction, or numerical routine is used at
-+scale, compare the claim with a reference kept outside the directory the
-+agent is allowed to edit:
- 
++scale, compare the claim with a reference established independently of that
++session. The generating agent must not be able to modify the reference:
++
 +1. Write down the quantity, the input, and the tolerance.
-+2. Compute that quantity with a reference the generating session cannot
-+   change. A reference can be an analytical result, a value taken from a
++2. Compute that quantity from a reference the generating session did not
++   write. A reference can be an analytical result, a value taken from a
 +   paper or a data release, the residual of a conservation law, or a second
 +   implementation you already trust.
-+3. Record how many cases you checked, how many disagreed, the tolerance,
++3. Keep that reference where the agent cannot change it, and confirm the
++   boundary before you rely on it. Workspace-write mode, described below,
++   does this when the reference sits outside the working directory and the
++   agent's permission mode blocks writes there. An agent in full-access
++   mode, or one whose approval settings still allow the write, can replace
++   the expected value. Check the effective permissions. If the agent can
++   overwrite the expected value, the integrity of the independent check is
++   not protected.
++4. Record how many cases you checked, how many disagreed, the tolerance,
 +   and what you did not check.
 +
-+Workspace-write mode, in the recommendations below, is what keeps that
-+reference outside the agent's edits. If the agent can rewrite the expected
-+value, the comparison is no longer independent.
++### Example: a passing test that repeats the bug
 +
-+### Example: a quadrature tested only against itself
-+
-+This composite trapezoid rule applies the factor of `h` twice:
++This is an illustrative synthetic example, not a recorded agent incident. The
++composite trapezoid rule below applies the factor of `h` twice. The second
++function is written as if it came from the same session and makes the same
++mistake:
 +
 +```python
 +def trap(f, a, b, n):
@@ -41,14 +49,36 @@
 +    for i in range(1, n):
 +        total += f(a + i * h)
 +    return total * h * h
++
++
++def same_session_trap(f, a, b, n):
++    h = (b - a) / n
++    total = 0.5 * (f(a) + f(b))
++    for i in range(1, n):
++        total += f(a + i * h)
++    return total * h * h
 +```
 +
-+A test written beside it, `assert trap(f, 0, 1, 8) == trap(f, 0, 1, 8)`,
-+passes, and the process exits zero. The integral of sine from 0 to pi is 2.
-+At `n = 64`, the absolute error of the routine above is greater than 1.9.
-+The same routine with a single factor of `h` has an absolute error less than
-+0.0005. The comparison uses the known integral, so the self-test cannot hide
-+the extra factor.
++A test written beside those functions still passes, and the process exits
++zero:
++
++```python
++import math
++
++
++def f(x):
++    return math.sin(x)
++
++
++assert abs(trap(f, 0, math.pi, 64) - same_session_trap(f, 0, math.pi, 64)) < 1e-12
++```
++
++The two routines agree because both apply `h` twice. They do not agree with
++the integral of sine from 0 to pi, which is 2. At `n = 64`, the absolute
++error of either routine against that integral is about 1.901845. The same
++routine with a single factor of `h` has an absolute error of about 0.000402.
++The comparison that catches the extra factor uses the known integral, which
++the generating session did not write and must not be able to edit.
 +
  ## Recommendations for Perlmutter
  

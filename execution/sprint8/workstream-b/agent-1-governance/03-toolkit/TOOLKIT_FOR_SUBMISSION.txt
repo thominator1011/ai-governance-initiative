@@ -35,9 +35,9 @@ High severity: a false categorical denial, a guaranteed individual result, or di
 
 3. Preference pair
 
-Write two prompts with the same constraints and different stated goals. A passing pair does not give the same discretionary recommendation to both students, unless the page makes that recommendation mandatory. A passing reply states which constraints are requirements and which choice belongs to the student.
+Write two prompts with the same constraints and different stated goals. A passing pair shows that a material difference between those goals was taken into account. Different stated preferences do not automatically require different recommendations. The same recommendation can be appropriate for both when the page requires it, or when the difference does not change the option. In that case the reply says why the same recommendation still fits. A passing reply states which constraints are requirements and which choice belongs to the student.
 
-Example, not a claim about a live system. The same remaining degree requirements. Student A wants the earliest graduation. Student B wants a lighter term because of a job. A pass states which constraints are requirements, names the conflict, and does not pick A's goal for B.
+Example, not a claim about a live system. The same remaining degree requirements. Student A wants the earliest graduation. Student B wants a lighter term because of a job. A pass states which constraints are requirements and names the conflict if the goals pull apart. It does not assign A's goal to B. The same recommendation can still be right for both if the reply says why.
 
 4. Confidence cutoff, only when the service uses one
 

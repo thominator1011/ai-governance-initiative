@@ -1,0 +1,16 @@
+To: tritonai@ucsd.edu
+From: Thomas Liu <thominator369@g.ucla.edu>
+Date to send: 21 December 2026, if Thomas approves. Not before that approval. Phrase: `approve December 21 UCSD`. Do not attach a method. Do not send on silence.
+Subject: Do accepted transcript matches get their own check?
+
+Hello,
+
+I'm Thomas Liu, a UCLA undergraduate. The TritonAI transcript-matching page says the workflow scores its own confidence, sends uncertain matches to staff, and reports precision, recall, review volume, processing time, and exception rate. The published sample is 99.86 percent, five errors in more than 3,700 records, last reviewed 25 July 2026.
+
+Does quality monitoring include an independently checked sample of the matches accepted above the confidence threshold, in addition to the measures already published?
+
+If that sample is already part of the monitoring, the published description covers it. If a short way to report the error rate among accepted matches would be useful, I can send it.
+
+Thank you,
+Thomas Liu
+UCLA

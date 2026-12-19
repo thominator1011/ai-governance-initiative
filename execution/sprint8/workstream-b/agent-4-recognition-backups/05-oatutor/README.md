@@ -34,7 +34,7 @@ From a checkout of that commit, after applying the patch:
 node --test aws/aiAgentGeneration/answerRevealJudgment.test.mjs
 ```
 
-Run December 18, 2026, on Node v22.17.0: 6 tests, 6 passed. The first test documents the old cast: `Boolean("false") === true`. One test calls `judgeAnswerReveal` with a stubbed completion and checks the string `"false"` path. Node printed a warning that `src/util/answerRevealJudgment.js` has no package `"type"` and was reparsed as a module. The tests still passed. Do not add `"type": "module"` to OATutor's package.json in this patch. Create React App does not need that change.
+Run December 18, 2026, on Node v22.17.0: 6 tests, 6 passed. Rerun December 19, 2026, against a fresh checkout of the same commit, which was still HEAD: the patch applied, and `node --test aws/aiAgentGeneration/answerRevealJudgment.test.mjs` reported 6 passed. A second fresh clone later on December 19, 2026, still at `66a4ed6`, again applied the patch and reported 6 passed. Node again warned that `src/util/answerRevealJudgment.js` has no package `"type"`. The earlier packet-directory run failed because those modules were not beside the test file. The checkout run is the one that counts. The first test documents the old cast: `Boolean("false") === true`. One test calls `judgeAnswerReveal` with a stubbed completion and checks the string `"false"` path. Node printed a warning that `src/util/answerRevealJudgment.js` has no package `"type"` and was reparsed as a module. The tests still passed. Do not add `"type": "module"` to OATutor's package.json in this patch. Create React App does not need that change.
 
 The Jest suite in the repository was not run. It needs the project's install, and this patch does not change those tests' fixtures.
 

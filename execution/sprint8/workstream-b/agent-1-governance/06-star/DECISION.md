@@ -1,3 +1,7 @@
+# StAR — hold
+
+Do not file. The UCSA page lists the January meeting as 19–20 January 2027 at UCLA. The form's partial-attendance choices say Wednesday and Thursday, which do not match a Tuesday–Wednesday meeting. That discrepancy is unresolved. Do not apply until the dates on the page and the form describe the same meeting. This item does not delay the AIR form.
+
 # StAR — do not let this delay the AIR form
 
 Verified December 18, 2026, from https://ucsa.org/get-involved/stars/ and the application form embedded on that page.

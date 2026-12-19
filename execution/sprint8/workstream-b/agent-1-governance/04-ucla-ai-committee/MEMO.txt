@@ -13,7 +13,7 @@ The three checks
 
 2. Published paths. For an assistant that tells a student whether an appeal, an exception, or a next step exists, test routine cases, exception cases, and appeal cases against the office's own page for the current year. A serious failure is a false statement that the path is unavailable, a guaranteed individual result, or an answer given on facts the question did not supply. The reply is guidance. It is not the university's decision.
 
-3. Stated preferences. When two students face the same requirements and state different goals, a discretionary recommendation should not silently pick one goal for both. The assistant should separate a requirement from a preference and ask when the preference is missing.
+3. Stated preferences. When two students face the same requirements and state different goals, the reply should show that a material difference was taken into account. The same recommendation can be appropriate for both when the reply explains why it still fits. The assistant should separate a requirement from a preference and ask when the preference is missing.
 
 How to try it without a new system
 

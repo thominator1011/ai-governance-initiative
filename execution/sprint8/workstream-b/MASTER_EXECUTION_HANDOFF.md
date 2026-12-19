@@ -1,3 +1,7 @@
+# Superseded for sending
+
+Thomas confirmed on 18 December 2026 that none of the four December 16 emails were sent. The preference-pair rule in the copies below is also superseded. Send from the files named in FINAL_APPROVAL_DASHBOARD.md. Do not send from the copies in this handoff.
+
 # Workstream B master execution handoff
 
 18 December 2026. Internal audit for an independent review. Nothing in this document has been emailed, filed, or opened as a merge request by this pass.

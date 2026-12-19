@@ -1,0 +1,16 @@
+DRAFT — NOT SENT
+
+To: cliff@atl.frb.org
+Subject: SNAP age-60 elderly threshold in policy-rules-database
+
+Hello,
+
+On current main of Research-Division/policy-rules-database (4768cca), function.snapBenefit in functions/benefits_functions.R counts a household member as elderly only when agePerson > 60. 7 CFR 271.2 defines an elderly member as a person who is 60 years of age or older. A person who is exactly 60 is left out of the excess medical deduction (7 CFR 273.9(d)(3)) and out of the elderly shelter and eligibility branches (7 CFR 273.9(d)(6)(ii) and 7 CFR 273.9(a)).
+
+A minimal change from > 60 to >= 60, limited to that SNAP function, is in the attached patch, with a small R script that calls function.snapBenefit. Before the change, age 60 produced the same allotment as age 59. After the change, age 60 matched age 61 on both the shelter-cap path and the medical-deduction path.
+
+The same > 60 comparison appears in function.section8Benefit. That function is not SNAP. 24 CFR 5.100 defines an elderly person as someone who is at least 62, so the patch does not change those lines.
+
+There is no CONTRIBUTING file, and no pull request from an author with association NONE has been merged, so this note comes to the address published in the repository README rather than as a pull request. The change is only in the Policy Rules Database R code. The hosted CLIFF application was not verified as built from this repository.
+
+Thank you

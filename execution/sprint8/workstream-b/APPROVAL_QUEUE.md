@@ -2,7 +2,7 @@
 
 18 December 2026. Internal. Nothing here has been sent. Approving a phrase approves that item only. Emails go from the UCLA account, thominator369@g.ucla.edu. Institutional outreach stays on 4 January 2027 unless a phrase below explicitly authorizes an earlier date.
 
-Before any phrase: confirm whether the four messages handed over on 16 December were actually sent. The workspace records them as not sent. They are the UCSA chair note, the Corea Kim note, the UCSD transcript question, and the BruinChat inquiry. A second copy is the main operational risk.
+Thomas confirmed on 18 December 2026 that none of the four December 16 emails were sent. Do not send those drafts. Use the January texts. There is no duplicate-correspondence risk from the December drafts.
 
 Within two weeks, meaning by about 1 January 2027, one item has a credible path to a substantive result. That item is the NERSC documentation merge, and only if the merge request is opened now. Campus offices are in the recorded winter closure. Conference decisions are 13 January and 19 January. A UCSA vote, if the early filing is authorized, is 9 January.
 
@@ -19,7 +19,7 @@ This phrase is an exception to the 4 January hold. It has to be used before 30 D
 1. Submit https://ucsa.org/air/ with `agent-1-governance/01-ucsa-air/AIR_FORM_RESPONSES.txt`.
 2. Upload `RESOLUTION_AND_CHECKLIST.pdf` only.
 3. Send `EMAIL_CHOY.txt` to evp@usac.ucla.edu.
-4. Send `EMAIL_CHAIR.txt` to chair@ucsa.org only if the 16 December chair note was not sent.
+4. Send `EMAIL_CHAIR.txt` to chair@ucsa.org. The 16 December chair note was not sent, so this is the first contact.
 
 Save the confirmation page. A confirmation is not adoption. Adoption is minutes that record a yes vote. Re-check that Cecilia Choy is still UCLA's UCSA voting member before sending.
 
@@ -65,7 +65,7 @@ Why it is fifth: one observed citation mismatch on a system students use for foo
 
 Phrase: `approve BruinChat inquiry`
 
-Send on 4 January to help@it.ucla.edu, text in `bruinchat/EMAIL_2027-01-04.txt`, only if the 16 December message was not sent. Do not attach the cases. All fifteen remain `NOT RUN`.
+Send on 4 January to help@it.ucla.edu, text in `bruinchat/EMAIL_2027-01-04.txt`. The 16 December message was not sent. Do not attach the cases. All fifteen remain `NOT RUN`.
 
 ### A7. USAC sponsor emails
 
@@ -79,7 +79,7 @@ The 12 January meeting is not a target. Three school days before it land on 6 Ja
 
 Phrase: `approve UCSD question only`
 
-On 4 January, if `sent/2026-12-16-ucsd-transcript.txt` was not sent, send that text unchanged to tritonai@ucsd.edu. If it was sent, send nothing. Do not attach a method.
+On 4 January, send `agent-2-implementation/ucsd/EMAIL_2027-01-04.txt` to tritonai@ucsd.edu. The December 16 draft was not sent and is not the text to send. Do not attach a method.
 
 ## B. Finish a specific gap, then submit
 

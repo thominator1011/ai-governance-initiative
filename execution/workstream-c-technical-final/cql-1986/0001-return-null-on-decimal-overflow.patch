@@ -1,0 +1,116 @@
+diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/AddEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/AddEvaluator.kt
+index b249320..f96c4f1 100644
+--- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/AddEvaluator.kt
++++ b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/AddEvaluator.kt
+@@ -36,7 +36,7 @@ object AddEvaluator {
+         } else if (left is Long && right is Long) {
+             return CheckedArithmetic.add(left.value, right.value)?.toCqlLong()
+         } else if (left is Decimal && right is Decimal) {
+-            return DecimalHelper.verifyPrecision(left.value.add(right.value), null).toCqlDecimal()
++            return DecimalHelper.validateDecimal(left.value.add(right.value), null)?.toCqlDecimal()
+         } else if (left is Quantity && right is Quantity) {
+             return computeWithConvertedUnits(
+                 left,
+diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt
+index a086279..7770e61 100644
+--- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt
++++ b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt
+@@ -35,9 +35,13 @@ object DivideEvaluator {
+         }
+ 
+         return try {
+-            DecimalHelper.verifyPrecision(left.value.divide(right!!.value), null).toCqlDecimal()
++            DecimalHelper.validateDecimal(left.value.divide(right!!.value), null)?.toCqlDecimal()
+         } catch (e: ArithmeticException) {
+-            left.value.divide(right!!.value, 8, RoundingMode.FLOOR).toCqlDecimal()
++            DecimalHelper.validateDecimal(
++                    left.value.divide(right!!.value, 8, RoundingMode.FLOOR),
++                    null,
++                )
++                ?.toCqlDecimal()
+         }
+     }
+ 
+diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt
+index 63d0e9c..a50456d 100644
+--- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt
++++ b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt
+@@ -47,8 +47,8 @@ object MultiplyEvaluator {
+         } else if (left is Long && right is Long) {
+             return CheckedArithmetic.multiply(left.value, right.value)?.toCqlLong()
+         } else if (left is Decimal && right is Decimal) {
+-            return DecimalHelper.verifyPrecision(left.value.multiply(right.value), null)
+-                .toCqlDecimal()
++            return DecimalHelper.validateDecimal(left.value.multiply(right.value), null)
++                ?.toCqlDecimal()
+         } else if (left is Quantity && right is Quantity) {
+             val leftValue = left.value!!
+             val leftUnit = left.unit!!
+diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/SubtractEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/SubtractEvaluator.kt
+index bd57ecf..7b09f11 100644
+--- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/SubtractEvaluator.kt
++++ b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/SubtractEvaluator.kt
+@@ -7,6 +7,7 @@ import org.opencds.cqf.cql.engine.runtime.BaseTemporal
+ import org.opencds.cqf.cql.engine.runtime.Date
+ import org.opencds.cqf.cql.engine.runtime.DateTime
+ import org.opencds.cqf.cql.engine.runtime.Decimal
++import org.opencds.cqf.cql.engine.runtime.DecimalHelper
+ import org.opencds.cqf.cql.engine.runtime.Integer
+ import org.opencds.cqf.cql.engine.runtime.Interval
+ import org.opencds.cqf.cql.engine.runtime.Long
+@@ -80,7 +81,8 @@ object SubtractEvaluator {
+         } else if (left is Long && right is Long) {
+             return CheckedArithmetic.subtract(left.value, right.value)?.toCqlLong()
+         } else if (left is Decimal && right is Decimal) {
+-            return left.value.subtract(right.value).toCqlDecimal()
++            return DecimalHelper.validateDecimal(left.value.subtract(right.value), null)
++                ?.toCqlDecimal()
+         } else if (left is Quantity && right is Quantity) {
+             return computeWithConvertedUnits(
+                 left,
+diff --git a/engine/src/commonTest/kotlin/org/opencds/cqf/cql/engine/elm/executing/DecimalOverflowTest.kt b/engine/src/commonTest/kotlin/org/opencds/cqf/cql/engine/elm/executing/DecimalOverflowTest.kt
+new file mode 100644
+index 0000000..8cf9691
+--- /dev/null
++++ b/engine/src/commonTest/kotlin/org/opencds/cqf/cql/engine/elm/executing/DecimalOverflowTest.kt
+@@ -0,0 +1,40 @@
++package org.opencds.cqf.cql.engine.elm.executing
++
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import org.cqframework.cql.shared.BigDecimal
++import org.opencds.cqf.cql.engine.runtime.toCqlDecimal
++
++class DecimalOverflowTest {
++    private val max = BigDecimal("99999999999999999999.99999999").toCqlDecimal()
++    private val min = BigDecimal("-99999999999999999999.99999999").toCqlDecimal()
++
++    @Test
++    fun addOverflowIsNull() {
++        assertNull(AddEvaluator.add(max, BigDecimal("1.0").toCqlDecimal(), null))
++        assertEquals(
++            BigDecimal("2.0").toCqlDecimal(),
++            AddEvaluator.add(
++                BigDecimal("1.0").toCqlDecimal(),
++                BigDecimal("1.0").toCqlDecimal(),
++                null,
++            ),
++        )
++    }
++
++    @Test
++    fun subtractOverflowIsNull() {
++        assertNull(SubtractEvaluator.subtract(min, BigDecimal("1.0").toCqlDecimal(), null))
++    }
++
++    @Test
++    fun multiplyOverflowIsNull() {
++        assertNull(MultiplyEvaluator.multiply(max, BigDecimal("2.0").toCqlDecimal(), null))
++    }
++
++    @Test
++    fun divideOverflowIsNull() {
++        assertNull(DivideEvaluator.divide(max, BigDecimal("0.5").toCqlDecimal(), null))
++    }
++}

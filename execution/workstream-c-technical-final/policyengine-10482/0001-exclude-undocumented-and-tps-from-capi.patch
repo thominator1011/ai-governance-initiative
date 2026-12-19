@@ -1,0 +1,203 @@
+diff --git a/changelog.d/ca-capi-undocumented-tps.fixed.md b/changelog.d/ca-capi-undocumented-tps.fixed.md
+new file mode 100644
+index 0000000000..8708bf026e
+--- /dev/null
++++ b/changelog.d/ca-capi-undocumented-tps.fixed.md
+@@ -0,0 +1 @@
++Exclude undocumented immigrants and TPS holders from California CAPI, which requires a 1996 SSI/SSP immigrant status or a listed PRUCOL category.
+diff --git a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_countable_income.yaml b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_countable_income.yaml
+index 814bda32e6..df9730681e 100644
+--- a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_countable_income.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_countable_income.yaml
+@@ -5,7 +5,8 @@
+     state_code: CA
+     age: 10
+     is_ssi_disabled: true
+-    immigration_status: UNDOCUMENTED
++    immigration_status: LEGAL_PERMANENT_RESIDENT
++    ssi_qualifying_quarters_earnings: 39
+     ssi_countable_income: 1_200
+   output:
+     # The supplied annual 1,200 gives 100 of monthly countable income.
+@@ -18,7 +19,8 @@
+     state_code: CA
+     age: 10
+     is_ssi_disabled: true
+-    immigration_status: UNDOCUMENTED
++    immigration_status: LEGAL_PERMANENT_RESIDENT
++    ssi_qualifying_quarters_earnings: 39
+     ssi_unearned_income_deemed_from_ineligible_parent: 1_200
+   output:
+     # The supplied 100 a month consumes the 20 general income exclusion.
+@@ -40,7 +42,8 @@
+         parent_1_id: 1
+         is_tax_unit_dependent: true
+         is_ssi_disabled: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+         ssi_earned_income: 2_400
+         is_full_time_student: false
+     tax_units:
+@@ -69,7 +72,8 @@
+     state_code: CA
+     age: 10
+     is_ssi_disabled: true
+-    immigration_status: UNDOCUMENTED
++    immigration_status: LEGAL_PERMANENT_RESIDENT
++    ssi_qualifying_quarters_earnings: 39
+     ssi_unearned_income: 12_000
+   output:
+     ssi_countable_income: 0
+diff --git a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_person.yaml b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_person.yaml
+index 3bb0bf3490..68d67bff19 100644
+--- a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_person.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/ca_capi_person.yaml
+@@ -910,7 +910,8 @@
+         parent_1_id: 1
+         is_tax_unit_dependent: true
+         is_ssi_disabled: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+     tax_units:
+       family:
+         members: [parent, child]
+@@ -956,7 +957,8 @@
+         parent_1_id: 1
+         is_tax_unit_dependent: true
+         is_ssi_disabled: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+     tax_units:
+       family:
+         members: [parent, ssi_child, capi_child]
+@@ -998,14 +1000,16 @@
+         parent_1_id: 1
+         is_tax_unit_dependent: true
+         is_ssi_disabled: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+       second_child:
+         age: 12
+         person_id: 3
+         parent_1_id: 1
+         is_tax_unit_dependent: true
+         is_ssi_disabled: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+     tax_units:
+       family:
+         members: [parent, first_child, second_child]
+diff --git a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.yaml b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.yaml
+index 4fb7e48ac5..969885e73a 100644
+--- a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.yaml
+@@ -1,11 +1,14 @@
+-- name: Case 1, eligible person, undocumented.
++- name: Case 1, an undocumented aged person is not CAPI-eligible.
++  # WIC 18938(a)(1) requires the 1996 SSI/SSP immigrant criteria.
++  # MPP 49-020.12 and 49-005 limit CAPI to a qualified alien or a listed
++  # PRUCOL category. Undocumented status is neither.
+   period: 2023
+   input:
+     is_ssi_aged_blind_disabled: true
+     immigration_status: UNDOCUMENTED
+     state_code: CA
+   output:
+-    ca_capi_eligible_person: true
++    ca_capi_eligible_person: false
+ 
+ - name: Case 2, citizens are not eligible.
+   period: 2023
+@@ -50,3 +53,25 @@
+     # eligible couple receives CAPI (MPP 49-055.4), so the spouse is eligible
+     # too.
+     ca_capi_eligible_person: [true, true]
++
++- name: Case 5, a TPS holder is not CAPI-eligible.
++  # 8 USC 1254a(f)(1): a person granted TPS shall not be considered
++  # permanently residing under color of law. TPS is not on the MPP 49-005
++  # PRUCOL list.
++  period: 2025
++  input:
++    is_ssi_aged_blind_disabled: true
++    immigration_status: TPS
++    state_code: CA
++  output:
++    ca_capi_eligible_person: false
++
++- name: Case 6, a DACA recipient remains CAPI-eligible.
++  # MPP 49-005 lists a non-citizen in deferred action status as PRUCOL.
++  period: 2025
++  input:
++    is_ssi_aged_blind_disabled: true
++    immigration_status: DACA
++    state_code: CA
++  output:
++    ca_capi_eligible_person: true
+diff --git a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/state_supplement/ca_state_supplement_person.yaml b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/state_supplement/ca_state_supplement_person.yaml
+index 6bb487ea7e..fbf81f7504 100644
+--- a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/state_supplement/ca_state_supplement_person.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/state_supplement/ca_state_supplement_person.yaml
+@@ -1024,7 +1024,8 @@
+       capi_spouse:
+         age: 65
+         is_tax_unit_spouse: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+         ssi:
+           2026-01: 0
+           2026-06: 0
+@@ -1073,7 +1074,8 @@
+       capi_spouse:
+         age: 65
+         is_tax_unit_spouse: true
+-        immigration_status: UNDOCUMENTED
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
+         ssi:
+           2026-01: 0
+           2026-06: 0
+diff --git a/policyengine_us/variables/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.py b/policyengine_us/variables/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.py
+index 7cb73540e1..c09e3efb08 100644
+--- a/policyengine_us/variables/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.py
++++ b/policyengine_us/variables/gov/states/ca/cdss/capi/eligibility/ca_capi_eligible_person.py
+@@ -7,16 +7,29 @@ class ca_capi_eligible_person(Variable):
+     label = "California CAPI eligible person"
+     definition_period = YEAR
+     defined_for = StateCode.CA
+-    # PDF pages 10,47
++    # WIC 18938(a)(1); MPP 49-020.11-.12 and 49-005 PRUCOL list.
+     reference = (
+-        "https://www.cdss.ca.gov/Portals/9/CAPI/CAPI_Regulations-Accessible.pdf#page=10"
++        "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=WIC&sectionNum=18938",
++        "https://www.cdss.ca.gov/Portals/9/CAPI/CAPI_Regulations-Accessible.pdf#page=15",
+     )
+ 
+     def formula(person, period, parameters):
+         # Both members of a couple can be eligible (MPP 49-055.4).
+         aged_blind_disabled = person("is_ssi_aged_blind_disabled", period)
+         immigration_status = person("immigration_status", period)
+-        is_citizen = immigration_status == immigration_status.possible_values.CITIZEN
++        status = immigration_status.possible_values
++        is_citizen = immigration_status == status.CITIZEN
+         is_qualified_noncitizen = person("is_ssi_qualified_noncitizen", period)
++        # Undocumented status is neither a 1996 SSI/SSP immigrant category
++        # nor a CAPI PRUCOL category. TPS is not PRUCOL under 8 USC 1254a(f)(1).
++        # DACA remains eligible: MPP 49-005 lists deferred action as PRUCOL.
++        lacks_capi_immigration_status = (immigration_status == status.UNDOCUMENTED) | (
++            immigration_status == status.TPS
++        )
+ 
+-        return aged_blind_disabled & ~is_citizen & ~is_qualified_noncitizen
++        return (
++            aged_blind_disabled
++            & ~is_citizen
++            & ~is_qualified_noncitizen
++            & ~lacks_capi_immigration_status
++        )

@@ -1,20 +1,28 @@
 To: help@assist.org
 From: Thomas Liu <thominator369@g.ucla.edu>
-Date to send: 4 January 2027
-Subject: Quarter campuses labeled Semester in the AI articulation results
+Date to send: 21 December 2026, if Thomas approves. Not before that approval. Phrase: `approve December 21 ASSIST`. Do not send on silence.
+Subject: Quarter campuses labeled Semester in the AI results panel
 Attach: REGRESSION_CASES.md
 
 Hello,
 
-I am a UCLA undergraduate. I used the public AI Transfer Articulation & Exploration Tool on 18 December 2026 and compared the results panel with the published agreements.
+I'm Thomas Liu, a UCLA undergraduate. On 18 December 2026 I used the public AI Transfer Articulation & Exploration Tool and compared the results panel with the published agreements.
 
-For 2025-2026, Santa Monica College MATH 7 to UCLA correctly showed MATH 31A, and the chemistry series correctly required both CHEM 11 and CHEM 12 for CHEM 20A, 20B, 20L, and 30AL. A 2022-2023 question was correctly refused because the tool's range starts in 2023-2024.
+The course results I checked matched the agreements. For 2025-2026, Santa Monica College MATH 7 to UCLA showed MATH 31A, matching the Mathematics B.S. agreement. The chemistry panel showed both CHEM 11 and CHEM 12 for UCLA CHEM 20A, 20B, 20L, and 30AL, matching the Chemistry B.S. agreement. A question about 2022-2023 was refused, which matches the tool's published year range.
 
-The catalog line did not follow the institution's term type. UCLA, UC Davis, UC Riverside, and UC Santa Cruz were labeled "2025-2026 General Catalog, Semester." Their ASSIST institution records are Quarter. Santa Monica College, Berkeley, and Merced were also labeled Semester, which matches those three. The same Semester label appeared on UCLA in two separate searches and on Davis, Riverside, and Santa Cruz in a third.
+The catalog label is separate from those course matches. In this search:
 
-The receiving line is in the results header (`instCatalog` under the receiving institution). The agreement payload already has each institution's term type. Printing that value on each campus's own line would correct it.
+For academic year 2025-2026, how does MATH 7 taken at Santa Monica College articulate to UCLA?
 
-I attached four short regression prompts. AT-01 and AT-02 are the term-type failures. AT-03 and AT-04 passed and are there so the series logic and the year limit stay intact. I am not requesting access to any student record.
+the receiving line, in instCatalog, read "2025-2026 General Catalog, Semester" for UCLA. UCLA's institution record is Quarter. Santa Monica's own line said Semester, which matches Santa Monica.
+
+A second search used this prompt:
+
+For academic year 2025-2026, is MATH 2 at Santa Monica College UC transferable, and does it articulate to UCLA MATH 31A?
+
+After I chose MATH 2 Precalculus, the panel also labeled UC Davis, UC Riverside, and UC Santa Cruz as Semester. I counted 14 lines reading "General Catalog, Semester" and none reading Quarter. Those three campuses are Quarter in the institution records. Berkeley and Merced were labeled Semester, which matches those two.
+
+Printing each institution's own term type on its catalog line would correct the label. The attachment lists the two prompts above, which I ran, and three shorter prompts, which I have not retyped. Those shorter prompts are available if you want them as later checks.
 
 Thank you,
 Thomas Liu

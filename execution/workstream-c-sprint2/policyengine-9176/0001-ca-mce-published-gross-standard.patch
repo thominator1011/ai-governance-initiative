@@ -1,0 +1,268 @@
+diff --git a/changelog.d/ca-mce-published-gross-standard.fixed.md b/changelog.d/ca-mce-published-gross-standard.fixed.md
+new file mode 100644
+index 0000000000..cdfc88447e
+--- /dev/null
++++ b/changelog.d/ca-mce-published-gross-standard.fixed.md
+@@ -0,0 +1 @@
++Fixed California's CalFresh MCE gross-income limit, from October 2022, so it uses twice the rounded monthly poverty guideline, which is the standard CDSS publishes.
+diff --git a/policyengine_us/parameters/gov/hhs/tanf/non_cash/income_limit/ca/round_gross_fpg.yaml b/policyengine_us/parameters/gov/hhs/tanf/non_cash/income_limit/ca/round_gross_fpg.yaml
+new file mode 100644
+index 0000000000..634fe60d53
+--- /dev/null
++++ b/policyengine_us/parameters/gov/hhs/tanf/non_cash/income_limit/ca/round_gross_fpg.yaml
+@@ -0,0 +1,32 @@
++description: Whether California applies its CalFresh MCE gross percentage to the rounded monthly poverty guideline.
++
++values:
++  2015-10-01: false
++  # CDSS publishes the MCE/BBCE gross monthly standards as twice the
++  # rounded 100% monthly poverty guideline, including a separately rounded
++  # per-person increment above eight members. That construction matches
++  # every household size and the additional-person amount in:
++  #   ACIN I-60-22, effective October 1, 2022 (FFY 2023)
++  #   ACIN I-48-23, effective October 1, 2023 (FFY 2024)
++  #   ACIN I-45-24, effective October 1, 2024 (FFY 2025)
++  #   ACIN I-46-25, effective October 1, 2025 (FFY 2026)
++  #   ACIN I-40-26, effective October 1, 2026 (FFY 2027)
++  # ACIN I-78-21 (October 1, 2021) was not opened, so this stays off before
++  # the earliest table checked.
++  2022-10-01: true
++
++metadata:
++  unit: bool
++  period: month
++  label: California CalFresh MCE gross limit uses rounded monthly poverty guideline
++  reference:
++    - title: CDSS ACIN I-60-22, CalFresh COLAs effective October 1, 2022
++      href: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2022/I-60-22.pdf
++    - title: CDSS ACIN I-48-23, CalFresh COLAs effective October 1, 2023
++      href: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2023/I-48-23.pdf
++    - title: CDSS ACIN I-45-24, CalFresh COLAs effective October 1, 2024
++      href: https://cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2024/I-45_24.pdf
++    - title: CDSS ACIN I-46-25, CalFresh COLAs effective October 1, 2025
++      href: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2025/I-46_25.pdf
++    - title: CDSS ACIN I-40-26, CalFresh COLAs effective October 1, 2026
++      href: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2026/I-40_26.pdf
+diff --git a/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/meets_tanf_non_cash_gross_income_test.yaml b/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/meets_tanf_non_cash_gross_income_test.yaml
+index 5f8b0f60f3..52dbdcab87 100644
+--- a/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/meets_tanf_non_cash_gross_income_test.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/meets_tanf_non_cash_gross_income_test.yaml
+@@ -377,6 +377,50 @@
+   output:
+     meets_tanf_non_cash_gross_income_test: false
+ 
++- name: CA two-person household at the January 2026 MCE standard passes
++  # ACIN I-46-25 Attachment I publishes $3,526. The unrounded product is
++  # $3,525, so this household was rejected before the published table.
++  period: 2026-01
++  input:
++    state_code:
++      2026: [CA, CA]
++    snap_unit_size: [2, 2]
++    snap_gross_test_income: [3_526, 3_527]
++  output:
++    meets_tanf_non_cash_gross_income_test: [true, false]
++
++- name: CA two-person household at the January 2025 MCE standard passes
++  # ACIN I-45-24 publishes $3,408. The unrounded product is $3,406.67.
++  period: 2025-01
++  input:
++    state_code:
++      2025: [CA, CA]
++    snap_unit_size: [2, 2]
++    snap_gross_test_income: [3_408, 3_409]
++  output:
++    meets_tanf_non_cash_gross_income_test: [true, false]
++
++- name: CA two-person household at the October 2026 MCE standard passes
++  # ACIN I-40-26 publishes $3,608. The unrounded product is $3,606.67.
++  period: 2026-10
++  input:
++    state_code:
++      2026: [CA, CA]
++    snap_unit_size: [2, 2]
++    snap_gross_test_income: [3_608, 3_609]
++  output:
++    meets_tanf_non_cash_gross_income_test: [true, false]
++
++- name: CA one person at the January 2026 MCE standard of $2,610 passes
++  # 2 x ceil(15,650 / 12) = 2,610. $2,611 is one dollar over the table.
++  period: 2026-01
++  input:
++    state_code:
++      2026: [CA, CA]
++    snap_gross_test_income: [2_610, 2_611]
++  output:
++    meets_tanf_non_cash_gross_income_test: [true, false]
++
+ - name: NY with earned income between 130% and 150% FPL passes from July 2016 under 16-ADM-06
+   # The same adult earns $1,365 a month at the $9.00 minimum wage (NY Labor
+   # Law 652(1)). 16-ADM-06 Sections IV and VIII: 150% x 11,770 / 12 =
+diff --git a/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.yaml b/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.yaml
+index d9d2e8ed21..1c9d6caa8a 100644
+--- a/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.yaml
+@@ -417,3 +417,119 @@
+     tanf_non_cash_gross_income_limit:
+       2026-01: 1_695.42
+       2026-10: 1_729
++
++- name: CA one person in January 2026 uses the published MCE standard
++  # ACIN I-46-25 Attachment I: one-person MCE gross is $2,610, equal to
++  # 2 x ceil(15,650 / 12). The unrounded product is $2,608.33.
++  period: 2026-01
++  input:
++    age: 30
++    state_code: CA
++  output:
++    tanf_non_cash_gross_income_limit: 2_610
++
++- name: CA two-person household in January 2026 uses the published MCE standard
++  # ACIN I-46-25 Attachment I: two-person MCE gross is $3,526, equal to
++  # 2 x ceil((15,650 + 5,500) / 12). The unrounded product is $3,525.
++  period: 2026-01
++  input:
++    people:
++      person1:
++        age: 40
++      person2:
++        age: 38
++    spm_units:
++      spm_unit:
++        members: [person1, person2]
++    households:
++      household:
++        members: [person1, person2]
++        state_code: CA
++  output:
++    tanf_non_cash_gross_income_limit: 3_526
++
++- name: CA two-person household in October 2026 uses the new published MCE standard
++  # ACIN I-40-26: two-person MCE gross is $3,608, equal to
++  # 2 x ceil((15,960 + 5,680) / 12). The unrounded product is $3,606.67.
++  # snap_unit_size is an input so the standard does not depend on who the
++  # October composition rules count in the unit.
++  period: 2026-10
++  input:
++    state_code:
++      2026: [CA]
++    snap_unit_size: [2]
++  output:
++    tanf_non_cash_gross_income_limit: [3_608]
++
++- name: CA one person in October 2026 stays on the exact published standard
++  # 15,960 / 12 is already a whole dollar, so 200% is $2,660 either way.
++  period: 2026-10
++  input:
++    state_code:
++      2026: [CA]
++    snap_unit_size: [1]
++  output:
++    tanf_non_cash_gross_income_limit: [2_660]
++
++- name: CA two-person household in January 2025 uses the FFY 2025 published standard
++  # ACIN I-45-24, effective October 1, 2024: two-person MCE gross is $3,408,
++  # equal to 2 x ceil((15,060 + 5,380) / 12). The unrounded product is $3,406.67.
++  period: 2025-01
++  input:
++    people:
++      person1:
++        age: 40
++      person2:
++        age: 38
++    spm_units:
++      spm_unit:
++        members: [person1, person2]
++    households:
++      household:
++        members: [person1, person2]
++        state_code: CA
++  output:
++    tanf_non_cash_gross_income_limit: 3_408
++
++- name: CA September 2022 stays on the unrounded product
++  # The published-table switch starts October 1, 2022. September still uses
++  # the 2021 guidelines: 2 x (12,880 + 4,540) / 12 = 2,903.33.
++  period: 2022-09
++  absolute_error_margin: 0.01
++  input:
++    state_code:
++      2022: [CA]
++    snap_unit_size: [2]
++  output:
++    tanf_non_cash_gross_income_limit: [2_903.33]
++
++- name: CA October 2022 two-person household uses the first verified published standard
++  # ACIN I-60-22: two-person MCE gross is $3,052.
++  period: 2022-10
++  input:
++    state_code:
++      2022: [CA]
++    snap_unit_size: [2]
++  output:
++    tanf_non_cash_gross_income_limit: [3_052]
++
++- name: CA published MCE standards for sizes 3, 8, and 9 in January 2026
++  # ACIN I-46-25 sizes 3 and 8 are $4,442 and $9,026. Size 9 is the size-8
++  # standard plus the published additional-person amount of $918.
++  period: 2026-01
++  input:
++    state_code:
++      2026: [CA, CA, CA]
++    snap_unit_size: [3, 8, 9]
++  output:
++    tanf_non_cash_gross_income_limit: [4_442, 9_026, 9_944]
++
++- name: CA published MCE standards for sizes 3, 8, and 9 in October 2024
++  # ACIN I-45-24 sizes 3 and 8 are $4,304 and $8,788. Size 9 adds $898.
++  period: 2024-10
++  input:
++    state_code:
++      2024: [CA, CA, CA]
++    snap_unit_size: [3, 8, 9]
++  output:
++    tanf_non_cash_gross_income_limit: [4_304, 8_788, 9_686]
+diff --git a/policyengine_us/variables/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.py b/policyengine_us/variables/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.py
+index 476989be22..0317b106aa 100644
+--- a/policyengine_us/variables/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.py
++++ b/policyengine_us/variables/gov/hhs/tanf/non_cash/tanf_non_cash_gross_income_limit.py
+@@ -13,13 +13,17 @@ class tanf_non_cash_gross_income_limit(Variable):
+     documentation = (
+         "Monthly gross income limit for the TANF non-cash benefit "
+         "conferring SNAP broad-based categorical eligibility. Hawaii's "
+-        "schedule effective October 2026 applies its percentage to the "
++        "schedule effective October 2026, and California's published MCE "
++        "tables from October 2022, apply the state's percentage to the "
+         "rounded monthly poverty guideline."
+     )
+     reference = (
+         # PDF pages 28-29.
+         "https://www.govinfo.gov/content/pkg/CFR-2026-title7-vol4/pdf/CFR-2026-title7-vol4-sec273-2.pdf#page=28",
+         "https://humanservices.hawaii.gov/bessd/snap/#:~:text=SNAP%20Gross%20Monthly%20Income%20Eligibility%20Standards",
++        "https://cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2024/I-45_24.pdf",
++        "https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2025/I-46_25.pdf",
++        "https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2026/I-40_26.pdf",
+     )
+ 
+     def formula(spm_unit, period, parameters):
+@@ -44,11 +48,16 @@ class tanf_non_cash_gross_income_limit(Variable):
+         gross_limit = where(ny, ny_gross_limit, gross_limit)
+ 
+         fpg = spm_unit("tanf_non_cash_fpg", period)
+-        if limits.hi.round_gross_fpg:
+-            # Hawaii publishes 200% of its rounded 100% monthly standard,
+-            # including the per-person increment above eight members.
++        # Some states publish the gross standard as their percentage of the
++        # rounded 100% monthly guideline, including the per-person increment
++        # above eight members. Multiplying the unrounded guideline misses
++        # that table by about a dollar at the sizes that do not divide evenly.
++        if limits.hi.round_gross_fpg or limits.ca.round_gross_fpg:
+             rounded_fpg = snap_monthly_income_standard(
+                 spm_unit, period, parameters, 1.0
+             )
+-            fpg = where(state == "HI", rounded_fpg, fpg)
++            if limits.hi.round_gross_fpg:
++                fpg = where(state == "HI", rounded_fpg, fpg)
++            if limits.ca.round_gross_fpg:
++                fpg = where(state == "CA", rounded_fpg, fpg)
+         return gross_limit * fpg

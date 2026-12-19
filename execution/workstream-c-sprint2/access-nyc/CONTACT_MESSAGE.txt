@@ -1,0 +1,14 @@
+To be pasted into https://www.nyc.gov/site/opportunity/about/contact-us.page only after approval.
+Name and email are Thomas's to enter. Do not submit from this file.
+
+Subject line, if the form has none: ACCESS NYC Fair Fares screening stops at eight people
+
+ACCESS NYC's Fair Fares page, updated December 2, 2026, lists the 2026 income limits through eight people and says each additional person adds $11,360. The eligibility screener at https://access.nyc.gov/eligibility/ does not accept that household. The field Household.members has max=8, the label says "Number of People (max. 8)," and entering 9 produces "Value must be less than or equal to 8."
+
+Two synthetic screenings on December 18, 2026, used age 30, ZIP 10001, and yearly wages. At $31,920 for one person, the results included Fair Fares, program code S2R034. At $31,921, Fair Fares was not returned. The one-person boundary works. A nine-person household cannot be screened.
+
+The rules file accessnyc/rules/S2R034.drl on NYCOpportunity/ACCESS-NYC-Rules, last pushed December 3, 2026, matches sizes 1 through 8 at the English 2026 amounts and has no clause above eight.
+
+The Spanish and Traditional Chinese Fair Fares pages, also marked updated December 2, 2026, still show the older limits, including $23,475 for one person and +$8,250 for each additional person.
+
+Please have the screener accept a household larger than eight, apply $11,360 for each person past eight, and update the Spanish and Chinese tables to the English 2026 figures. I can send the two result URLs if that helps reproduce the one-person check.

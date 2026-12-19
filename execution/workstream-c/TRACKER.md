@@ -1,5 +1,7 @@
 # Workstream C tracker
 
+Sprint 2 status, 2026-12-18 afternoon: the decision list is `execution/workstream-c-sprint2/APPROVAL_QUEUE.md`. The narrative of what changed is `execution/workstream-c-sprint2/WORKSTREAM_C_SPRINT2_HANDOFF.md`. Nothing has been emailed, posted, or opened as a pull request. The rows below are the morning pass. Where they disagree with the sprint 2 queue, the queue wins. In particular, Dioptra is a design comment rather than a pull request, the CalFresh patch now starts October 1, 2022 and expects $3,408 for January 2025, and a separate CalWORKs CAPI patch exists.
+
 2026-12-18. Nothing in this directory has been opened as a pull request, issue, comment, or email. Approval of one item does not approve another.
 
 Two patches are ready for a yes-or-no. The rest of the list was read far enough to decide whether a patch this week would be a real decision-logic fix with a plausible review, and not far enough to invent a third patch.

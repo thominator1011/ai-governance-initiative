@@ -10,7 +10,7 @@ Conference page: https://ai.universityofcalifornia.edu/ai-conference-series/ai-a
 
 Deadline on the form: January 5, 2027, 11:59 p.m. PT. Survey answers remain welcome after that. Notifications by January 13, 2027. Slides, if accepted, are due February 1, 2027.
 
-Paste `PROPOSAL.md` into question 14. It is 496 words.
+Paste `PROPOSAL.md` into question 14. Recounted December 18 after the recipient edit: 482 words. The form maximum is 600.
 
 The page names "trainees and students" among the people who should submit. A UCLA undergraduate is a student. Non-UC people cannot submit as the lead. Thomas can be the lead.
 
@@ -30,7 +30,7 @@ There is no attribution control, despite an introduction that asks authors to sa
 | 8 | Support needed | Leave blank. |
 | 9–10 | Survey contact | Leave blank if the survey answers are blank. |
 | 11 | Proposal, required: Full Name | Thomas Liu |
-| 12 | Proposal, required: Email | His UCLA address. Do not guess it. |
+| 12 | Proposal, required: Email | thominator369@g.ucla.edu |
 | 13 | Themes | Check only Shared Infrastructure, Ethics, Governance, Policy, and Workforce. Do not check Patient Care, Personal Health, Operations, health data, equity, biomedical discovery, or mental health. |
 | 14 | Proposal, 600 words max | The full text of PROPOSAL.md. |
 

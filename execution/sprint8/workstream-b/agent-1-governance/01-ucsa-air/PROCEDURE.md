@@ -1,6 +1,6 @@
 # UCSA filing procedure, verified December 18, 2026
 
-Nothing in this folder has been submitted. The December 16 chair draft in `execution/sprint8/workstream-b/sent/2026-12-16-ucsa-chair.txt` was handed to Thomas and is not a filed AIR form.
+Nothing in this folder has been submitted. Thomas confirmed on December 18, 2026, that the December 16 chair draft was not sent. It is not a filed AIR form.
 
 ## What the current documents say
 
@@ -38,7 +38,7 @@ Remote participation: the January meeting is listed as virtual. A non-member may
 ## Order of operations
 
 1. Thomas approves.
-2. If the December 16 chair email was not sent, send `EMAIL_CHAIR.txt` the same day as the form. If it was sent, do not send another chair email.
+2. Send `EMAIL_CHAIR.txt` the same day as the form. The December 16 chair email was not sent, so this is the first contact.
 3. Send `EMAIL_CHOY.txt` before December 30. Her yes is what makes introduction real. The form can still be filed the same day, with her named as the member being asked.
 4. Submit https://ucsa.org/air/ using `AIR_FORM_RESPONSES.txt`. Upload `RESOLUTION_AND_CHECKLIST.pdf` only.
 5. Save the confirmation. Do not call that adoption.

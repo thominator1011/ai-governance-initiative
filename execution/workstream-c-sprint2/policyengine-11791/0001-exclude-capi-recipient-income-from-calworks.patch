@@ -1,0 +1,149 @@
+diff --git a/changelog.d/ca-calworks-capi-income.fixed.md b/changelog.d/ca-calworks-capi-income.fixed.md
+new file mode 100644
+index 0000000000..a3225ee21d
+--- /dev/null
++++ b/changelog.d/ca-calworks-capi-income.fixed.md
+@@ -0,0 +1 @@
++Fixed CalWORKs so a CAPI recipient's income is left out of the grant computation while the recipient stays in the assistance unit, as MPP 44-133.21 requires.
+diff --git a/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/tanf/cash/income/ca_tanf_capi_income_exclusion.yaml b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/tanf/cash/income/ca_tanf_capi_income_exclusion.yaml
+new file mode 100644
+index 0000000000..20b8d1e051
+--- /dev/null
++++ b/policyengine_us/tests/policy/baseline/gov/states/ca/cdss/tanf/cash/income/ca_tanf_capi_income_exclusion.yaml
+@@ -0,0 +1,75 @@
++- name: A CAPI recipient stays in the assistance unit and the Social Security is excluded
++  # MPP 44-133.21. MPP 82-832.1(d) removes SSI/SSP recipients from the unit
++  # and does not list CAPI. Region 1, 2025. The elder is an aged lawful
++  # permanent resident with 39 Social Security quarters, so the model pays
++  # CAPI and does not pay SSI or SSP. $500 a month of Social Security
++  # retirement is $6,000 a year.
++  period: 2025
++  absolute_error_margin: 0.5
++  input:
++    people:
++      elder:
++        age: 70
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
++        social_security_retirement: 6_000
++      parent:
++        age: 35
++        immigration_status: CITIZEN
++      older_child:
++        age: 10
++        immigration_status: CITIZEN
++      younger_child:
++        age: 6
++        immigration_status: CITIZEN
++    spm_units:
++      family:
++        members: [elder, parent, older_child, younger_child]
++        is_tanf_enrolled: true
++    households:
++      home:
++        members: [elder, parent, older_child, younger_child]
++        state_code: CA
++        ca_tanf_region1: true
++        living_arrangements_allow_for_food_preparation: true
++    tax_units:
++      family:
++        members: [elder, parent, older_child, younger_child]
++  output:
++    ca_capi_eligible_person: [true, false, false, false]
++    ca_tanf_is_assistance_unit_member: [true, true, true, true]
++    ca_tanf_assistance_unit_size: 4
++    ssi: [0, 0, 0, 0]
++    ca_tanf_other_unearned_income: 0
++    ca_tanf_countable_income_recipient: 0
++    # Region 1 non-exempt MAP for four people, annual. Counting the $6,000
++    # produced a $10,992 grant. Excluding it leaves the full MAP.
++    ca_tanf_maximum_payment: 16_992
++    ca_tanf: 16_992
++
++- name: A CAPI recipient's earnings are excluded from CalWORKs earned income
++  period: 2025-01
++  absolute_error_margin: 0.01
++  input:
++    people:
++      elder:
++        age: 70
++        immigration_status: LEGAL_PERMANENT_RESIDENT
++        ssi_qualifying_quarters_earnings: 39
++        employment_income: 1_200
++      parent:
++        age: 35
++        immigration_status: CITIZEN
++        employment_income: 2_400
++    households:
++      home:
++        members: [elder, parent]
++        state_code: CA
++        living_arrangements_allow_for_food_preparation: true
++    tax_units:
++      family:
++        members: [elder, parent]
++  output:
++    # $1,200 / 12 = $100 of the elder's earnings is not counted.
++    # The parent's $2,400 / 12 = $200 is counted.
++    ca_tanf_earned_income_person: [0, 200]
+diff --git a/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_db_unearned_income.py b/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_db_unearned_income.py
+index 6f8e186692..191b800ba9 100644
+--- a/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_db_unearned_income.py
++++ b/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_db_unearned_income.py
+@@ -15,9 +15,13 @@ class ca_tanf_db_unearned_income(Variable):
+ 
+     def formula(spm_unit, period, parameters):
+         p = parameters(period).gov.states.ca.cdss.tanf.cash.income.sources
+-        # Per MPP 44-133.21, the income of an SSI/SSP recipient, who is
+-        # excluded from the AU (MPP 82-832.1(d)), is not counted.
++        # MPP 44-133.21 leaves the aid payment and income of an SSI/SSP or
++        # CAPI recipient out of the assistance unit's income. SSI/SSP
++        # recipients are also outside the unit (MPP 82-832.1(d)). CAPI is
++        # not in that list, so a CAPI recipient stays in the unit and the
++        # income is dropped here.
+         person = spm_unit.members
+         is_member = person("ca_tanf_is_assistance_unit_member", period)
++        capi_recipient = person("ca_capi_person", period) > 0
+         income = add(person, period, p.db_unearned)
+-        return spm_unit.sum(income * is_member)
++        return spm_unit.sum(income * is_member * ~capi_recipient)
+diff --git a/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_earned_income_person.py b/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_earned_income_person.py
+index 491dd94fbd..1285061154 100644
+--- a/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_earned_income_person.py
++++ b/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_earned_income_person.py
+@@ -15,7 +15,11 @@ class ca_tanf_earned_income_person(Variable):
+ 
+     def formula(person, period, parameters):
+         p = parameters(period).gov.states.ca.cdss.tanf.cash.income.sources
+-        # Per MPP 44-133.21, the income of an SSI/SSP recipient, who is
+-        # excluded from the AU (MPP 82-832.1(d)), is not counted.
++        # MPP 44-133.21 leaves the aid payment and income of an SSI/SSP or
++        # CAPI recipient out of the assistance unit's income. SSI/SSP
++        # recipients are also outside the unit (MPP 82-832.1(d)). CAPI is
++        # not in that list, so a CAPI recipient stays in the unit and the
++        # income is dropped here.
+         is_member = person("ca_tanf_is_assistance_unit_member", period.this_year)
+-        return add(person, period, p.earned) * is_member
++        capi_recipient = person("ca_capi_person", period) > 0
++        return add(person, period, p.earned) * is_member * ~capi_recipient
+diff --git a/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_other_unearned_income.py b/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_other_unearned_income.py
+index 7a47f35d9f..968fdf7855 100644
+--- a/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_other_unearned_income.py
++++ b/policyengine_us/variables/gov/states/ca/cdss/tanf/cash/income/ca_tanf_other_unearned_income.py
+@@ -13,9 +13,13 @@ class ca_tanf_other_unearned_income(Variable):
+ 
+     def formula(spm_unit, period, parameters):
+         p = parameters(period).gov.states.ca.cdss.tanf.cash.income.sources
+-        # Per MPP 44-133.21, the income of an SSI/SSP recipient, who is
+-        # excluded from the AU (MPP 82-832.1(d)), is not counted.
++        # MPP 44-133.21 leaves the aid payment and income of an SSI/SSP or
++        # CAPI recipient out of the assistance unit's income. SSI/SSP
++        # recipients are also outside the unit (MPP 82-832.1(d)). CAPI is
++        # not in that list, so a CAPI recipient stays in the unit and the
++        # income is dropped here.
+         person = spm_unit.members
+         is_member = person("ca_tanf_is_assistance_unit_member", period)
++        capi_recipient = person("ca_capi_person", period) > 0
+         income = add(person, period, p.other_unearned)
+-        return spm_unit.sum(income * is_member)
++        return spm_unit.sum(income * is_member * ~capi_recipient)

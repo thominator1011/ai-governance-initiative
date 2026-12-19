@@ -16,7 +16,7 @@ N/A
 UCLA
 
 5. Please briefly describe your submission
-I am a UCLA undergraduate. This is a draft toolkit for scoring a student-facing administrative assistant against the campus's own pages. It covers policy fidelity, exceptions and appeals, false statements that assistance is unavailable, escalation when facts are missing, and recommendations that assume a priority the student has not stated. Where an owner uses a confidence threshold to release outputs without review, it asks for the error rate among outputs that pass and the share of cases referred. That measurement is separate from the Risk 3 clarification I submitted on December 16.
+I am a UCLA undergraduate. This is a draft toolkit for scoring a student-facing administrative assistant against the campus's own pages. It covers policy fidelity, exceptions and appeals, false statements that assistance is unavailable, escalation when facts are missing, and recommendations that account for a material preference, including an explanation when the same recommendation still fits. Where an owner uses a confidence threshold to release outputs without review, it asks for the error rate among outputs that pass and the share of cases referred. That measurement is separate from the Risk 3 clarification I submitted on December 16.
 
 The privacy boundary is synthetic prompts, no student records, and the service owner keeps the log. The worked example has not been run against a live assistant. I would rather a service owner try it before the Council publishes it. I am offering the draft so the Council can say whether a resource of this kind is useful. It is not a request for a new policy, and it is not a claim of UC endorsement.
 

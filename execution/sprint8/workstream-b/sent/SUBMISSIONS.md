@@ -27,7 +27,7 @@ December 16, 2026. Reply address used on both forms: thominator369@g.ucla.edu. T
 
 ## Handed over for manual send
 
-On December 16, 2026, the four unsent messages were given to Thomas to send from the UCLA account. Do not open Mail, Keychain, or request macOS permissions.
+On December 16, 2026, four drafts were prepared and not sent. Thomas confirmed on December 18, 2026, that he did not send any of them: the UCSA chair note, the Corea Kim note, the UCSD transcript question, and the BruinChat inquiry. Those files in this folder are historical drafts. They are not the texts to send.
 
 - UCSA chair, chair@ucsa.org. Draft with the resolution is `2026-12-16-ucsa-chair.txt`. Not filed on the AIR form.
 - Corea Kim, fsc@usac.ucla.edu. Text is `2026-12-16-corea-kim.txt`.

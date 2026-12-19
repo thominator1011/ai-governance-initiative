@@ -1,0 +1,23 @@
+To: info@govaicoalition.org
+Also still printed on the city's materials: digitalprivacy@sanjoseca.gov
+Subject: Measuring a resident assistant — the questions behind an accuracy percentage
+
+Hello,
+
+The coalition's new site, govaicoalition.org, lists info@govaicoalition.org while the templates are still moving over from San José. The March 13, 2024 open letter and the deliverables flowchart still give digitalprivacy@sanjoseca.gov. I am sending this to the new address and would be glad for it to be forwarded if the measuring guide is still handled by the city team.
+
+I read the working draft of the Agentic AI Governance Handbook dated September 29, 2026. Section 10.1 already says a public agent should be grounded in the agency's sources, should show the source and how recent it is, should acknowledge uncertainty, and should offer a person. The sample success metrics still include a line that says "Accuracy: 92% or higher," and a pilot gate of "95% citation correctness," without saying what was asked, who graded it, or what was left out. The September 2024 Guide to Measuring AI Performance, Figure 4, has the same open row for question-and-answer tools: accuracy of statements, and relevance. The handbook does not fill that row in.
+
+I am not sending a new guide. The attached block is the same addition to that row: the questions, the source and link checks, the count of omissions that change the next step, uncertainty when the page is ambiguous, the contact check, who is allowed to decide, a route to a person, and one ordinary rewording. It does not set a passing score.
+
+Three city assistants, questioned by hand on December 18, 2026, are why a single percentage would hide the failure that matters. These are not a sample and not a rate.
+
+Ask SJ, on two wordings, matched San José's Apartment Rent Ordinance page and Municipal Code 17.23.310, and still did not mention Civil Code 1947.12 for a unit the city ordinance does not cover. Sali matched Salinas's rent cap and correctly said it did not know the November 2026 election result, then said its knowledge was silent on any limit for an uncovered unit. The city's own December 26, 2024 FAQ already states the state Tenant Protection Act cap for that case. Rivy, asked what to do before paying a higher Riverside rent, told the resident to use the city's COVID-19 eviction moratorium and the 7-day notice on that 2020 page. The city's orders index says that local order was replaced by the Governor's August 31, 2020 order.
+
+A statement-accuracy score can pass the first two and miss the omitted statute, and it can pass a fluent answer that sends someone to an expired emergency order. The attached block is meant to make those separate counts.
+
+Thank you for considering the paragraph.
+
+Thomas Liu
+
+Attachment: the Figure 4 block only. Copy from execution/workstream-c-local-government/c23-govai/PROPOSED_FIGURE4.txt. Do not attach this note.

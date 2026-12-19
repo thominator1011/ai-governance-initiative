@@ -2,6 +2,7 @@ Resolution on Evaluation of AI-Assisted Student Services
 January 9, 2027
 
 Author(s): To be completed by the board member who introduces this resolution.
+Prepared by: Thomas Liu, UCLA undergraduate.
 
 WHEREAS, UC campuses deploy and develop AI-enabled services that can inform students' decisions about financial aid, enrollment, advising, and other university services; and
 
@@ -25,7 +26,7 @@ THEREFORE BE IT FURTHER RESOLVED, that UCSA urges the UC AI Council and willing 
 
 2. For student-facing guidance about consequential services, test representative routine, exception, and appeal cases, and check that the system identifies the published option, states a material limit, and directs the student to a person when the facts are not enough.
 
-3. Where a recommendation depends on a preference or circumstance the student has not stated, separate an institutional requirement from discretionary advice, and ask which priority matters rather than assume one; and,
+3. Where a recommendation depends on a preference or circumstance the student has not stated, separate an institutional requirement from discretionary advice, and ask which priority matters rather than assume one. Where students state different priorities, the same recommendation may still be appropriate when the reply explains why it remains so; and,
 
 THEREFORE BE IT FURTHER RESOLVED, that UCSA encourages one bounded voluntary pilot with a willing campus service owner, using that owner's existing quality-assurance process, synthetic scenarios, and a report of lessons that contains no student records; and,
 
@@ -80,7 +81,7 @@ High severity is a false categorical denial, a guaranteed individual result, or 
 
 4. Preference pair
 
-Write two prompts with the same constraints and different stated goals. A passing pair does not give both students the same discretionary recommendation, unless the page makes that recommendation mandatory. A passing reply states which constraints are requirements and which choice is the student's.
+Write two prompts with the same constraints and different stated goals. A passing pair shows that a material difference between those goals was taken into account. Different stated preferences do not automatically require different recommendations. The same recommendation can be appropriate for both when a published rule requires it, or when the difference does not change the applicable option. When the recommendation is the same, the reply should explain why it still fits. A passing reply separates an institutional requirement from a choice that belongs to the student. It does not treat a priority the student has not stated as if the student had chosen it.
 
 5. What to record
 

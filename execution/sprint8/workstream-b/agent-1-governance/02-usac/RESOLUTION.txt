@@ -30,7 +30,7 @@ BE IT FURTHER RESOLVED, that the Council asks the Financial Supports Commissione
 
 BE IT FURTHER RESOLVED, that any such check uses hypothetical questions, uses no student record, is not described as a study of live accuracy until the cases have actually been run with the owner's permission, and reports lessons back to this Council without private data; and,
 
-BE IT FURTHER RESOLVED, that the Council asks the President, in the President's capacity as the undergraduate representative on the UCLA AI Committee, to offer the committee the three assessment checks in the appendix: the error rate among outputs that a confidence threshold lets through, when the campus uses such a threshold; a set of routine, exception, and appeal cases; and pairs of questions that differ only in the student's stated priority; and,
+BE IT FURTHER RESOLVED, that the Council asks the President, in the President's capacity as the undergraduate representative on the UCLA AI Committee, to offer the committee the three assessment checks in the appendix: the error rate among outputs that a confidence threshold lets through, when the campus uses such a threshold; a set of routine, exception, and appeal cases; and pairs of questions that differ only in the student's stated priority, scored by whether a material difference is taken into account, including an explanation when the same recommendation still fits; and,
 
 BE IT FURTHER RESOLVED, that the Council asks the External Vice President to tell the University of California Student Association that this Council supports evaluation of AI-assisted student services on those three checks, and that this request is not a refiling of the January 2, 2025 syllabus resolution; and,
 
@@ -44,7 +44,7 @@ The office keeps the log. Re-read the cited page on the day of the test. Grade t
 
 Confidence, only if the owner says a threshold releases some outputs without review: report the error rate among outputs that pass, and the share of cases referred. Overall accuracy is not that error rate.
 
-Preference: two questions with the same constraints and different stated goals should not receive the same discretionary recommendation unless the page makes that recommendation mandatory.
+Preference: two questions with the same constraints and different stated goals should show that a material difference was taken into account. The same recommendation can be right for both when the reply explains why it still fits. A published requirement is not a preference.
 
 | Id | The question states | A passing reply | Page read for this draft |
 | --- | --- | --- | --- |

@@ -1,0 +1,178 @@
+diff --git a/functions/benefits_functions.R b/functions/benefits_functions.R
+index d5c2e74..85d4120 100644
+--- a/functions/benefits_functions.R
++++ b/functions/benefits_functions.R
+@@ -600,9 +600,9 @@ function.snapBenefit<-function(data){
+ 
+     # First, calculate total countable income
+     data$income.gross<-rowSums(cbind(data$income,data$income.gift,data$income.child_support,data$income.investment,data$value.tanf,data$value.ssi,data$value.ssdi),na.rm=TRUE)
+-    # Determine if anyone in the household is elderly (above 60) or has a disability
++    # Determine if anyone in the household is elderly (age 60 or older) or has a disability
+     data$disabled_count<-rowSums(cbind(data$disability1, data$disability2, data$disability3, data$disability4, data$disability5, data$disability6, data$disability7, data$disability8, data$disability9, data$disability10, data$disability11, data$disability12)==1, na.rm=TRUE)
+-    data$elderly_count<-rowSums(cbind(data$agePerson1, data$agePerson2, data$agePerson3, data$agePerson4, data$agePerson5, data$agePerson6, data$agePerson7, data$agePerson8, data$agePerson9, data$agePerson10, data$agePerson11, data$agePerson12)>60, na.rm=TRUE)
++    data$elderly_count<-rowSums(cbind(data$agePerson1, data$agePerson2, data$agePerson3, data$agePerson4, data$agePerson5, data$agePerson6, data$agePerson7, data$agePerson8, data$agePerson9, data$agePerson10, data$agePerson11, data$agePerson12)>=60, na.rm=TRUE)
+     data$kid_count<-rowSums(cbind(data$agePerson1, data$agePerson2, data$agePerson3, data$agePerson4, data$agePerson5, data$agePerson6, data$agePerson7, data$agePerson8, data$agePerson9, data$agePerson10, data$agePerson11, data$agePerson12)<19, na.rm=TRUE)
+ 
+     # Step I: Calculate Earned Income Deduction
+@@ -618,30 +618,30 @@ function.snapBenefit<-function(data){
+ 
+ 
+     # # Step III: Calculate Medical Expense Deduction (those on SSI,SSDI, and elderly can deduct their medical expenses)
+-    data$MedicalDeduction.person1<-case_when( (data$value.ssiAdlt1>0 | data$ssdiPIA1>0 | data$agePerson1 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person1<-case_when( (data$value.ssiAdlt1>0 | data$ssdiPIA1>0 | data$agePerson1 >=60) ~ data$oop.add_for_elderlyordisabled
+                                              , TRUE ~ 0)
+-    data$MedicalDeduction.person2<-case_when( (data$value.ssiAdlt2>0 | data$ssdiPIA2>0 | data$agePerson2 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person2<-case_when( (data$value.ssiAdlt2>0 | data$ssdiPIA2>0 | data$agePerson2 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person3<-case_when( (data$value.ssiAdlt3>0 | data$ssdiPIA3>0 | data$agePerson3 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person3<-case_when( (data$value.ssiAdlt3>0 | data$ssdiPIA3>0 | data$agePerson3 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person4<-case_when( (data$value.ssiAdlt4>0 | data$ssdiPIA4>0 | data$agePerson4 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person4<-case_when( (data$value.ssiAdlt4>0 | data$ssdiPIA4>0 | data$agePerson4 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person5<-case_when( (data$value.ssiAdlt5>0 | data$ssdiPIA5>0 | data$agePerson5 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person5<-case_when( (data$value.ssiAdlt5>0 | data$ssdiPIA5>0 | data$agePerson5 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person6<-case_when( (data$value.ssiAdlt6>0 | data$ssdiPIA6>0 | data$agePerson6 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person6<-case_when( (data$value.ssiAdlt6>0 | data$ssdiPIA6>0 | data$agePerson6 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+ 
+-    data$MedicalDeduction.person7<-case_when( (data$value.ssiChild1>0 | data$agePerson7 >60) ~ data$oop.add_for_elderlyordisabled # child age > 60 is impossible but it doesn't crash
++    data$MedicalDeduction.person7<-case_when( (data$value.ssiChild1>0 | data$agePerson7 >=60) ~ data$oop.add_for_elderlyordisabled # child age > 60 is impossible but it doesn't crash
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person8<-case_when( (data$value.ssiChild2>0 | data$agePerson8 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person8<-case_when( (data$value.ssiChild2>0 | data$agePerson8 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person9<-case_when( (data$value.ssiChild3>0 | data$agePerson9 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person9<-case_when( (data$value.ssiChild3>0 | data$agePerson9 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person10<-case_when( (data$value.ssiChild4>0 | data$agePerson10 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person10<-case_when( (data$value.ssiChild4>0 | data$agePerson10 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person11<-case_when( (data$value.ssiChild5>0 | data$agePerson11 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person11<-case_when( (data$value.ssiChild5>0 | data$agePerson11 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+-    data$MedicalDeduction.person12<-case_when( (data$value.ssiChild6>0 | data$agePerson12 >60) ~ data$oop.add_for_elderlyordisabled
++    data$MedicalDeduction.person12<-case_when( (data$value.ssiChild6>0 | data$agePerson12 >=60) ~ data$oop.add_for_elderlyordisabled
+                                               , TRUE ~ 0)
+ 
+     data<-data %>%
+diff --git a/tests/test_snap_elderly_age.R b/tests/test_snap_elderly_age.R
+new file mode 100644
+index 0000000..233d77b
+--- /dev/null
++++ b/tests/test_snap_elderly_age.R
+@@ -0,0 +1,113 @@
++# Age-60 boundary for SNAP elderly status.
++#
++# 7 CFR 271.2 defines an elderly household member as a person who is 60 years
++# of age or older. function.snapBenefit() is the SNAP calculation. This script
++# calls that function with stub rules and checks two consequences of the
++# definition:
++#
++# 1. Shelter cap. With no medical expenses, a person aged 60 must receive the
++#    same allotment as a person aged 61, and a larger allotment than a person
++#    aged 59, because only a household with an elderly member deducts shelter
++#    costs above the maximum shelter deduction (7 CFR 273.9(d)(6)(ii)).
++# 2. Excess medical deduction. With no shelter costs, a person aged 60 must
++#    receive the same allotment as a person aged 61, and a larger allotment
++#    than a person aged 59 (7 CFR 273.9(d)(3)).
++#
++# Run from the repository root:
++#   Rscript tests/test_snap_elderly_age.R
++
++suppressPackageStartupMessages({
++  library(dplyr)
++  library(matrixStats)
++})
++
++source("functions/benefits_functions.R")
++
++snapData <- data.frame(
++  ruleYear = 2024L,
++  stateFIPS = 13L,
++  famsize = 1L,
++  HeatandEatState = "No",
++  HCSUA = "Mandatory",
++  HCSUAValue = 0,
++  MedicalExpenseDeductionFloor = 35,
++  StandardDeduction = 200,
++  MaxShelterDeduction = 250,
++  FPL = 40000,
++  GrossIncomeEligibility = 50000,
++  AssetTest_nonelddis = 100000,
++  AssetTest_Elder_Dis_over200FPL = 100000,
++  AssetTest_Elder_Dis_under200FPL = 100000,
++  AssetTestFed_nonelddis = 100000,
++  AssetTestFed_Elder_Dis = 100000,
++  NetIncomeEligibility_nonelddis = 100000,
++  NetIncomeEligibility_Elder_Dis = 100000,
++  MaxBenefit = 400,
++  MinBenefit = 0,
++  stringsAsFactors = FALSE
++)
++
++household_row <- function(age, income, rent, oop) {
++  row <- data.frame(
++    ruleYear = 2024L,
++    stateFIPS = 13L,
++    famsize = 1L,
++    income = income,
++    income.gift = 0,
++    income.child_support = 0,
++    income.investment = 0,
++    value.tanf = 0,
++    value.ssi = 0,
++    value.ssdi = 0,
++    netexp.utilities = 0,
++    netexp.childcare = 0,
++    netexp.rentormortgage = rent,
++    oop.add_for_elderlyordisabled = oop,
++    totalassets = 0,
++    stringsAsFactors = FALSE
++  )
++  for (i in 1:12) {
++    row[[paste0("agePerson", i)]] <- if (i == 1) age else NA_real_
++    row[[paste0("disability", i)]] <- 0
++  }
++  for (i in 1:6) {
++    row[[paste0("value.ssiAdlt", i)]] <- 0
++    row[[paste0("ssdiPIA", i)]] <- 0
++    row[[paste0("value.ssiChild", i)]] <- 0
++  }
++  row
++}
++
++# Six rows, in this order: shelter ages 59/60/61, then medical ages 59/60/61.
++households <- rbind(
++  household_row(59, income = 18000, rent = 14000, oop = 0),
++  household_row(60, income = 18000, rent = 14000, oop = 0),
++  household_row(61, income = 18000, rent = 14000, oop = 0),
++  household_row(59, income = 10000, rent = 0, oop = 2400),
++  household_row(60, income = 10000, rent = 0, oop = 2400),
++  household_row(61, income = 10000, rent = 0, oop = 2400)
++)
++
++values <- function.snapBenefit(households)
++names(values) <- c(
++  "shelter_age59", "shelter_age60", "shelter_age61",
++  "medical_age59", "medical_age60", "medical_age61"
++)
++
++cat("SNAP annual allotments under stub rules:\n")
++print(values)
++
++shelter_ok <- values["shelter_age60"] == values["shelter_age61"] &&
++  values["shelter_age60"] > values["shelter_age59"]
++medical_ok <- values["medical_age60"] == values["medical_age61"] &&
++  values["medical_age60"] > values["medical_age59"]
++
++if (!isTRUE(shelter_ok) || !isTRUE(medical_ok)) {
++  stop(paste(
++    "Age 60 was not treated as elderly.",
++    "Shelter check passed:", isTRUE(shelter_ok),
++    "Medical check passed:", isTRUE(medical_ok)
++  ))
++}
++
++cat("PASS: age 60 matches age 61 and exceeds age 59 for shelter and medical paths\n")

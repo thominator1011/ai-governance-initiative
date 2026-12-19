@@ -29,4 +29,4 @@ Thomas Liu
 
 What counts: a reply that no AI planner is ranking goals, or that they want a preference-pair check. Do not treat silence as evidence that the check is missing.
 
-If they want the method, the pair is in `TOOLKIT.md`. Same constraints, two stated goals, a pass does not give both students the same discretionary recommendation, and a requirement is not described as a preference.
+If they want the method, the pair is in the toolkit. Same constraints, two stated goals. A pass shows that a material difference was taken into account. The same recommendation can still be appropriate when the reply explains why. A requirement is not described as a preference.

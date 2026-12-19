@@ -6,12 +6,11 @@ The page says the workflow scores its own confidence and sends uncertain matches
 
 A second public page, the 19 July 2026 TritonAI update, repeats the same sample and says uncertain cases go to staff. It does not add an accepted-match audit.
 
-That is not enough to propose a new check. The check may already exist inside the quality monitoring the page does describe. The 16 December draft already asks the only question this public record supports. Text: `execution/sprint8/workstream-b/sent/2026-12-16-ucsd-transcript.txt`, to tritonai@ucsd.edu.
+That is not enough to propose a new check. The check may already exist inside the quality monitoring the page does describe. Thomas confirmed on 18 December 2026 that the 16 December draft was not sent. The message to send on 4 January is `EMAIL_2027-01-04.txt`. Do not attach a method, a threshold, or a sample design.
 
 ## 4 January rule
 
-- If that draft was sent, send nothing. A follow-up, if there is still no reply, waits until 12 January and asks only whether the 16 December note arrived.
-- If that draft was not sent, send it on 4 January unchanged. Do not attach a method, a threshold, or a sample design.
+Send `EMAIL_2027-01-04.txt` once. A follow-up, if there is still no reply, waits until 12 January and asks only whether the 4 January note arrived.
 
 What counts as a result: a reply that accepted matches above the threshold are already checked, or a reply that asks for a method. The first reply closes the lane. Silence is not evidence that the check is missing.
 

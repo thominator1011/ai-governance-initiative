@@ -1,0 +1,124 @@
+diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/LengthEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/LengthEvaluator.kt
+index 49afa7b..3481606 100644
+--- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/LengthEvaluator.kt
++++ b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/LengthEvaluator.kt
+@@ -1,8 +1,10 @@
+ package org.opencds.cqf.cql.engine.elm.executing
+ 
+ import kotlin.jvm.JvmStatic
++import org.cqframework.cql.shared.QName
+ import org.hl7.elm.r1.As
+ import org.hl7.elm.r1.Length
++import org.hl7.elm.r1.ListTypeSpecifier
+ import org.hl7.elm.r1.NamedTypeSpecifier
+ import org.opencds.cqf.cql.engine.exception.InvalidOperatorArgument
+ import org.opencds.cqf.cql.engine.execution.State
+@@ -59,7 +61,13 @@ object LengthEvaluator {
+ 
+     @JvmStatic
+     fun internalEvaluate(operand: Value?, length: Length?, state: State?): Integer? {
+-        // null operand case
++        if (operand == null) {
++            return when (declaredKind(length)) {
++                LengthKind.STRING -> stringLength(null)
++                LengthKind.LIST -> listLength(null)
++                null -> length(operand)
++            }
++        }
+ 
+         if (length!!.operand is As) {
+             if ((length.operand as As).asTypeSpecifier is NamedTypeSpecifier) {
+@@ -71,4 +79,53 @@ object LengthEvaluator {
+ 
+         return length(operand)
+     }
++
++    private enum class LengthKind {
++        STRING,
++        LIST,
++    }
++
++    private fun declaredKind(length: Length?): LengthKind? {
++        if (length == null) {
++            return null
++        }
++
++        val signatureType = length.signature.firstOrNull()
++        kindOf(signatureType)?.let {
++            return it
++        }
++
++        val operand = length.operand
++        if (operand is As) {
++            if (operand.asTypeSpecifier is NamedTypeSpecifier || operand.asType != null) {
++                val named = (operand.asTypeSpecifier as? NamedTypeSpecifier)?.name ?: operand.asType
++                if (isString(named)) {
++                    return LengthKind.STRING
++                }
++            }
++            if (operand.asTypeSpecifier is ListTypeSpecifier) {
++                return LengthKind.LIST
++            }
++        }
++
++        kindOf(operand?.resultTypeSpecifier)?.let {
++            return it
++        }
++        if (isString(operand?.resultTypeName)) {
++            return LengthKind.STRING
++        }
++        return null
++    }
++
++    private fun kindOf(specifier: org.hl7.elm.r1.TypeSpecifier?): LengthKind? {
++        return when (specifier) {
++            is ListTypeSpecifier -> LengthKind.LIST
++            is NamedTypeSpecifier -> if (isString(specifier.name)) LengthKind.STRING else null
++            else -> null
++        }
++    }
++
++    private fun isString(name: QName?): Boolean {
++        return name?.getLocalPart() == "String"
++    }
+ }
+diff --git a/engine/src/jvmTest/kotlin/org/opencds/cqf/cql/engine/execution/LengthNullFromSubstringTest.kt b/engine/src/jvmTest/kotlin/org/opencds/cqf/cql/engine/execution/LengthNullFromSubstringTest.kt
+new file mode 100644
+index 0000000..7c9dbd3
+--- /dev/null
++++ b/engine/src/jvmTest/kotlin/org/opencds/cqf/cql/engine/execution/LengthNullFromSubstringTest.kt
+@@ -0,0 +1,34 @@
++package org.opencds.cqf.cql.engine.execution
++
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import org.cqframework.cql.cql2elm.CqlCompilerOptions
++import org.cqframework.cql.cql2elm.LibraryManager
++import org.cqframework.cql.cql2elm.ModelManager
++import org.hl7.elm.r1.VersionedIdentifier
++import org.opencds.cqf.cql.engine.runtime.toCqlInteger
++
++class LengthNullFromSubstringTest {
++    @Test
++    fun lengthOfANullStringIsNullAndLengthOfANullListIsZero() {
++        val cql =
++            """
++            library LengthNull version '1.0.0'
++            context Unfiltered
++            define LenSub: Length(Substring('abc', 5))
++            define LenNullStr: Length(null as String)
++            define LenNullList: Length(Tail(null as List<Integer>))
++            """
++                .trimIndent()
++        val id = VersionedIdentifier().withId("LengthNull").withVersion("1.0.0")
++        val manager = LibraryManager(ModelManager(), CqlCompilerOptions.defaultOptions())
++        manager.librarySourceLoader.registerProvider(
++            MapLibrarySourceProvider(mutableMapOf(id to cql))
++        )
++        val results = CqlEngine(Environment(manager)).evaluate { library(id) {} }.onlyResultOrThrow
++        assertNull(results["LenSub"]!!.value)
++        assertNull(results["LenNullStr"]!!.value)
++        assertEquals(0.toCqlInteger(), results["LenNullList"]!!.value)
++    }
++}

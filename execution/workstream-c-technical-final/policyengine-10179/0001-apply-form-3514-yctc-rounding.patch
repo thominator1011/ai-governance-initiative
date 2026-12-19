@@ -1,0 +1,163 @@
+diff --git a/changelog.d/ca-yctc-form-3514-rounding.fixed.md b/changelog.d/ca-yctc-form-3514-rounding.fixed.md
+new file mode 100644
+index 0000000000..a9da8e300b
+--- /dev/null
++++ b/changelog.d/ca-yctc-form-3514-rounding.fixed.md
+@@ -0,0 +1 @@
++Apply FTB 3514 lines 26–28 truncation, the $1 minimum, and whole-dollar rounding to the California Young Child Tax Credit from 2024.
+diff --git a/policyengine_us/tests/policy/baseline/gov/states/ca/tax/income/credits/young_child/ca_yctc.yaml b/policyengine_us/tests/policy/baseline/gov/states/ca/tax/income/credits/young_child/ca_yctc.yaml
+index 1f3ed7c75e..710b359837 100644
+--- a/policyengine_us/tests/policy/baseline/gov/states/ca/tax/income/credits/young_child/ca_yctc.yaml
++++ b/policyengine_us/tests/policy/baseline/gov/states/ca/tax/income/credits/young_child/ca_yctc.yaml
+@@ -911,6 +911,66 @@
+       household: {members: [person1, person2], state_code: CA}
+   output:
+     ca_yctc: 0
++- name: 2025 Form 3514 line 28 rounds the phased-out credit at $27,426 of wages.
++  period: 2025
++  input:
++    people:
++      parent:
++        age: 30
++        employment_income: 27_426
++      child:
++        age: 3
++        is_tax_unit_dependent: true
++    tax_units:
++      tax_unit:
++        members: [parent, child]
++    households:
++      household:
++        members: [parent, child]
++        state_code: CA
++  output:
++    ca_yctc: 1_189
++
++- name: 2025 Form 3514 line 28 at $27,500 of wages.
++  period: 2025
++  input:
++    people:
++      parent:
++        age: 30
++        employment_income: 27_500
++      child:
++        age: 3
++        is_tax_unit_dependent: true
++    tax_units:
++      tax_unit:
++        members: [parent, child]
++    households:
++      household:
++        members: [parent, child]
++        state_code: CA
++  output:
++    ca_yctc: 1_173
++
++- name: 2025 Form 3514 line 28 enters $1 when the remainder is between $0 and $1.
++  period: 2025
++  input:
++    people:
++      parent:
++        age: 30
++        employment_income: 32_900
++      child:
++        age: 3
++        is_tax_unit_dependent: true
++    tax_units:
++      tax_unit:
++        members: [parent, child]
++    households:
++      household:
++        members: [parent, child]
++        state_code: CA
++  output:
++    ca_yctc: 1
++
+ - name: Case 18, California young child credit at earnings of 30_001 in 2019.
+   period: 2019
+   absolute_error_margin: 0.01
+diff --git a/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/tax_credits_composition.yaml b/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/tax_credits_composition.yaml
+index 855f52957b..978d518684 100644
+--- a/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/tax_credits_composition.yaml
++++ b/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/tax_credits_composition.yaml
+@@ -159,8 +159,9 @@
+         # 1 child, joint earnings 30,000: 656 x (32,901 - 30,000) / 20,702.14
+         # = 91.93.
+         ca_eitc: 91.93
+-        # Child age 4: 1,229.16 - (30,000 - 28,351.35) / 100 x 21.71 = 871.24.
+-        ca_yctc: 871.24
++        # Child age 4, FTB 3514 lines 26-28 on the 2026 uprated parameters:
++        # 1,229.16 - 357.78 = 871.38, rounded to 871.
++        ca_yctc: 871
+         # Joint AGI 30,000 under the 111,660 cap with rent -> 120.
+         ca_renter_credit: 120.0
+         # Federal CDCC is 0 (federal taxable income is 0 -> liability cap),
+@@ -173,6 +174,6 @@
+         # 927.00 nonrefundable stack caps it at 0 (renter credit partially
+         # wasted).
+         ca_income_tax_before_refundable_credits: 0.0
+-        # Refundable stack still pays out: 91.93 + 871.24 = 963.17.
+-        ca_refundable_credits: 963.17
+-        ca_income_tax: -963.17
++        # Refundable stack still pays out: 91.93 + 871 = 962.93.
++        ca_refundable_credits: 962.93
++        ca_income_tax: -962.93
+diff --git a/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/yctc.yaml b/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/yctc.yaml
+index 3cb6eaf9c8..2435d45364 100644
+--- a/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/yctc.yaml
++++ b/policyengine_us/tests/policy/baseline/partners/analytics_coverage/edge_cases/state/ca/yctc.yaml
+@@ -193,8 +193,9 @@
+   output:
+     tax_units:
+       tax_unit:
+-        # Mid-phase-out: reduction = (30,000 - 28,351.35) / 100 x 21.71
+-        # = 16.4865 x 21.71 = 357.92; credit = 1,229.16 - 357.92 = 871.24.
++        # Mid-phase-out, FTB 3514 lines 26-28: excess 1,648.65 / 100 = 16.48
++        # truncated; 16.48 x 21.71 = 357.78 truncated; 1,229.16 - 357.78 =
++        # 871.38, rounded to 871.
+         # (CalEITC at $30,000 with 1 child is still positive: $91.93.)
+-        ca_yctc: 871.24
++        ca_yctc: 871
+         adjusted_gross_income: 30_000.0
+diff --git a/policyengine_us/variables/gov/states/ca/tax/income/credits/young_child/ca_yctc.py b/policyengine_us/variables/gov/states/ca/tax/income/credits/young_child/ca_yctc.py
+index ebbf1d5f62..06ff2f110c 100644
+--- a/policyengine_us/variables/gov/states/ca/tax/income/credits/young_child/ca_yctc.py
++++ b/policyengine_us/variables/gov/states/ca/tax/income/credits/young_child/ca_yctc.py
+@@ -15,7 +15,9 @@ class ca_yctc(Variable):
+         "https://www.ftb.ca.gov/forms/2021/2021-3514.pdf#page=3",
+         "https://www.ftb.ca.gov/forms/2022/2022-3514-instructions.html",
+         "https://www.ftb.ca.gov/forms/2022/2022-3514.pdf#page=3",
++        "https://www.ftb.ca.gov/forms/2024/2024-3514-booklet.pdf",  # Part VII lines 26-28
+         "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html",  # Lines 13, 23 and 23a
++        "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.pdf",  # Part VII lines 26-28
+     )
+     defined_for = StateCode.CA
+ 
+@@ -81,3 +83,27 @@ class ca_yctc(Variable):
+         reduction = increments * p.phase_out.amount
+ 
+         return eligible * max_(0, p.amount - reduction)
++
++    def formula_2024_01_01(tax_unit, period, parameters):
++        # Eligibility is unchanged. From 2024 the published FTB 3514 Part VII
++        # computation truncates lines 26 and 27 to two decimal places, enters
++        # $1 when the remainder is between $0 and $1, and otherwise rounds a
++        # remainder over $1 to the nearest whole dollar.
++        continuous = ca_yctc.formula_2019_01_01(tax_unit, period, parameters)
++        p = parameters(period).gov.states.ca.tax.income.credits.young_child
++        eitc_earnings = tax_unit("ca_eitc_earned_income", period)
++        excess_earnings = max_(0, eitc_earnings - p.phase_out.start)
++        increments = np.floor(excess_earnings / p.phase_out.increment * 100) / 100
++        reduction = np.floor(increments * p.phase_out.amount * 100) / 100
++        remainder = p.amount - reduction
++        phased = where(
++            excess_earnings <= 0,
++            p.amount,
++            where(
++                (remainder > 0) & (remainder < 1),
++                1,
++                where(remainder > 1, np.round(remainder, 0), max_(remainder, 0)),
++            ),
++        )
++        eligible = continuous > 0
++        return eligible * phased

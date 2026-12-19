@@ -1,20 +1,16 @@
 To: help@it.ucla.edu
 From: Thomas Liu <thominator369@g.ucla.edu>
-Date to send: 4 January 2027, only if the 16 December message to this address was not sent
-Subject: Student contribution to the BruinChat financial aid testing period
+Date to send: 21 December 2026, if Thomas approves. Not before that approval. Phrase: `approve December 21 BruinChat`. Do not send on silence.
+Subject: Fifteen financial-aid cases for BruinChat's testing period
 
 Hello,
 
-I am a UCLA undergraduate. The BruinChat product page, updated December 2026, says implementation includes a testing period, and that answers are drawn from a department's pages with a route to staff when the question is outside that content.
+I'm Thomas Liu, a UCLA undergraduate. I have 15 synthetic financial-aid questions taken from UCLA's published appeals, eligibility, satisfactory academic progress, work-study, and loan pages. They check whether an answer names the published exception or appeal, avoids promising an award, and accounts for a priority the student has or has not stated. None of the 15 has been run.
 
-I have 15 synthetic financial aid questions taken from UCLA's published appeals, eligibility, satisfactory academic progress, work-study, and loan pages. They check whether an answer names the published exception or appeal, avoids promising an award, and does not choose a priority the student has not stated. No case has been run. I am not reporting a failure.
-
-Could you route this to the Student Products colleague who owns the financial aid BruinChat? I would like to know whether these cases would be useful in the testing period you already run, and how you would like a short manual check to be done so that it does not use a student record or add load to the live service. I will send the 15 cases when you want them.
+Could you route this to the Student Products colleague who owns the financial-aid BruinChat? I would like to know whether these cases would be useful in the testing period already used for a new BruinChat, and how a short manual check should be done. I can send the 15 questions when you want them.
 
 Thank you,
 Thomas Liu
 UCLA
 
-The cases, if they ask, are the frozen rows FA01–FA15 in newfile4.md, with the scorer notes in execution/sprint8/workstream-b/TEST_FIXTURE.md. Do not attach a score. There is no score.
-
-The 16 December draft asked the same question in different words. If that draft was sent, do not send this one. One follow-up is enough, and not before 12 January 2027.
+Internal, do not send: the cases are FA01–FA15 in newfile4.md. Do not attach a score.

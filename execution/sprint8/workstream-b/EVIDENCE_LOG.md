@@ -1,6 +1,6 @@
 # Evidence log
 
-No external result yet. A draft is not a stage on this list.
+No external result yet. A draft is not a stage on this list. Thomas confirmed on December 18, 2026, that he sent none of the four December 16 emails (UCSA chair, Corea Kim, UCSD transcript, BruinChat). The January texts supersede those drafts.
 
 | Lane | Stage | Date | Record |
 | --- | --- | --- | --- |
@@ -14,4 +14,22 @@ No external result yet. A draft is not a stage on this list.
 | B7 | no action | 2026-12-16 | Share-with-UCSD path requires the campus Harness, GitHub review, and a tested skill. No submission. |
 | Planner | draft | 2026-12-16 | Production Class Planner does not use AI. Later AI features are not live. Note not sent. |
 
-B1 and the CMCAF note are submitted. Neither is acknowledged by a person, adopted, or implemented. The other lanes are not submitted.
+| Schedule | revised | 2026-12-19 | UCSA AIR form, NERSC merge request, and the Health conference form are ready for separate immediate approval. ASSIST, Navigator, BruinChat, UCSD, and the Learning & Work eligibility email are prepared for December 21. Cecilia, Kim, and the President stay on January 4. Nothing in this revision was sent. |
+| OATutor | tested locally | 2026-12-19 | Patch applied to CAHLR/OATutor at 66a4ed6, still HEAD. Six tests passed. Not submitted. |
+| ALCF skills | drafted | 2026-12-19 | Queue limits in three skill files differ from the published ALCF queue pages. Patch prepared. Pull request not opened. Live scheduler not queried. |
+| ALCF docs | drafted | 2026-12-19 | Independent-check section prepared for the coding-agents page. Vale reported no issues. Pull request not opened. |
+| NERSC | revalidated | 2026-12-19 | Patch applies to main 886c6f0. Three numerical tests passed. markdownlint and mkdocs --strict exited 0. Merge request not opened. |
+| OATutor | revalidated | 2026-12-19 | HEAD still 66a4ed6. Patch applied. Six tests passed. Pull request text prepared. Not opened. |
+| ALCF skills | revalidated | 2026-12-19 | Published Aurora, Crux, and Polaris queue pages re-read. Patch applies. Live scheduler not queried. Pull request not opened. |
+| ALCF docs | revised | 2026-12-19 | Section rewritten to the IRI, PBS, allocation, and file-system checks already on the ALCF page. Vale clean. With Git 2.56.1, mkdocs --strict exited 0 on the unpatched and patched trees. Pull request not opened. |
+| genesis-skills | tested locally | 2026-12-19 | Current main reports ECE 0 and MCE 0 for probabilities [1.0, 1.0] and labels [0, 1]. Patch and six tests prepared. make lint, pre-commit, and make verify-new-skill exited 0. Pull request not opened. |
+| benchmark-builder | tested locally | 2026-12-19 | Empty arrays return ECE 0 and MCE 0 on current main. Patch raises ValueError. Four tests passed. Pull request not opened. |
+| dsagt | investigated | 2026-12-19 | Issue 85 is present and already assigned. No new reproduced defect. No pull request prepared. |
+| OATutor | submitted | 2026-12-19 | Pull request opened: https://github.com/CAHLR/OATutor/pull/155. Not reviewed, merged, or adopted. |
+| ALCF skills | submitted | 2026-12-19 | Pull request opened: https://github.com/argonne-lcf/alcf-agent-skillset/pull/8. Live scheduler not queried. Not reviewed, merged, or adopted. |
+| genesis-skills | held | 2026-12-19 | Patch still applies to 70dce5a. Six calibration tests and make verify-new-skill passed. CONTRIBUTING.md requires line-by-line review. Pull request not opened. |
+| benchmark-builder | held | 2026-12-19 | Patch still applies to 770747d. Five tests, Codabench checks, and the skill validator passed. CONTRIBUTING.md requires line-by-line review. Pull request not opened. |
+| ALCF docs | held | 2026-12-19 | Patch still applies to b7fec99. Vale 0/0/0. mkdocs --strict exited 0. Inbound links 13 valid, 0 invalid. The pull-request template asks the author to confirm the full diff was reviewed. Pull request not opened. |
+| NERSC | blocked | 2026-12-19 | Patch still applies to 886c6f0. Three numerical tests passed. markdownlint and mkdocs --strict exited 0. GitLab SSH and HTTPS have no usable credentials. Merge request not opened. |
+
+B1 and the CMCAF note are submitted. Neither is acknowledged by a person, adopted, or implemented. The OATutor and ALCF skills pull requests are open. They are not reviewed, merged, or adopted. The other lanes are not submitted.

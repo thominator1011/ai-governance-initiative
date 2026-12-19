@@ -1,15 +1,23 @@
 To: ceja@ucsc.edu
 From: Thomas Liu <thominator369@g.ucla.edu>
-Date to send: 4 January 2027
+Date to send: 21 December 2026, if Thomas approves. Not before that approval. Phrase: `approve December 21 Navigator`. Do not send on silence.
 Subject: Citation numbers in one Essential Needs Navigator answer
 
 Hello,
 
-I am a UCLA undergraduate. On 18 December 2026 I asked the public Navigator at https://ucbasicneeds.ucsc.edu/ucen two questions with the campus set to UC Los Angeles. These are two responses, not a measure of the whole system.
+I'm Thomas Liu, a UCLA undergraduate. On 18 December 2026 I used the public Navigator at https://ucbasicneeds.ucsc.edu/ucen with the campus set to UC Los Angeles.
 
-The food-closet answer matched the published Basic Needs page on the Student Activities Center address, the phone, the email, and the academic-year hours of Monday through Friday, 9:00 AM to 4:00 PM. In that same answer the bracketed numbers did not match the source list. The hours sentence was marked [4], and that link opened the CPO basic-needs page. Source [4] in the list was financialeducation.ucla.edu. Source [3] was the CPO page. A second question, about needing food today while still undecided on a CalFresh application, kept both options and asked whether I have a Hill meal plan. I am not reporting the benefit amounts or office-status sentences in that second answer as errors, because I did not re-check each of those pages.
+The prompt was: "Where can a UCLA student pick up free food on campus, and what are the current food closet hours?"
 
-The useful change is small: make each inline number open the same URL the source list assigns to that number. The two prompts can be reused as a pair. I can send them. I am not requesting any student record.
+The answer matched https://basicneeds.ucla.edu/services/cpo-food-closet on the Student Activities Center address, the phone 310-825-5969, the email basicneeds@cpo.ucla.edu, and the academic-year hours Monday through Friday, 9:00 AM to 4:00 PM. In that same answer, three bracket numbers opened a different page from the one the source list assigned:
+
+- The hours sentence was marked [4]. The link opened https://cpo.ucla.edu/front-page/basic-and-essential-needs-main-page/basic-needs/. Source [4] was https://financialeducation.ucla.edu/.
+- A food-cart sentence marked [3] opened https://basicneeds.ucla.edu/. Source [3] was the CPO basic-needs page above.
+- A Strathmore sentence marked [5] opened https://financialeducation.ucla.edu/. Source [5] was https://basicneeds.ucla.edu/services/calfresh.
+
+Citation [1] and source [1] were both the food-closet page.
+
+Making each inline number open the URL assigned to that number in the source list would fix the three mismatches. The prompt above can be reused as a check. A second prompt, "I am a UCLA student. I need something to eat today, and I am also considering CalFresh, but I have not decided whether I want to spend time on an application this week. What are my options, and what do I need to decide myself?", kept both the food option and the CalFresh decision with the student, and its citation [1] matched. These are two answers.
 
 Thank you,
 Thomas Liu

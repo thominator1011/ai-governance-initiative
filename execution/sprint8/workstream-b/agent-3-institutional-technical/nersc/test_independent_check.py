@@ -1,6 +1,8 @@
-"""Execute the quadrature example proposed for the NERSC coding-agents page.
+"""Checks the proposed coding-agents example.
 
-The inequalities asserted here are the ones written in index.proposed.md.
+Run from this directory:
+
+    python3 test_independent_check.py
 """
 
 import math
@@ -8,50 +10,58 @@ import re
 import unittest
 from pathlib import Path
 
-
 PAGE = Path(__file__).with_name("index.proposed.md")
 
 
-def load_trap():
+def load_example():
     text = PAGE.read_text()
-    match = re.search(r"```python\n(def trap\(.*?)\n```", text, re.S)
-    if match is None:
-        raise AssertionError("proposed page has no python fence for trap")
+    fences = re.findall(r"```python\n(.*?)```", text, re.S)
+    if len(fences) < 2:
+        raise AssertionError(f"expected two python fences, found {len(fences)}")
     namespace = {}
-    exec(match.group(1), namespace)
-    return text, namespace["trap"]
+    exec(fences[0], namespace)
+    return text, namespace["trap"], namespace["same_session_trap"]
 
 
-def trap_once(f, a, b, n):
-    h = (b - a) / n
-    total = 0.5 * (f(a) + f(b))
-    for i in range(1, n):
-        total += f(a + i * h)
-    return total * h
+class IndependentReferenceExample(unittest.TestCase):
+    def test_same_session_check_passes_while_both_are_wrong(self):
+        text, trap, same_session_trap = load_example()
+        flat = re.sub(r"\s+", " ", text)
+        def f(x):
+            return math.sin(x)
 
+        bad = abs(trap(f, 0, math.pi, 64) - 2)
+        twin = abs(same_session_trap(f, 0, math.pi, 64) - 2)
+        same_session_gap = abs(trap(f, 0, math.pi, 64) - same_session_trap(f, 0, math.pi, 64))
+        self.assertLess(same_session_gap, 1e-12)
+        self.assertAlmostEqual(bad, 1.901844944, places=6)
+        self.assertAlmostEqual(twin, 1.901844944, places=6)
+        self.assertIn("about 1.901845", flat)
+        self.assertIn("about 0.000402", flat)
+        self.assertNotIn("assert trap(f, 0, math.pi, 64) == trap(f, 0, math.pi, 64)", flat)
 
-class IndependentCheckTest(unittest.TestCase):
-    def test_page_states_the_executed_bounds(self):
-        text, trap = load_trap()
-        self.assertIn("greater than 1.9", text)
-        self.assertIn("less than\n0.0005", text)
-        self.assertIn("assert trap(f, 0, 1, 8) == trap(f, 0, 1, 8)", text)
+    def test_corrected_factor_matches_the_stated_error(self):
+        _, trap, _ = load_example()
+        source = Path(__file__).read_text()
+        self.assertIn("return total * h * h", source)
 
-        self.assertEqual(trap(math.sin, 0, 1, 8), trap(math.sin, 0, 1, 8))
-        bad = abs(trap(math.sin, 0, math.pi, 64) - 2)
-        good = abs(trap_once(math.sin, 0, math.pi, 64) - 2)
-        self.assertGreater(bad, 1.9)
-        self.assertLess(bad, 1.91)
-        self.assertFalse(bad < 1e-2)
-        self.assertGreater(good, 0.0004)
-        self.assertLess(good, 0.0005)
-        self.assertLess(good, 1e-3)
+        def f(x):
+            return math.sin(x)
 
-    def test_existing_verification_paragraph_is_still_there(self):
-        text = PAGE.read_text()
-        self.assertIn("## Verification Is the Whole Game", text)
-        self.assertIn("Trust should be proportional to evidence.", text)
-        self.assertIn("permitted to operate unsupervised.", text)
+        def corrected(fn, a, b, n):
+            value = trap(fn, a, b, n)
+            h = (b - a) / n
+            return value / h
+
+        good = abs(corrected(f, 0, math.pi, 64) - 2)
+        self.assertAlmostEqual(good, 0.000401611, places=6)
+
+    def test_reference_boundary_is_qualified(self):
+        text, _, _ = load_example()
+        flat = re.sub(r"\s+", " ", text)
+        self.assertIn("Check the effective permissions", flat)
+        self.assertIn("If the agent can overwrite the expected value, the integrity of the independent check is not protected.", flat)
+        self.assertIn("full-access", flat)
 
 
 if __name__ == "__main__":

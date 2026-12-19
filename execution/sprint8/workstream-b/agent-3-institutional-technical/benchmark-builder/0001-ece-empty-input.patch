@@ -1,0 +1,93 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0f717ce..84e99c1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,13 @@
+ 
+ All changes since the first version, newest first.
+ 
++### Calibration input check
++
++- `scripts/metrics.py`: `expected_calibration_error` raises `ValueError` when
++  `y_true` or `y_prob` is empty, or when the two arrays have different shapes.
++  Empty input previously returned ECE 0 and MCE 0. A probability of exactly 1.0
++  is still counted in the last bin.
++
+ ### Public-release fixes (2026-10-29)
+ 
+ From the review in issue #7 (AI-ModCon/benchmark-builder):
+diff --git a/scripts/metrics.py b/scripts/metrics.py
+index 3e9790e..9b33a96 100644
+--- a/scripts/metrics.py
++++ b/scripts/metrics.py
+@@ -263,9 +263,19 @@ def expected_calibration_error(y_true, y_prob, n_bins=10):
+     everywhere, which drops p == 1.0 from every bin; the two agree whenever no probability
+     is exactly 1.0.) This is the calibration of the positive-class probability, not the
+     "top-label confidence" ECE used for multi-class models; say which one the benchmark
+-    reports."""
++    reports. Raises ValueError if either array is empty or the two arrays have
++    different shapes: ECE is undefined when there are no paired predictions,
++    and a missing evaluation is not a calibration error of zero."""
+     y_true = np.asarray(y_true, dtype=float)
+     y_prob = np.asarray(y_prob, dtype=float)
++    if y_true.size == 0 or y_prob.size == 0:
++        raise ValueError(
++            "expected_calibration_error: y_true and y_prob must be non-empty"
++        )
++    if y_true.shape != y_prob.shape:
++        raise ValueError(
++            "expected_calibration_error: y_true and y_prob must have the same shape"
++        )
+     edges = np.linspace(0.0, 1.0, n_bins + 1)
+     idx = np.clip(np.searchsorted(edges, y_prob, side="right") - 1, 0, n_bins - 1)
+     ece, mce, n = 0.0, 0.0, len(y_true)
+diff --git a/scripts/test_expected_calibration_error.py b/scripts/test_expected_calibration_error.py
+new file mode 100644
+index 0000000..7a589b4
+--- /dev/null
++++ b/scripts/test_expected_calibration_error.py
+@@ -0,0 +1,44 @@
++"""Regression tests for expected_calibration_error."""
++
++from __future__ import annotations
++
++import sys
++import unittest
++from pathlib import Path
++
++import numpy as np
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++from metrics import expected_calibration_error
++
++
++class ExpectedCalibrationErrorTests(unittest.TestCase):
++    def test_empty_arrays_are_rejected(self):
++        with self.assertRaises(ValueError):
++            expected_calibration_error([], [])
++
++    def test_mismatched_lengths_are_rejected(self):
++        with self.assertRaises(ValueError):
++            expected_calibration_error([0, 1], [0.2])
++
++    def test_same_size_different_shapes_are_rejected(self):
++        with self.assertRaises(ValueError):
++            expected_calibration_error(
++                np.array([0.0, 1.0]),
++                np.array([[0.2], [0.8]]),
++            )
++
++    def test_probability_one_is_counted(self):
++        result = expected_calibration_error([0, 1], [1.0, 1.0])
++        self.assertAlmostEqual(result["ece"], 0.5)
++        self.assertAlmostEqual(result["mce"], 0.5)
++
++    def test_ordinary_case_is_unchanged(self):
++        result = expected_calibration_error([1], [0.9])
++        self.assertAlmostEqual(result["ece"], 0.1)
++        self.assertAlmostEqual(result["mce"], 0.1)
++
++
++if __name__ == "__main__":
++    unittest.main()

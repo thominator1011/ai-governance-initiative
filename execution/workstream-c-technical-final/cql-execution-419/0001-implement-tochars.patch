@@ -1,0 +1,82 @@
+diff --git a/src/elm/string.ts b/src/elm/string.ts
+index cd855b8..9d2756f 100644
+--- a/src/elm/string.ts
++++ b/src/elm/string.ts
+@@ -43,6 +43,20 @@ export class Combine extends Expression {
+   }
+ }
+ 
++export class ToChars extends Expression {
++  constructor(json: any) {
++    super(json);
++  }
++
++  async exec(ctx: Context) {
++    const arg = await this.execArgs(ctx);
++    if (arg == null) {
++      return null;
++    }
++    return Array.from(String(arg));
++  }
++}
++
+ export class Split extends Expression {
+   stringToSplit: any;
+   separator: any;
+diff --git a/test/elm/string/tochars-test.ts b/test/elm/string/tochars-test.ts
+new file mode 100644
+index 0000000..85c746f
+--- /dev/null
++++ b/test/elm/string/tochars-test.ts
+@@ -0,0 +1,51 @@
++import should from 'should';
++import { Library, PatientContext } from '../../../src/cql';
++import { ToChars } from '../../../src/elm/string';
++
++const STR = '{urn:hl7-org:elm-types:r1}String';
++
++function library(defs: Array<[string, any]>) {
++  return new Library({
++    library: {
++      identifier: { id: 'WsC', version: '1.0.0' },
++      schemaIdentifier: { id: 'urn:hl7-org:elm', version: 'r1' },
++      usings: { def: [{ localIdentifier: 'System', uri: 'urn:hl7-org:elm-types:r1' }] },
++      statements: {
++        def: defs.map(([name, expression]) => ({ name, context: 'Patient', expression }))
++      }
++    }
++  });
++}
++
++describe('ToChars', () => {
++  it('returns one string for each character', async function () {
++    const lib = library([
++      ['Chars', { type: 'ToChars', operand: { type: 'Literal', valueType: STR, value: 'abc123' } }]
++    ]);
++    lib.expressions['Chars'].expression.should.be.an.instanceOf(ToChars);
++    const ctx = new PatientContext(lib, null);
++    (await lib.expressions['Chars'].exec(ctx)).should.deepEqual(['a', 'b', 'c', '1', '2', '3']);
++  });
++
++  it('returns an empty list for an empty string', async function () {
++    const lib = library([
++      ['Chars', { type: 'ToChars', operand: { type: 'Literal', valueType: STR, value: '' } }]
++    ]);
++    const ctx = new PatientContext(lib, null);
++    (await lib.expressions['Chars'].exec(ctx)).should.deepEqual([]);
++  });
++
++  it('returns null when the argument is null', async function () {
++    const lib = library([
++      [
++        'Chars',
++        {
++          type: 'ToChars',
++          operand: { type: 'As', asType: STR, operand: { type: 'Null' } }
++        }
++      ]
++    ]);
++    const ctx = new PatientContext(lib, null);
++    should(await lib.expressions['Chars'].exec(ctx)).be.null();
++  });
++});
