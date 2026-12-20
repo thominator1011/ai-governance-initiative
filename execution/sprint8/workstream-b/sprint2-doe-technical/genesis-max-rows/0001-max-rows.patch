@@ -1,0 +1,328 @@
+diff --git a/skills/basesafe-skills/uq-metrics-evaluator/SKILL.md b/skills/basesafe-skills/uq-metrics-evaluator/SKILL.md
+index 2895336..5bcdc8e 100644
+--- a/skills/basesafe-skills/uq-metrics-evaluator/SKILL.md
++++ b/skills/basesafe-skills/uq-metrics-evaluator/SKILL.md
+@@ -139,6 +139,8 @@ Branching (classification):
+ Before finalizing analysis, verify:
+ - Selected columns exist in the inspected schema.
+ - Prediction/truth lengths are compatible.
++- Each evaluation CSV has at most 500,000 rows. A file with exactly 500,000 rows is accepted. A longer file is rejected.
++- If either file exceeds that limit, evaluate explicitly selected matching subsets of the prediction and truth rows, keep those subsets aligned, and say that a subset was scored.
+ - Non-null rows remain after filtering.
+ - For regression: prediction and truth columns are numeric.
+ - For regression calibration: uncertainty values are strictly positive.
+@@ -166,4 +168,5 @@ If checks fail, explain what failed, propose 2–3 alternative columns, and ask
+ | Using `--prob-col` for multiclass | Use `--prob-cols` with one column per class |
+ | Requesting calibration without probability column | Run hard-label metrics only; report calibration skipped |
+ | Mixing row-misaligned files | Use same-row datasets or ask for join key workflow |
++| Scoring a file longer than 500,000 rows | The evaluator rejects oversized inputs. Evaluate explicitly selected matching subsets and say so |
+ | Guessing columns without inspection | Always run csv_reader_tool first |
+diff --git a/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_classification_tool.py b/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_classification_tool.py
+index ad43df6..23442fc 100644
+--- a/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_classification_tool.py
++++ b/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_classification_tool.py
+@@ -26,6 +26,7 @@ from typing import Optional
+ 
+ import numpy as np
+ import pandas as pd
++from evaluation_limits import read_evaluation_csv
+ from sklearn.metrics import (
+     accuracy_score,
+     confusion_matrix,
+@@ -63,8 +64,12 @@ def load_prediction_truth_frames(
+     pred_resolved = validate_input_path(predictions_path, allowed_root=allowed_root)
+     truth_resolved = validate_input_path(ground_truth_path, allowed_root=allowed_root)
+ 
+-    pred_df = pd.read_csv(pred_resolved, nrows=MAX_ROWS)
+-    truth_df = pred_df if pred_resolved == truth_resolved else pd.read_csv(truth_resolved, nrows=MAX_ROWS)
++    pred_df = read_evaluation_csv(pred_resolved, max_rows=MAX_ROWS)
++    truth_df = (
++        pred_df
++        if pred_resolved == truth_resolved
++        else read_evaluation_csv(truth_resolved, max_rows=MAX_ROWS)
++    )
+     return pred_resolved, truth_resolved, pred_df, truth_df
+ 
+ 
+diff --git a/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_metrics_tool.py b/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_metrics_tool.py
+index 2d84344..a92fc49 100644
+--- a/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_metrics_tool.py
++++ b/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluate_metrics_tool.py
+@@ -7,6 +7,7 @@ import numpy as np
+ import json
+ 
+ import pandas as pd
++from evaluation_limits import read_evaluation_csv
+ import uncertainty_toolbox as uct
+ from models import (
+     AccuracyMetrics,
+@@ -34,8 +35,12 @@ def load_prediction_truth_frames(
+     pred_resolved = validate_input_path(predictions_path, allowed_root=allowed_root)
+     truth_resolved = validate_input_path(ground_truth_path, allowed_root=allowed_root)
+ 
+-    pred_df = pd.read_csv(pred_resolved, nrows=MAX_ROWS)
+-    truth_df = pred_df if pred_resolved == truth_resolved else pd.read_csv(truth_resolved, nrows=MAX_ROWS)
++    pred_df = read_evaluation_csv(pred_resolved, max_rows=MAX_ROWS)
++    truth_df = (
++        pred_df
++        if pred_resolved == truth_resolved
++        else read_evaluation_csv(truth_resolved, max_rows=MAX_ROWS)
++    )
+ 
+     return pred_resolved, truth_resolved, pred_df, truth_df
+ 
+diff --git a/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluation_limits.py b/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluation_limits.py
+new file mode 100644
+index 0000000..a2954dc
+--- /dev/null
++++ b/skills/basesafe-skills/uq-metrics-evaluator/scripts/evaluation_limits.py
+@@ -0,0 +1,26 @@
++"""Enforce the evaluation row limit without scoring a silent prefix."""
++
++from __future__ import annotations
++
++from pathlib import Path
++
++import pandas as pd
++
++from models import MAX_ROWS
++
++
++def read_evaluation_csv(path: Path, max_rows: int = MAX_ROWS) -> pd.DataFrame:
++    """Read an evaluation CSV, rejecting files longer than the resource limit.
++
++    ``nrows=max_rows`` hides any extra rows, so two files of unequal original
++    length can appear equal after loading. Reading one extra row detects that
++    overflow and keeps the intended memory bound.
++    """
++    frame = pd.read_csv(path, nrows=max_rows + 1)
++    if len(frame) > max_rows:
++        raise ValueError(
++            f"CSV '{path.name}' exceeds the evaluation limit of {max_rows} rows. "
++            "Reduce the file to at most that many rows, or evaluate a subset. "
++            "The evaluator will not score a truncated prefix."
++        )
++    return frame
+diff --git a/skills/basesafe-skills/uq-metrics-evaluator/scripts/test_max_rows_limit.py b/skills/basesafe-skills/uq-metrics-evaluator/scripts/test_max_rows_limit.py
+new file mode 100644
+index 0000000..67f67e0
+--- /dev/null
++++ b/skills/basesafe-skills/uq-metrics-evaluator/scripts/test_max_rows_limit.py
+@@ -0,0 +1,217 @@
++"""Production-path tests for the evaluation row limit."""
++
++from __future__ import annotations
++
++import json
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++import pandas as pd
++
++from models import MAX_ROWS
++
++
++SCRIPT_DIR = Path(__file__).resolve().parent
++CLASSIFICATION = SCRIPT_DIR / "evaluate_classification_tool.py"
++REGRESSION = SCRIPT_DIR / "evaluate_metrics_tool.py"
++
++
++def write_classification_csv(path: Path, n_rows: int, column: str) -> None:
++    pd.DataFrame(
++        {
++            "id": range(n_rows),
++            column: [i % 2 for i in range(n_rows)],
++        }
++    ).to_csv(path, index=False)
++
++
++def write_regression_csv(path: Path, n_rows: int, column: str) -> None:
++    pd.DataFrame(
++        {
++            "id": range(n_rows),
++            column: [float(i + 1) for i in range(n_rows)],
++        }
++    ).to_csv(path, index=False)
++
++
++def run_tool(script: Path, args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
++    return subprocess.run(
++        [sys.executable, str(script), *args],
++        cwd=cwd,
++        check=False,
++        capture_output=True,
++        text=True,
++    )
++
++
++class MaxRowsLimitTests(unittest.TestCase):
++    def test_classification_cli_rejects_unequal_files_above_limit(self) -> None:
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            write_classification_csv(root / "pred.csv", MAX_ROWS + 1, "prediction")
++            write_classification_csv(root / "truth.csv", MAX_ROWS + 2, "label")
++            result = run_tool(
++                CLASSIFICATION,
++                [
++                    "pred.csv",
++                    "truth.csv",
++                    "--pred-col",
++                    "prediction",
++                    "--truth-col",
++                    "label",
++                    "--allowed-root",
++                    str(root),
++                    "--classification-output-path",
++                    str(root / "cm.csv"),
++                ],
++                root,
++            )
++            self.assertNotEqual(result.returncode, 0, result.stdout)
++            payload = json.loads(result.stdout)
++            self.assertEqual(payload["status"], "error")
++            self.assertIn("exceeds the evaluation limit", payload["error"])
++            self.assertIn("pred.csv", payload["error"])
++            self.assertIn("500000", payload["error"])
++            self.assertIn("will not score a truncated prefix", payload["error"])
++            self.assertFalse((root / "cm.csv").exists())
++
++    def test_classification_cli_rejects_truth_file_one_row_over_limit(self) -> None:
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            write_classification_csv(root / "pred.csv", MAX_ROWS, "prediction")
++            write_classification_csv(root / "truth.csv", MAX_ROWS + 1, "label")
++            result = run_tool(
++                CLASSIFICATION,
++                [
++                    "pred.csv",
++                    "truth.csv",
++                    "--pred-col",
++                    "prediction",
++                    "--truth-col",
++                    "label",
++                    "--allowed-root",
++                    str(root),
++                    "--classification-output-path",
++                    str(root / "cm.csv"),
++                ],
++                root,
++            )
++            self.assertNotEqual(result.returncode, 0, result.stdout)
++            payload = json.loads(result.stdout)
++            self.assertIn("exceeds the evaluation limit", payload["error"])
++            self.assertIn("truth.csv", payload["error"])
++
++    def test_classification_cli_rejects_prediction_file_one_row_over_limit(self) -> None:
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            write_classification_csv(root / "pred.csv", MAX_ROWS + 1, "prediction")
++            write_classification_csv(root / "truth.csv", MAX_ROWS, "label")
++            result = run_tool(
++                CLASSIFICATION,
++                [
++                    "pred.csv",
++                    "truth.csv",
++                    "--pred-col",
++                    "prediction",
++                    "--truth-col",
++                    "label",
++                    "--allowed-root",
++                    str(root),
++                    "--classification-output-path",
++                    str(root / "cm.csv"),
++                ],
++                root,
++            )
++            self.assertNotEqual(result.returncode, 0, result.stdout)
++            payload = json.loads(result.stdout)
++            self.assertIn("pred.csv", payload["error"])
++            self.assertIn("exceeds the evaluation limit", payload["error"])
++
++    def test_regression_cli_rejects_unequal_files_above_limit(self) -> None:
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            write_regression_csv(root / "pred.csv", MAX_ROWS + 1, "prediction")
++            write_regression_csv(root / "truth.csv", MAX_ROWS + 2, "ground_truth")
++            result = run_tool(
++                REGRESSION,
++                [
++                    "pred.csv",
++                    "truth.csv",
++                    "--pred-col",
++                    "prediction",
++                    "--truth-col",
++                    "ground_truth",
++                    "--run",
++                    "accuracy",
++                    "--allowed-root",
++                    str(root),
++                    "--accuracy-output-path",
++                    str(root / "resid.csv"),
++                ],
++                root,
++            )
++            self.assertNotEqual(result.returncode, 0, result.stdout)
++            payload = json.loads(result.stdout)
++            self.assertEqual(payload["status"], "error")
++            self.assertIn("exceeds the evaluation limit", payload["error"])
++
++    def test_classification_cli_accepts_exactly_max_rows(self) -> None:
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            write_classification_csv(root / "pred.csv", MAX_ROWS, "prediction")
++            write_classification_csv(root / "truth.csv", MAX_ROWS, "label")
++            result = run_tool(
++                CLASSIFICATION,
++                [
++                    "pred.csv",
++                    "truth.csv",
++                    "--pred-col",
++                    "prediction",
++                    "--truth-col",
++                    "label",
++                    "--allowed-root",
++                    str(root),
++                    "--classification-output-path",
++                    str(root / "cm.csv"),
++                ],
++                root,
++            )
++            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++            metrics = json.loads(result.stdout)["metrics"]
++            self.assertEqual(metrics["row_count"], MAX_ROWS)
++            self.assertEqual(metrics["accuracy"], 1.0)
++
++    def test_regression_cli_accepts_exactly_max_rows(self) -> None:
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            write_regression_csv(root / "pred.csv", MAX_ROWS, "prediction")
++            write_regression_csv(root / "truth.csv", MAX_ROWS, "ground_truth")
++            result = run_tool(
++                REGRESSION,
++                [
++                    "pred.csv",
++                    "truth.csv",
++                    "--pred-col",
++                    "prediction",
++                    "--truth-col",
++                    "ground_truth",
++                    "--run",
++                    "accuracy",
++                    "--allowed-root",
++                    str(root),
++                    "--accuracy-output-path",
++                    str(root / "resid.csv"),
++                ],
++                root,
++            )
++            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
++            metrics = json.loads(result.stdout)["metrics"]["accuracy"]
++            self.assertEqual(metrics["row_count"], MAX_ROWS)
++            self.assertEqual(metrics["mae"], 0.0)
++
++
++if __name__ == "__main__":
++    unittest.main()

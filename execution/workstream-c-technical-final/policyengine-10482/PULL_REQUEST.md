@@ -1,7 +1,7 @@
 # Draft pull request (not opened)
 
 Repository: https://github.com/PolicyEngine/policyengine-us
-Base: `origin/main` at `db03f11e0d`, fetched 2026-12-19.
+Base: `origin/main` at `01c38f1f698491ee037f653eccea1290773c29fd`, fetched 2026-12-19.
 Patch: `0001-exclude-undocumented-and-tps-from-capi.patch`
 Issue: https://github.com/PolicyEngine/policyengine-us/issues/10482
 
@@ -15,33 +15,34 @@ Exclude undocumented immigrants and TPS holders from California CAPI
 
 ## Body
 
-### Summary
+Fixes #10482
 
-- California CAPI requires an immigration status that met the SSI/SSP rules in effect on August 21, 1996, or a listed PRUCOL category. WIC 18938(a)(1); MPP 49-020.11–.12 and 49-005.
-- The model currently treats every aged, blind, or disabled noncitizen who is not an SSI qualified noncitizen as CAPI-eligible. That includes undocumented immigrants and TPS holders.
-- 8 USC 1254a(f)(1) says a person granted TPS shall not be considered permanently residing under color of law. TPS is not on the MPP 49-005 PRUCOL list.
-- DACA remains eligible. MPP 49-005 lists a noncitizen in deferred action status as PRUCOL.
-- A permanent resident without 40 SSI quarters remains eligible.
+California CAPI requires an immigration status that met the SSI/SSP rules in effect on August 21, 1996, or a listed PRUCOL category. WIC 18938(a)(1); MPP 49-020.11–.12 and 49-005.
 
-### Reproduction on `db03f11e0d`
+The model currently treats every aged, blind, or disabled noncitizen who is not an SSI qualified noncitizen as CAPI-eligible. That includes undocumented immigrants and TPS holders. 8 USC 1254a(f)(1) says a person granted TPS shall not be considered permanently residing under color of law. TPS is not on the MPP 49-005 PRUCOL list.
+
+This change excludes only undocumented status and TPS. DACA remains eligible because MPP 49-005 lists deferred action as PRUCOL. A permanent resident without 40 SSI quarters remains eligible. A refugee remains outside CAPI because SSI treats that status as qualified.
+
+axiom: needed
+
+### Reproduction on `01c38f1f`
 
 A 70-year-old disabled California resident with no other income, 2025:
 
-| Status | Unpatched CAPI-eligible | Unpatched annual CAPI | Patched CAPI |
-| --- | --- | --- | --- |
-| Undocumented | true | 14,483.28 | 0 |
-| TPS | true | 14,483.28 | 0 |
-| DACA | true | 14,483.28 | 14,483.28 |
-| Permanent resident, 0 quarters | true | 14,483.28 | 14,483.28 |
+| Status | Unpatched CAPI | Patched CAPI |
+| --- | --- | --- |
+| Undocumented | 14,483.28 | 0 |
+| TPS | 14,483.28 | 0 |
+| DACA | 14,483.28 | 14,483.28 |
+| Permanent resident, 0 quarters | 14,483.28 | 14,483.28 |
+| Permanent resident, 39 quarters | 14,483.28 | 14,483.28 |
+| Refugee | 0 | 0 |
 
 ### Test plan
 
-- [x] CAPI eligibility, payment, countable-income, and resource YAML files: 87 passed after the change, including new undocumented, TPS, and DACA cases.
-- [x] California state supplement person and household files passed after two mixed-couple cases were moved from an undocumented spouse to a permanent resident with 39 quarters.
-- [x] San Francisco CAAP, Orange County General Relief, San Bernardino General Relief, SNAP state cash assistance, and SPM benefits files listed in the run passed.
-
-Fixes #10482
+- [x] All 10 CAPI YAML files plus `ca_state_supplement_person.yaml`: 132 passed after the change.
+- [x] DACA, permanent-resident, refugee, and COFA cases confirm the undocumented and TPS exclusions do not remove those other statuses.
 
 ### Remaining limitations
 
-Sponsor deeming and the basic versus extended CAPI entry-date rules in WIC 18938(a)(2)–(3) are not in this change. Other immigration statuses that are neither SSI-qualified nor on the 1996/PRUCOL lists were not reclassified here.
+Sponsor deeming and the post-1996 basic versus extended CAPI entry-date rules are not in this change. PolicyEngine's SSI qualified-status list does not include COFA residents, T status, or qualified battered noncitizens, so those statuses remain CAPI-eligible in the model. A person coded undocumented cannot also carry a separate PRUCOL flag. Other PRUCOL categories are not modeled as separate statuses.

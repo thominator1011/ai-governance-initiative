@@ -113,11 +113,9 @@ ul.link-list li:last-child {
 .language-note {
   display: inline-block;
   margin-left: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--benefits-recs-text-color, #3B3A48);
 }
 `;
@@ -129,14 +127,11 @@ const openIcon = /* html */ `
 </svg>
 `;
 
+// Emit lang only for tags this API already produces: a two-letter code,
+// zh-Hans, or zh-Hant. "mixed" is a summary value, not a language tag.
 const langAttr = (code) =>
-  typeof code === "string" && /^[a-z]{2}(?:-[A-Za-z]+)?$/.test(code)
+  typeof code === "string" && /^(?:[a-z]{2}|zh-Hans|zh-Hant)$/.test(code)
     ? ` lang="${code}"`
-    : "";
-
-const hreflangAttr = (code) =>
-  typeof code === "string" && /^[a-z]{2}(?:-[A-Za-z]+)?$/.test(code)
-    ? ` hreflang="${code}"`
     : "";
 
 const LANGUAGE_NAMES = {
@@ -153,39 +148,32 @@ const languageNote = (fieldLanguage, requestedLanguage) => {
   return `<span class="language-note"${langAttr(fieldLanguage)}>${name}</span>`;
 };
 
-const defaultLinkHtml = (link) => {
-  const requested = link.language;
-  const leadNote =
-    link.leadLanguage && link.leadLanguage !== requested
-      ? languageNote(link.leadLanguage, requested)
-      : "";
+const defaultLinkHtml = (link, requestedLanguage) => {
+  const leadNote = languageNote(link.leadLanguage, requestedLanguage);
   const catalystNote =
-    link.catalystLanguage &&
-    link.catalystLanguage !== requested &&
-    link.catalystLanguage !== link.leadLanguage
-      ? languageNote(link.catalystLanguage, requested)
-      : "";
-  const urlNote =
-    link.urlLanguage &&
-    link.urlLanguage !== requested &&
-    link.urlLanguage !== link.catalystLanguage &&
-    link.urlLanguage !== link.leadLanguage
-      ? languageNote(link.urlLanguage, requested)
+    link.catalystLanguage && link.catalystLanguage !== link.leadLanguage
+      ? languageNote(link.catalystLanguage, requestedLanguage)
       : "";
 
+  // Keep the catalyst note outside the anchor so click analytics still
+  // record the catalyst text alone.
   return /* html */ `
-<li${langAttr(link.contentLanguage)}>
+<li>
   <span class="link-icon" aria-hidden="true">${link.graphic}</span>
   <span class="lead"${langAttr(link.leadLanguage)}>${link.lead}${leadNote}</span>
-  <a class="catalyst"${langAttr(link.catalystLanguage)}${hreflangAttr(link.urlLanguage)} href="${link.url}" target="_blank" rel="noopener noreferrer">
-    ${link.catalyst}${catalystNote}${urlNote}<span class="open-icon" aria-hidden="true">${openIcon}</span>
-  </a>
+  <a class="catalyst"${langAttr(link.catalystLanguage)} href="${link.url}" target="_blank" rel="noopener noreferrer">
+    ${link.catalyst}<span class="open-icon" aria-hidden="true">${openIcon}</span>
+  </a>${catalystNote}
 </li>
 `;
 };
 
 const defaultHtml = (data) => {
-  const linkList = data.links.map((link) => defaultLinkHtml(link)).join("\n");
+  const requestedLanguage = data.language?.selection;
+  const linkList = data.links
+    .map((link) => defaultLinkHtml(link, requestedLanguage))
+    .join("\n");
+  const headerNote = languageNote(data.headerLanguage, requestedLanguage);
 
   return /* html */ `
     <section 
@@ -197,7 +185,7 @@ const defaultHtml = (data) => {
       data-language-query="${data.language.query}"
       data-language-selection="${data.language.selection}"
     >
-      <h2${langAttr(data.headerLanguage)}>${data.header}</h2>
+      <h2${langAttr(data.headerLanguage)}>${data.header}${headerNote}</h2>
       <ul class="link-list">
         ${linkList}
       </ul>

@@ -1,50 +1,73 @@
+diff --git a/package.json b/package.json
+index 0c370a3..cb54b53 100644
+--- a/package.json
++++ b/package.json
+@@ -5,6 +5,7 @@
+   "scripts": {
+     "api:start": "npx sandbox",
+     "api:test": "node tests/http-test.js",
++    "test:language": "node --test tests/language-fallback.test.js",
+     "widget:build": "npm run build --workspace=widget",
+     "widget:build:preview": "npm run build:preview --workspace=widget",
+     "serve": "node utils/stack-server.js",
+diff --git a/src/http/get-benefits/index.js b/src/http/get-benefits/index.js
+index adb7c23..7a0ae8c 100644
+--- a/src/http/get-benefits/index.js
++++ b/src/http/get-benefits/index.js
+@@ -71,8 +71,13 @@ exports.handler = arc.http.async(async (req) => {
+ 
+   const data = {
+     header: snippets.header || "Apply for more benefits!",
++    headerLanguage: snippets.header ? snippets.headerLanguage : "en",
+     tagline: snippets.tagline || "You might be able to get:",
++    taglineLanguage: snippets.tagline ? snippets.taglineLanguage : "en",
+     experimentName: snippets.experimentName || "2023-08-01-resume-tracking",
++    experimentNameLanguage: snippets.experimentName
++      ? snippets.experimentNameLanguage
++      : "en",
+     experimentVariation: links.map((link) => link.id).join("-"),
+     host: {
+       query: hostQuery,
+diff --git a/src/shared/links.js b/src/shared/links.js
+index 33ca718..79733dc 100644
 --- a/src/shared/links.js
 +++ b/src/shared/links.js
-@@ -39,7 +39,15 @@
+@@ -39,7 +39,17 @@ const addAnalytics = (linkUrl, analytics, hostDef) => {
   * @property {string} id
   * The id of this target link.
   * @property {string} language
 - * The language for this target link.
-+ * The language the caller requested, as an ISO 639-1 code or a Chinese script code.
++ * The language the caller requested. Unchanged from the previous response shape.
 + * @property {string|null} contentLanguage
-+ * The language of the strings actually chosen. "mixed" when fields come from more than one language.
++ * Catalog language shared by the selected lead, catalyst, and URL, or "mixed"
++ * when those catalog languages differ. This is not a destination-page language.
 + * @property {string|null} leadLanguage
-+ * Language of the lead text that was selected.
++ * Catalog language of the lead text that was selected.
 + * @property {string|null} catalystLanguage
-+ * Language of the catalyst text that was selected.
++ * Catalog language of the catalyst text that was selected.
 + * @property {string|null} urlLanguage
-+ * Language of the URL that was selected.
++ * Catalog language of the translation record that supplied the URL.
++ * This does not establish the language of the destination page.
   * @property {string} lead
   * The "lead text" of this target link.
   * @property {string} catalyst
-@@ -51,6 +59,45 @@
+@@ -50,6 +60,33 @@ const addAnalytics = (linkUrl, analytics, hostDef) => {
+  * The SVG icon for this target link, as a string.
   */
  
- /**
-+ * Use a translated field when it is present. Otherwise use the English field.
-+ * A missing English translation is an empty string, not a thrown error.
++/**
++ * Record which catalog language supplied a field, using the same
++ * requested-then-English order as the existing fallback.
 + * @param {object|undefined} translation
 + * @param {object} english
 + * @param {string} key
 + * @param {string} requestedLanguage
-+ * @returns {{value: string, language: (string|null)}}
++ * @returns {string|null}
 + */
-+const pickField = (translations, requestedLanguage, key) => {
-+  const translation = translations[requestedLanguage];
-+  const english = translations.en;
-+  if (translation && translation[key]) {
-+    return { value: translation[key], language: requestedLanguage };
-+  }
-+  if (english && english[key]) {
-+    return { value: english[key], language: "en" };
-+  }
-+  const alternate = Object.entries(translations).find(
-+    ([code, pack]) => pack && pack[key] && code !== requestedLanguage
-+  );
-+  if (alternate) {
-+    return { value: alternate[1][key], language: alternate[0] };
-+  }
-+  return { value: "", language: null };
++const catalogLanguage = (translation, english, key, requestedLanguage) => {
++  if (translation?.[key]) return requestedLanguage;
++  if (english?.[key]) return "en";
++  return null;
 +};
 +
 +/**
@@ -52,82 +75,70 @@
 + * @returns {string|null}
 + */
 +const summarizeLanguage = (languages) => {
-+  const present = languages.filter((language) => language);
++  const present = languages.filter((entry) => entry);
 +  const unique = [...new Set(present)];
 +  if (unique.length === 1) return unique[0];
 +  if (unique.length === 0) return null;
 +  return "mixed";
 +};
 +
-+/**
+ /**
   * From the list of target definitions, construct link objects for the given language and host.
   * @param {import('./s3.js').Target[]} targets
-  * Target definitions from the Airtable-derived `benefits-recs-defs.json` file.
-@@ -62,30 +109,36 @@
-  * A processed list of target links in the requested language.
-  */
- exports.assembleLinks = (targets, language, hostDef) => {
--  // Return a single set of values for each link, based on language.
--  // Default to English where values are unavailable.
-   const links = targets.map((target) => {
--    const { id, translations } = target;
--
-+    const { id, translations = {} } = target;
-     const translation = translations[language];
--    const { en } = translations;
-+    const english = translations.en || {};
+@@ -79,6 +116,14 @@ exports.assembleLinks = (targets, language, hostDef) => {
+     const linkUrl = translation?.url || en.url || "";
+     const analytics = translation?.analytics || en.analytics || "";
+     const urlWithAnalytics = addAnalytics(linkUrl, analytics, hostDef);
++    const leadLanguage = catalogLanguage(translation, en, "lead", language);
++    const catalystLanguage = catalogLanguage(
++      translation,
++      en,
++      "catalyst",
++      language
++    );
++    const urlLanguage = catalogLanguage(translation, en, "url", language);
  
--    // Get the SVG markup for the icon.
--    const iconKey = translation?.icon || en.icon;
--    const graphic = icons[iconKey];
-+    const lead = pickField(translations, language, "lead");
-+    const catalyst = pickField(translations, language, "catalyst");
-+    const linkUrl = pickField(translations, language, "url");
-+    const analytics = translation?.analytics || english.analytics || "";
-+    const iconKey =
-+      translation?.icon ||
-+      english.icon ||
-+      (lead.language ? translations[lead.language]?.icon : undefined);
-+    const graphic = iconKey ? icons[iconKey] : "";
-+    const urlWithAnalytics = addAnalytics(linkUrl.value, analytics, hostDef);
- 
--    const lead = translation?.lead || en.lead || "";
--    const catalyst = translation?.catalyst || en.catalyst || "";
--    const linkUrl = translation?.url || en.url || "";
--    const analytics = translation?.analytics || en.analytics || "";
--    const urlWithAnalytics = addAnalytics(linkUrl, analytics, hostDef);
--
      return {
--      lead,
--      catalyst,
-+      lead: lead.value,
-+      catalyst: catalyst.value,
+       lead,
+@@ -86,6 +131,14 @@ exports.assembleLinks = (targets, language, hostDef) => {
        url: urlWithAnalytics,
        graphic,
        language,
 +      contentLanguage: summarizeLanguage([
-+        lead.language,
-+        catalyst.language,
-+        linkUrl.language,
++        leadLanguage,
++        catalystLanguage,
++        urlLanguage,
 +      ]),
-+      leadLanguage: lead.language,
-+      catalystLanguage: catalyst.language,
-+      urlLanguage: linkUrl.language,
++      leadLanguage,
++      catalystLanguage,
++      urlLanguage,
        id,
      };
    });
+diff --git a/src/shared/snippets.js b/src/shared/snippets.js
+index d44ceba..4851866 100644
 --- a/src/shared/snippets.js
 +++ b/src/shared/snippets.js
-@@ -30,18 +30,29 @@
+@@ -30,18 +30,28 @@ exports.assembleSnippets = (snippetDefs, language, hostDef) => {
      .map((rankedSnippetDef) => rankedSnippetDef.snippetDef);
  
    // Find highest ranked snippet for each placement.
-+  // The text may come from another language when this request has no snippet of its own.
-+  // Return that language so the caller can tell a fallback from a translation.
- 
+-
 -  const header = sortedSnippetDefs.find(
 -    (snippetDef) => snippetDef.placement === "header"
 -  )?.text;
+-
+-  const tagline = sortedSnippetDefs.find(
+-    (snippetDef) => snippetDef.placement === "tagline"
+-  )?.text;
+-
+-  const experimentName = sortedSnippetDefs.find(
+-    (snippetDef) => snippetDef.placement === "experiment_name"
+-  )?.text;
+-
+-  return { header, tagline, experimentName };
++  // Ranking is unchanged. The extra language fields record which snippet was chosen.
++
 +  const pick = (placement) => {
 +    const snippetDef = sortedSnippetDefs.find(
 +      (snippetDef) => snippetDef.placement === placement
@@ -137,19 +148,11 @@
 +      language: snippetDef?.language || null,
 +    };
 +  };
- 
--  const tagline = sortedSnippetDefs.find(
--    (snippetDef) => snippetDef.placement === "tagline"
--  )?.text;
++
 +  const header = pick("header");
 +  const tagline = pick("tagline");
 +  const experimentName = pick("experiment_name");
- 
--  const experimentName = sortedSnippetDefs.find(
--    (snippetDef) => snippetDef.placement === "experiment_name"
--  )?.text;
--
--  return { header, tagline, experimentName };
++
 +  return {
 +    header: header.text,
 +    headerLanguage: header.language,
@@ -159,9 +162,11 @@
 +    experimentNameLanguage: experimentName.language,
 +  };
  };
+diff --git a/src/shared/templates.js b/src/shared/templates.js
+index 4421318..211c6e7 100644
 --- a/src/shared/templates.js
 +++ b/src/shared/templates.js
-@@ -109,6 +109,17 @@
+@@ -109,6 +109,15 @@ ul.link-list li:last-child {
    background: var(--benefits-recs-icon-background, #EDEDEF);
    fill: var(--benefits-recs-icon-fill, #003688);
  }
@@ -169,30 +174,24 @@
 +.language-note {
 +  display: inline-block;
 +  margin-left: 0.5rem;
-+  font-size: 0.75rem;
-+  font-weight: 700;
++  font-size: 0.875rem;
++  font-weight: 600;
 +  line-height: 1.2;
-+  letter-spacing: 0.04em;
-+  text-transform: uppercase;
 +  color: var(--benefits-recs-text-color, #3B3A48);
 +}
  `;
  
  const openIcon = /* html */ `
-@@ -118,15 +129,60 @@
+@@ -118,18 +127,53 @@ const openIcon = /* html */ `
  </svg>
  `;
  
 -const defaultLinkHtml = (link) => /* html */ `
--<li>
++// Emit lang only for tags this API already produces: a two-letter code,
++// zh-Hans, or zh-Hant. "mixed" is a summary value, not a language tag.
 +const langAttr = (code) =>
-+  typeof code === "string" && /^[a-z]{2}(?:-[A-Za-z]+)?$/.test(code)
++  typeof code === "string" && /^(?:[a-z]{2}|zh-Hans|zh-Hant)$/.test(code)
 +    ? ` lang="${code}"`
-+    : "";
-+
-+const hreflangAttr = (code) =>
-+  typeof code === "string" && /^[a-z]{2}(?:-[A-Za-z]+)?$/.test(code)
-+    ? ` hreflang="${code}"`
 +    : "";
 +
 +const LANGUAGE_NAMES = {
@@ -209,48 +208,402 @@
 +  return `<span class="language-note"${langAttr(fieldLanguage)}>${name}</span>`;
 +};
 +
-+const defaultLinkHtml = (link) => {
-+  const requested = link.language;
-+  const leadNote =
-+    link.leadLanguage && link.leadLanguage !== requested
-+      ? languageNote(link.leadLanguage, requested)
-+      : "";
++const defaultLinkHtml = (link, requestedLanguage) => {
++  const leadNote = languageNote(link.leadLanguage, requestedLanguage);
 +  const catalystNote =
-+    link.catalystLanguage &&
-+    link.catalystLanguage !== requested &&
-+    link.catalystLanguage !== link.leadLanguage
-+      ? languageNote(link.catalystLanguage, requested)
-+      : "";
-+  const urlNote =
-+    link.urlLanguage &&
-+    link.urlLanguage !== requested &&
-+    link.urlLanguage !== link.catalystLanguage &&
-+    link.urlLanguage !== link.leadLanguage
-+      ? languageNote(link.urlLanguage, requested)
++    link.catalystLanguage && link.catalystLanguage !== link.leadLanguage
++      ? languageNote(link.catalystLanguage, requestedLanguage)
 +      : "";
 +
++  // Keep the catalyst note outside the anchor so click analytics still
++  // record the catalyst text alone.
 +  return /* html */ `
-+<li${langAttr(link.contentLanguage)}>
+ <li>
    <span class="link-icon" aria-hidden="true">${link.graphic}</span>
 -  <span class="lead">${link.lead}</span>
 -  <a class="catalyst" href="${link.url}" target="_blank" rel="noopener noreferrer">
--    ${link.catalyst}<span class="open-icon" aria-hidden="true">${openIcon}</span>
 +  <span class="lead"${langAttr(link.leadLanguage)}>${link.lead}${leadNote}</span>
-+  <a class="catalyst"${langAttr(link.catalystLanguage)}${hreflangAttr(link.urlLanguage)} href="${link.url}" target="_blank" rel="noopener noreferrer">
-+    ${link.catalyst}${catalystNote}${urlNote}<span class="open-icon" aria-hidden="true">${openIcon}</span>
-   </a>
++  <a class="catalyst"${langAttr(link.catalystLanguage)} href="${link.url}" target="_blank" rel="noopener noreferrer">
+     ${link.catalyst}<span class="open-icon" aria-hidden="true">${openIcon}</span>
+-  </a>
++  </a>${catalystNote}
  </li>
  `;
 +};
  
  const defaultHtml = (data) => {
-   const linkList = data.links.map((link) => defaultLinkHtml(link)).join("\n");
-@@ -141,7 +197,7 @@
+-  const linkList = data.links.map((link) => defaultLinkHtml(link)).join("\n");
++  const requestedLanguage = data.language?.selection;
++  const linkList = data.links
++    .map((link) => defaultLinkHtml(link, requestedLanguage))
++    .join("\n");
++  const headerNote = languageNote(data.headerLanguage, requestedLanguage);
+ 
+   return /* html */ `
+     <section 
+@@ -141,7 +185,7 @@ const defaultHtml = (data) => {
        data-language-query="${data.language.query}"
        data-language-selection="${data.language.selection}"
      >
 -      <h2>${data.header}</h2>
-+      <h2${langAttr(data.headerLanguage)}>${data.header}</h2>
++      <h2${langAttr(data.headerLanguage)}>${data.header}${headerNote}</h2>
        <ul class="link-list">
          ${linkList}
        </ul>
+diff --git a/tests/language-fallback.test.js b/tests/language-fallback.test.js
+new file mode 100644
+index 0000000..111ad28
+--- /dev/null
++++ b/tests/language-fallback.test.js
+@@ -0,0 +1,351 @@
++const test = require("node:test");
++const assert = require("node:assert/strict");
++const { assembleLinks } = require("../src/shared/links");
++const { assembleSnippets } = require("../src/shared/snippets");
++const { generateHtml } = require("../src/shared/templates");
++
++const icon = "taxBook";
++
++const englishCard = {
++  lead: "Help for people affected by the Los Angeles fires",
++  catalyst: "How to get disaster assistance",
++  url: "https://www.ca.gov/lafires/",
++  icon,
++  analytics: "",
++};
++
++const spanishCard = {
++  lead: "Créditos fiscales para trabajadores",
++  catalyst: "Cómo solicitar",
++  url: "https://example.com/eitc-es",
++  icon,
++  analytics: "",
++};
++
++const targets = [
++  {
++    id: "lafires",
++    translations: { en: englishCard },
++  },
++  {
++    id: "eitc",
++    translations: {
++      en: {
++        lead: "Tax credits for working",
++        catalyst: "How to apply",
++        url: "https://example.com/eitc-en",
++        icon,
++        analytics: "",
++      },
++      es: spanishCard,
++    },
++  },
++  {
++    id: "partial",
++    translations: {
++      en: {
++        lead: "English lead",
++        catalyst: "English catalyst",
++        url: "https://example.com/partial-en",
++        icon,
++        analytics: "",
++      },
++      es: {
++        lead: "Texto en español",
++        catalyst: "Llamada en español",
++        icon,
++        analytics: "",
++      },
++    },
++  },
++];
++
++const snippets = [
++  { placement: "header", language: "es", text: "Consulte si es elegible" },
++  { placement: "header", language: "en", text: "Check if you are eligible" },
++  { placement: "tagline", language: "en", text: "You might be able to get:" },
++  {
++    placement: "experiment_name",
++    language: "en",
++    text: "2023-08-01-resume-tracking",
++  },
++];
++
++const htmlData = (links, extras = {}) => ({
++  header: "Consulte si es elegible",
++  headerLanguage: "es",
++  links,
++  experimentName: "2023-08-01-resume-tracking",
++  experimentVariation: "lafires",
++  host: { query: "https://example.ca.gov/page", selection: "null" },
++  language: { query: "es", selection: "es" },
++  ...extras,
++});
++
++test("an English-only card keeps the requested language field and records English content", () => {
++  const links = assembleLinks(targets, "es", undefined);
++  const fires = links.find((link) => link.id === "lafires");
++  assert.equal(fires.language, "es");
++  assert.equal(fires.lead, englishCard.lead);
++  assert.equal(fires.catalyst, englishCard.catalyst);
++  assert.equal(fires.url, englishCard.url);
++  assert.equal(fires.leadLanguage, "en");
++  assert.equal(fires.catalystLanguage, "en");
++  assert.equal(fires.urlLanguage, "en");
++  assert.equal(fires.contentLanguage, "en");
++});
++
++test("a translated card keeps the Spanish strings and records Spanish content", () => {
++  const links = assembleLinks(targets, "es", undefined);
++  const eitc = links.find((link) => link.id === "eitc");
++  assert.equal(eitc.language, "es");
++  assert.equal(eitc.lead, spanishCard.lead);
++  assert.equal(eitc.url, spanishCard.url);
++  assert.equal(eitc.leadLanguage, "es");
++  assert.equal(eitc.contentLanguage, "es");
++});
++
++test("a missing Spanish URL still falls back to the English catalog URL", () => {
++  const links = assembleLinks(targets, "es", undefined);
++  const partial = links.find((link) => link.id === "partial");
++  assert.equal(partial.lead, "Texto en español");
++  assert.equal(partial.catalyst, "Llamada en español");
++  assert.equal(partial.url, "https://example.com/partial-en");
++  assert.equal(partial.leadLanguage, "es");
++  assert.equal(partial.catalystLanguage, "es");
++  assert.equal(partial.urlLanguage, "en");
++  assert.equal(partial.contentLanguage, "mixed");
++});
++
++test("a missing Spanish field falls back to English and does not use a third language", () => {
++  const mixedCatalog = [
++    {
++      id: "third",
++      translations: {
++        en: {
++          lead: "English lead",
++          catalyst: "English catalyst",
++          url: "https://example.com/en",
++          icon,
++        },
++        fr: {
++          lead: "Texte français",
++          catalyst: "Continuer",
++          url: "https://example.com/fr",
++          icon,
++        },
++      },
++    },
++  ];
++  const [link] = assembleLinks(mixedCatalog, "es", undefined);
++  assert.equal(link.lead, "English lead");
++  assert.equal(link.catalyst, "English catalyst");
++  assert.equal(link.url, "https://example.com/en");
++  assert.equal(link.leadLanguage, "en");
++  assert.equal(link.language, "es");
++});
++
++test("a target with no English translation still throws", () => {
++  const spanishOnly = [
++    {
++      id: "solo",
++      translations: {
++        es: {
++          lead: "Solo español",
++          catalyst: "Continuar",
++          url: "https://example.com/solo",
++          icon,
++        },
++      },
++    },
++  ];
++  assert.throws(() => assembleLinks(spanishOnly, "en", undefined));
++});
++
++test("existing link fields stay present for JSON consumers", () => {
++  const [link] = assembleLinks(targets, "es", undefined);
++  for (const key of ["id", "language", "lead", "catalyst", "url", "graphic"]) {
++    assert.equal(Object.hasOwn(link, key), true);
++  }
++  assert.equal(typeof link.graphic, "string");
++  assert.equal(link.graphic.includes("<svg"), true);
++});
++
++test("Google Analytics parameters are still appended, and an invalid URL is returned unchanged", () => {
++  const hostDef = { id: "cdph_wic_elig" };
++  const withAnalytics = [
++    {
++      id: "wic",
++      translations: {
++        en: {
++          lead: "Cash aid",
++          catalyst: "How to get WIC",
++          url: "https://myfamily.wic.ca.gov/Home/HowCanIGetWIC",
++          icon,
++          analytics: "ga",
++        },
++      },
++    },
++  ];
++  const [tracked] = assembleLinks(withAnalytics, "en", hostDef);
++  assert.equal(
++    tracked.url,
++    "https://myfamily.wic.ca.gov/Home/HowCanIGetWIC?utm_source=cdph_wic_elig&utm_medium=referral&utm_campaign=odibr"
++  );
++
++  const invalid = [
++    {
++      id: "bad",
++      translations: {
++        en: {
++          lead: "Lead",
++          catalyst: "Go",
++          url: "not a url",
++          icon,
++          analytics: "ga",
++        },
++      },
++    },
++  ];
++  const [bad] = assembleLinks(invalid, "en", hostDef);
++  assert.equal(bad.url, "not a url");
++  assert.equal(bad.urlLanguage, "en");
++
++  const missingUrl = [
++    {
++      id: "empty",
++      translations: {
++        en: {
++          lead: "Lead",
++          catalyst: "Go",
++          url: "",
++          icon,
++          analytics: "",
++        },
++      },
++    },
++  ];
++  const [empty] = assembleLinks(missingUrl, "es", undefined);
++  assert.equal(empty.url, "");
++  assert.equal(empty.urlLanguage, null);
++});
++
++test("snippet ranking is unchanged, and the chosen snippet language is recorded", () => {
++  const result = assembleSnippets(snippets, "es", undefined);
++  assert.equal(result.header, "Consulte si es elegible");
++  assert.equal(result.headerLanguage, "es");
++  assert.equal(result.tagline, "You might be able to get:");
++  assert.equal(result.taglineLanguage, "en");
++  assert.equal(result.experimentName, "2023-08-01-resume-tracking");
++  assert.equal(result.experimentNameLanguage, "en");
++});
++
++test("HTML marks fallback English text and does not claim a destination language", () => {
++  const links = assembleLinks(targets, "es", undefined);
++  const html = generateHtml(htmlData(links), undefined);
++  assert.match(html, /<h2 lang="es">Consulte si es elegible<\/h2>/);
++  assert.match(
++    html,
++    /<span class="lead" lang="en">Help for people affected by the Los Angeles fires<span class="language-note" lang="en">English<\/span><\/span>/
++  );
++  assert.match(
++    html,
++    /<a class="catalyst" lang="en" href="https:\/\/www.ca.gov\/lafires\/"/
++  );
++  assert.match(
++    html,
++    /<span class="lead" lang="es">Créditos fiscales para trabajadores<\/span>/
++  );
++  assert.equal(html.includes("hreflang="), false);
++  assert.equal(html.includes('lang="mixed"'), false);
++  assert.equal(html.includes('lang="en" href="https://example.com/partial-en"'), false);
++});
++
++test("the catalyst anchor text stays free of the language note", () => {
++  const links = assembleLinks(targets, "es", undefined);
++  const html = generateHtml(htmlData(links), undefined);
++  const anchors = [...html.matchAll(/<a class="catalyst"[\s\S]*?<\/a>/g)].map(
++    (match) => match[0]
++  );
++  assert.equal(anchors.length, 3);
++  for (const anchor of anchors) {
++    assert.equal(anchor.includes("language-note"), false);
++    assert.equal(anchor.includes("English"), false);
++  }
++  assert.match(
++    html,
++    /Cómo solicitar<span class="open-icon" aria-hidden="true">/
++  );
++});
++
++test("zh-Hans is a valid lang value, and an unknown tag is omitted", () => {
++  const chinese = [
++    {
++      id: "zh",
++      translations: {
++        en: englishCard,
++        "zh-Hans": {
++          lead: "火灾援助",
++          catalyst: "如何申请",
++          url: "https://example.com/zh",
++          icon,
++        },
++      },
++    },
++  ];
++  const links = assembleLinks(chinese, "zh-Hans", undefined);
++  assert.equal(links[0].leadLanguage, "zh-Hans");
++  const html = generateHtml(
++    htmlData(links, {
++      header: "查看资格",
++      headerLanguage: "zh-Hans",
++      language: { query: "zh-Hans", selection: "zh-Hans" },
++    }),
++    undefined
++  );
++  assert.match(html, /<h2 lang="zh-Hans">查看资格<\/h2>/);
++  assert.match(html, /<span class="lead" lang="zh-Hans">火灾援助<\/span>/);
++
++  const unknown = generateHtml(
++    htmlData(
++      [
++        {
++          ...links[0],
++          leadLanguage: "not a tag",
++          catalystLanguage: "not a tag",
++          language: "es",
++        },
++      ],
++      { header: "查看资格", headerLanguage: "not a tag" }
++    ),
++    undefined
++  );
++  assert.equal(unknown.includes('lang="not a tag"'), false);
++  assert.match(unknown, /<h2>查看资格<\/h2>/);
++});
++
++test("templates still render when the new language fields are absent", () => {
++  const html = generateHtml(
++    {
++      header: "Check if you are eligible",
++      links: [
++        {
++          id: "lafires",
++          language: "en",
++          lead: englishCard.lead,
++          catalyst: englishCard.catalyst,
++          url: englishCard.url,
++          graphic: "",
++        },
++      ],
++      experimentName: "2023-08-01-resume-tracking",
++      experimentVariation: "lafires",
++      host: { query: "https://example.ca.gov/page", selection: "null" },
++      language: { query: "en", selection: "en" },
++    },
++    undefined
++  );
++  assert.match(html, /<h2>Check if you are eligible<\/h2>/);
++  assert.match(html, /<span class="lead">Help for people affected by the Los Angeles fires<\/span>/);
++  assert.equal(html.includes('class="language-note"'), false);
++});

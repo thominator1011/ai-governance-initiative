@@ -1,0 +1,810 @@
+diff --git a/core/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummary.java b/core/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummary.java
+index eb14ce8..ef01684 100644
+--- a/core/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummary.java
++++ b/core/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummary.java
+@@ -95,6 +95,12 @@ public class JsonReportSummary {
+    */
+   public final List<String> gtfsFeatures;
+ 
++  /**
++   * Files that failed to parse some rows ({@code UNPARSABLE_ROWS}). Empty when every present file
++   * parsed, or {@code null} when feed metadata was not available.
++   */
++  public final List<String> unparsableFiles;
++
+   /**
+    * Creates a summary without performance metrics. Kept so that code built against earlier versions
+    * of the validator still compiles.
+@@ -135,7 +141,8 @@ public class JsonReportSummary {
+         memoryUsageRecords,
+         null,
+         jsonReportCounts,
+-        gtfsFeatures);
++        gtfsFeatures,
++        null);
+   }
+ 
+   public JsonReportSummary(
+@@ -157,6 +164,48 @@ public class JsonReportSummary {
+       ValidationPerformanceMetrics performanceMetrics,
+       JsonReportCounts jsonReportCounts,
+       List<String> gtfsFeatures) {
++    this(
++        validatorVersion,
++        validatedAt,
++        gtfsInput,
++        threads,
++        outputDirectory,
++        systemErrorsReportName,
++        validationReportName,
++        htmlReportName,
++        countryCode,
++        dateForValidation,
++        feedInfo,
++        agencies,
++        files,
++        validationTimeSeconds,
++        memoryUsageRecords,
++        performanceMetrics,
++        jsonReportCounts,
++        gtfsFeatures,
++        null);
++  }
++
++  public JsonReportSummary(
++      String validatorVersion,
++      String validatedAt,
++      String gtfsInput,
++      int threads,
++      String outputDirectory,
++      String systemErrorsReportName,
++      String validationReportName,
++      String htmlReportName,
++      String countryCode,
++      String dateForValidation,
++      JsonReportFeedInfo feedInfo,
++      List<JsonReportAgencyMetadata> agencies,
++      Set<String> files,
++      Double validationTimeSeconds,
++      List<MemoryUsage> memoryUsageRecords,
++      ValidationPerformanceMetrics performanceMetrics,
++      JsonReportCounts jsonReportCounts,
++      List<String> gtfsFeatures,
++      List<String> unparsableFiles) {
+     this.validatorVersion = validatorVersion;
+     this.validatedAt = validatedAt;
+     this.gtfsInput = gtfsInput;
+@@ -175,5 +224,6 @@ public class JsonReportSummary {
+     this.performanceMetrics = performanceMetrics;
+     this.jsonReportCounts = jsonReportCounts;
+     this.gtfsFeatures = gtfsFeatures;
++    this.unparsableFiles = unparsableFiles;
+   }
+ }
+diff --git a/docs/ACCEPTANCE_TESTS.md b/docs/ACCEPTANCE_TESTS.md
+index 47a9d47..b747366 100644
+--- a/docs/ACCEPTANCE_TESTS.md
++++ b/docs/ACCEPTANCE_TESTS.md
+@@ -38,7 +38,8 @@ reports are gathered in a single folder (`output`) and compared - the percentage
+ is output to the console.  The final acceptance test report is output at `acceptance_report.json`.
+ It includes a summary of both new notice types and dropped notice types.  It also contains a list of
+ "corrupted" sources: sources that could not be taken into account while generating the acceptance test 
+-report because of I/O errors, or missing file.  
++report because of I/O errors, or missing file. The same report lists feeds whose latest validation
++found unparsable rows, grouped by file, so maintainers can see how common those parse failures are.
+ 
+ To finish with, a comment that sums up the acceptance test result is issued on the PR.
+ 
+@@ -95,6 +96,16 @@ Example output:
+     "aboveThreshold": false,
+     "corruptedSourcesCount": 2,
+     "maxPercentageCorruptedSources": 2
++  },
++  "unparsableRows": {
++    "feedCount": 1,
++    "feeds": [
++      {
++        "sourceId": "source-id-3",
++        "sourceUrl": "url to the latest version of the dataset issued by source-id-3",
++        "files": ["stop_times.txt"]
++      }
++    ]
+   }
+ }
+ ```
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java
+index 3057cf5..fc3fb1a 100644
+--- a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java
+@@ -61,7 +61,8 @@ public class JsonReportSummaryGenerator {
+                     .filter(Map.Entry::getValue)
+                     .map(Map.Entry::getKey)
+                     .map(FeatureMetadata::getFeatureName)
+-                    .collect(Collectors.toList()));
++                    .collect(Collectors.toList()),
++            feedMetadata != null ? feedMetadata.unparsableFiles() : null);
+ 
+     if (config == null) {
+       logger.atSevere().log(
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java
+index 58b8ce6..11e678c 100644
+--- a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java
+@@ -832,6 +832,24 @@ public class FeedMetadata {
+     this.tableMetaData = tableMetaData;
+   }
+ 
++  /**
++   * Files whose table status is {@link TableStatus#UNPARSABLE_ROWS}: headers parsed, but at least
++   * one row could not be parsed.
++   */
++  public List<String> unparsableFiles() {
++    List<String> files = new ArrayList<>();
++    if (tableMetaData == null) {
++      return files;
++    }
++    for (TableMetadata table : tableMetaData.values()) {
++      if (table.getTableStatus() == TableStatus.UNPARSABLE_ROWS) {
++        files.add(table.getFilename());
++      }
++    }
++    Collections.sort(files);
++    return files;
++  }
++
+   public void setFilenames(ImmutableSortedSet<String> filenames) {
+     this.filenames = filenames;
+   }
+diff --git a/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadataTest.java b/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadataTest.java
+index c609b13..06e696d 100644
+--- a/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadataTest.java
++++ b/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadataTest.java
+@@ -1045,6 +1045,43 @@ public class FeedMetadataTest {
+             GtfsLocationGroupsTableDescriptor.class, GtfsStopTimeTableDescriptor.class));
+   }
+ 
++  @Test
++  public void unparsableFiles_listsTablesWithUnparsableRows() {
++    FeedMetadata metadata = new FeedMetadata();
++    metadata.setTableMetaData(
++        java.util.Map.of(
++            "stops.txt",
++            new TableMetadata("stops.txt", TableStatus.PARSABLE_HEADERS_AND_ROWS, 3),
++            "shapes.txt",
++            new TableMetadata("shapes.txt", TableStatus.UNPARSABLE_ROWS, 0),
++            "stop_times.txt",
++            new TableMetadata("stop_times.txt", TableStatus.UNPARSABLE_ROWS, 0),
++            "agency.txt",
++            new TableMetadata("agency.txt", TableStatus.MISSING_FILE, 0)));
++
++    assertThat(metadata.unparsableFiles())
++        .containsExactly("shapes.txt", "stop_times.txt")
++        .inOrder();
++  }
++
++  @Test
++  public void unparsableFiles_emptyWhenNoTableHasUnparsableRows() {
++    FeedMetadata metadata = new FeedMetadata();
++    metadata.setTableMetaData(
++        java.util.Map.of(
++            "stops.txt",
++            new TableMetadata("stops.txt", TableStatus.PARSABLE_HEADERS_AND_ROWS, 3),
++            "agency.txt",
++            new TableMetadata("agency.txt", TableStatus.INVALID_HEADERS, 0)));
++
++    assertThat(metadata.unparsableFiles()).isEmpty();
++  }
++
++  @Test
++  public void unparsableFiles_emptyWhenTableMetadataIsMissing() {
++    assertThat(new FeedMetadata().unparsableFiles()).isEmpty();
++  }
++
+   @Test
+   public void omitsFixedStopsDemandResponseTransitFeatureWhenStopTimesWithNoLocationGroupId()
+       throws IOException, InterruptedException {
+diff --git a/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/JsonReportSummaryGeneratorTest.java b/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/JsonReportSummaryGeneratorTest.java
+index c8695f9..0ef9fe2 100644
+--- a/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/JsonReportSummaryGeneratorTest.java
++++ b/main/src/test/java/org/mobilitydata/gtfsvalidator/reportsummary/model/JsonReportSummaryGeneratorTest.java
+@@ -12,6 +12,7 @@ import java.nio.file.Path;
+ import java.time.LocalDate;
+ import java.util.ArrayList;
+ import java.util.Arrays;
++import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+ import org.junit.Test;
+@@ -93,6 +94,7 @@ public class JsonReportSummaryGeneratorTest {
+             new FeatureMetadata("Feature2", null),
+             true);
+     feedMetadata.validationTimeSeconds = 100.0;
++    when(feedMetadata.unparsableFiles()).thenReturn(List.of());
+     return feedMetadata;
+   }
+ 
+@@ -143,11 +145,25 @@ public class JsonReportSummaryGeneratorTest {
+             + "{\"name\":\"agency1\",\"url\":\"some URL 1\",\"phone\":\"phone1\",\"email\":\"email1\", \"timezone\":\"America/Los_Angeles\"}],"
+             + "\"files\":[\"file1\",\"file2\"],"
+             + "\"counts\":{\"Shapes\":1,\"Trips\":2},"
+-            + "\"gtfsFeatures\":[\"Feature2\"]}";
++            + "\"gtfsFeatures\":[\"Feature2\"],"
++            + "\"unparsableFiles\":[]}";
+ 
+     assertEquals(JsonParser.parseString(expected), gson.toJsonTree(summaryGenerator.summary));
+   }
+ 
++  @Test
++  public void withFeedMetadataIncludesUnparsableFiles() throws Exception {
++    FeedMetadata feedMetadata = generateFeedMetaData();
++    when(feedMetadata.unparsableFiles()).thenReturn(List.of("agency.txt", "stop_times.txt"));
++    JsonReportSummaryGenerator summaryGenerator =
++        new JsonReportSummaryGenerator(
++            feedMetadata, generateValidationRunnerConfig(), versionInfo, "now");
++
++    assertEquals(
++        JsonParser.parseString("[\"agency.txt\",\"stop_times.txt\"]"),
++        gson.toJsonTree(summaryGenerator.summary).getAsJsonObject().get("unparsableFiles"));
++  }
++
+   @Test
+   public void reportUsesOriginalGtfsSourceWhenAvailable() throws Exception {
+     ValidationRunnerConfig.Builder builder = ValidationRunnerConfig.builder();
+@@ -190,7 +206,8 @@ public class JsonReportSummaryGeneratorTest {
+             + "{\"name\":\"agency1\",\"url\":\"some URL 1\",\"phone\":\"phone1\",\"email\":\"email1\",\"timezone\":\"America/Los_Angeles\"}],"
+             + "\"files\":[\"file1\",\"file2\"],"
+             + "\"counts\":{\"Shapes\":1,\"Trips\":2},"
+-            + "\"gtfsFeatures\":[\"Feature2\"]}";
++            + "\"gtfsFeatures\":[\"Feature2\"],"
++            + "\"unparsableFiles\":[]}";
+ 
+     assertEquals(JsonParser.parseString(expected), gson.toJsonTree(summaryGenerator.summary));
+   }
+diff --git a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparator.java b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparator.java
+index 64fd00c..b99521d 100644
+--- a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparator.java
++++ b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparator.java
+@@ -13,6 +13,7 @@ import org.mobilitydata.gtfsvalidator.notice.SeverityLevel;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.io.ChangedNoticesCollector;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.io.CorruptedSourcesCollector;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.io.OutOfMemorySourcesCollector;
++import org.mobilitydata.gtfsvalidator.outputcomparator.io.UnparsableRowsCollector;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.io.ValidationPerformanceCollector;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.model.FeedRun;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.model.SourceUrlContainer;
+@@ -77,6 +78,7 @@ public class ValidationReportComparator {
+         new OutOfMemorySourcesCollector(args.getPercentCorruptedSourcesThreshold());
+     ValidationPerformanceCollector validationPerformanceCollector =
+         new ValidationPerformanceCollector();
++    UnparsableRowsCollector unparsableRowsCollector = new UnparsableRowsCollector();
+ 
+     for (File file : reportDirs) {
+       String sourceId = file.getName();
+@@ -104,6 +106,9 @@ public class ValidationReportComparator {
+         oomSources.addOomSource(sourceId, refOom, latestOom);
+         continue;
+       }
++      // Unparsable-row reporting uses the latest report when it exists, including sources that
++      // later fail the notice comparison because the reference report is missing or unreadable.
++      unparsableRowsCollector.addLatestReport(sourceId, sourceUrl, latestReportPath);
+       corruptedSources.addSource();
+       // in case a validation report does not exist for a sourceId we add the sourceId to
+       // the list of corrupted sources
+@@ -165,7 +170,8 @@ public class ValidationReportComparator {
+             newInfoNotices.getChangedNotices(),
+             droppedInfoNotices.getChangedNotices(),
+             corruptedSources.toReport(),
+-            validationPerformanceCollector.toReport());
++            validationPerformanceCollector.toReport(),
++            unparsableRowsCollector.toReport());
+ 
+     boolean failure =
+         !args.isReportOnly()
+@@ -190,6 +196,7 @@ public class ValidationReportComparator {
+             corruptedSources,
+             oomSources,
+             validationPerformanceCollector,
++            unparsableRowsCollector,
+             args);
+ 
+     return Result.create(report, reportSummaryString, failure);
+@@ -266,6 +273,7 @@ public class ValidationReportComparator {
+       CorruptedSourcesCollector corruptedSources,
+       OutOfMemorySourcesCollector oomSources,
+       ValidationPerformanceCollector validationPerformanceCollector,
++      UnparsableRowsCollector unparsableRowsCollector,
+       Arguments args) {
+     StringBuilder b = new StringBuilder();
+     b.append("## \uD83D\uDCDD Acceptance Test Report\n");
+@@ -308,6 +316,7 @@ public class ValidationReportComparator {
+         .append("\n\n");
+     b.append(corruptedSources.generateLogString()).append("\n").append("\n");
+     b.append(oomSources.generateLogString(args.isReportOnly())).append("\n").append("\n");
++    b.append(unparsableRowsCollector.generateLogString()).append("\n").append("\n");
+     b.append(validationPerformanceCollector.generateLogString()).append("\n");
+     return b.toString();
+   }
+diff --git a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/io/UnparsableRowsCollector.java b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/io/UnparsableRowsCollector.java
+new file mode 100644
+index 0000000..5be8a43
+--- /dev/null
++++ b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/io/UnparsableRowsCollector.java
+@@ -0,0 +1,104 @@
++package org.mobilitydata.gtfsvalidator.outputcomparator.io;
++
++import com.google.gson.JsonArray;
++import com.google.gson.JsonElement;
++import com.google.gson.JsonObject;
++import com.google.gson.JsonParser;
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Set;
++import java.util.TreeMap;
++import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.UnparsableFileFeed;
++import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.UnparsableRowsSummary;
++
++/**
++ * Collects feeds whose latest validation report lists files with {@code UNPARSABLE_ROWS}.
++ *
++ * <p>The source of truth is {@code summary.unparsableFiles} in the validation report. Notice
++ * samples are truncated, so they cannot be used to recover the full set of files.
++ */
++public class UnparsableRowsCollector {
++
++  private final TreeMap<String, UnparsableFileFeed> feeds = new TreeMap<>();
++
++  public void addLatestReport(String sourceId, String sourceUrl, Path latestReportPath) {
++    List<String> files = readUnparsableFiles(latestReportPath);
++    if (files.isEmpty()) {
++      feeds.remove(sourceId);
++    } else {
++      feeds.put(sourceId, UnparsableFileFeed.create(sourceId, sourceUrl, files));
++    }
++  }
++
++  public UnparsableRowsSummary toReport() {
++    return UnparsableRowsSummary.create(feeds.size(), new ArrayList<>(feeds.values()));
++  }
++
++  public String generateLogString() {
++    StringBuilder b = new StringBuilder();
++    b.append("### Unparsable rows\n");
++    if (feeds.isEmpty()) {
++      b.append("No feeds had unparsable rows.\n");
++      return b.toString();
++    }
++    b.append(
++        String.format(
++            "<details>\n<summary><strong>%d feed(s) had unparsable rows.</strong></summary>\n\n",
++            feeds.size()));
++    b.append("| Dataset | Files |\n");
++    b.append("|---------|-------|\n");
++    for (UnparsableFileFeed feed : feeds.values()) {
++      b.append("| ")
++          .append(feed.sourceId())
++          .append(" | ")
++          .append(String.join(", ", feed.files()))
++          .append(" |\n");
++    }
++    b.append("\n</details>");
++    return b.toString();
++  }
++
++  static List<String> readUnparsableFiles(Path reportPath) {
++    if (!Files.exists(reportPath)) {
++      return List.of();
++    }
++    try {
++      JsonObject root = JsonParser.parseString(Files.readString(reportPath)).getAsJsonObject();
++      if (!root.has("summary") || !root.get("summary").isJsonObject()) {
++        return List.of();
++      }
++      JsonObject summary = root.getAsJsonObject("summary");
++      if (!summary.has("unparsableFiles") || !summary.get("unparsableFiles").isJsonArray()) {
++        return List.of();
++      }
++      return sortedUnique(jsonStringArray(summary.getAsJsonArray("unparsableFiles")));
++    } catch (IOException | RuntimeException e) {
++      return List.of();
++    }
++  }
++
++  private static List<String> jsonStringArray(JsonArray array) {
++    List<String> values = new ArrayList<>();
++    for (JsonElement element : array) {
++      if (element.isJsonPrimitive()) {
++        values.add(element.getAsString());
++      }
++    }
++    return values;
++  }
++
++  private static List<String> sortedUnique(Iterable<String> values) {
++    Set<String> unique = new LinkedHashSet<>();
++    for (String value : values) {
++      unique.add(value);
++    }
++    List<String> sorted = new ArrayList<>(unique);
++    Collections.sort(sorted);
++    return sorted;
++  }
++}
+diff --git a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/AcceptanceReport.java b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/AcceptanceReport.java
+index 3412c0e..84fb0ea 100644
+--- a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/AcceptanceReport.java
++++ b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/AcceptanceReport.java
+@@ -23,6 +23,8 @@ public abstract class AcceptanceReport {
+ 
+   public abstract List<ValidationPerformance> validationPerformance();
+ 
++  public abstract UnparsableRowsSummary unparsableRows();
++
+   public static AcceptanceReport create(
+       List<ChangedNotice> newErrors,
+       List<ChangedNotice> droppedErrors,
+@@ -31,7 +33,8 @@ public abstract class AcceptanceReport {
+       List<ChangedNotice> newInfoNotices,
+       List<ChangedNotice> droppedInfoNotices,
+       CorruptedSources corruptedSources,
+-      List<ValidationPerformance> validationPerformance) {
++      List<ValidationPerformance> validationPerformance,
++      UnparsableRowsSummary unparsableRows) {
+     return new AutoValue_AcceptanceReport(
+         newErrors,
+         droppedErrors,
+@@ -40,6 +43,7 @@ public abstract class AcceptanceReport {
+         newInfoNotices,
+         droppedInfoNotices,
+         corruptedSources,
+-        validationPerformance);
++        validationPerformance,
++        unparsableRows);
+   }
+ }
+diff --git a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/UnparsableFileFeed.java b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/UnparsableFileFeed.java
+new file mode 100644
+index 0000000..dd8d676
+--- /dev/null
++++ b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/UnparsableFileFeed.java
+@@ -0,0 +1,18 @@
++package org.mobilitydata.gtfsvalidator.outputcomparator.model.report;
++
++import com.google.auto.value.AutoValue;
++import java.util.List;
++
++/** One acceptance-test feed and the files that had unparsable rows. */
++@AutoValue
++public abstract class UnparsableFileFeed {
++  public abstract String sourceId();
++
++  public abstract String sourceUrl();
++
++  public abstract List<String> files();
++
++  public static UnparsableFileFeed create(String sourceId, String sourceUrl, List<String> files) {
++    return new AutoValue_UnparsableFileFeed(sourceId, sourceUrl, files);
++  }
++}
+diff --git a/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/UnparsableRowsSummary.java b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/UnparsableRowsSummary.java
+new file mode 100644
+index 0000000..1aff293
+--- /dev/null
++++ b/output-comparator/src/main/java/org/mobilitydata/gtfsvalidator/outputcomparator/model/report/UnparsableRowsSummary.java
+@@ -0,0 +1,16 @@
++package org.mobilitydata.gtfsvalidator.outputcomparator.model.report;
++
++import com.google.auto.value.AutoValue;
++import java.util.List;
++
++/** Feeds in the latest acceptance-test run that had unparsable rows, grouped by file. */
++@AutoValue
++public abstract class UnparsableRowsSummary {
++  public abstract int feedCount();
++
++  public abstract List<UnparsableFileFeed> feeds();
++
++  public static UnparsableRowsSummary create(int feedCount, List<UnparsableFileFeed> feeds) {
++    return new AutoValue_UnparsableRowsSummary(feedCount, feeds);
++  }
++}
+diff --git a/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparatorTest.java b/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparatorTest.java
+index 38025aa..dacc5ce 100644
+--- a/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparatorTest.java
++++ b/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/cli/ValidationReportComparatorTest.java
+@@ -29,6 +29,7 @@ import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.AcceptanceRe
+ import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.AffectedSource;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.ChangedNotice;
+ import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.CorruptedSources;
++import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.UnparsableFileFeed;
+ 
+ public class ValidationReportComparatorTest {
+ 
+@@ -106,6 +107,53 @@ public class ValidationReportComparatorTest {
+     assertThat(corruptedSources.sourceIdCount()).isEqualTo(4);
+     assertThat(corruptedSources.corruptedSourcesCount()).isEqualTo(1);
+     assertThat(corruptedSources.corruptedSources()).containsExactly("feed-id-c");
++    assertThat(report.unparsableRows().feedCount()).isEqualTo(0);
++    assertThat(report.unparsableRows().feeds()).isEmpty();
++  }
++
++  @Test
++  public void unparsableRows_areGroupedByFeedAndFile() throws IOException {
++    Arguments args = defaultArgs();
++    File clean =
++        constructBeforeAndAfterReports(
++            "feed-id-a",
++            ImmutableList.of(new MissingRequiredFileNotice("a.txt")),
++            ImmutableList.of(new MissingRequiredFileNotice("a.txt")));
++    File unparsable =
++        constructBeforeAndAfterReports(
++            "feed-id-b",
++            ImmutableList.of(new MissingRequiredFileNotice("a.txt")),
++            ImmutableList.of(new MissingRequiredFileNotice("a.txt")));
++    writeUnparsableLatestReport(
++        unparsable.toPath().resolve(LATEST_REPORT_NAME), "stop_times.txt", "shapes.txt");
++    File corruptedLatestOnly = new File(reportsDir.getRoot(), "feed-id-c");
++    corruptedLatestOnly.mkdirs();
++    writeUnparsableLatestReport(
++        corruptedLatestOnly.toPath().resolve(LATEST_REPORT_NAME), "agency.txt");
++
++    SourceUrlContainer sourceUrlContainer =
++        new SourceUrlContainer(
++            ImmutableMap.of(
++                "feed-id-a", "url-a",
++                "feed-id-b", "url-b",
++                "feed-id-c", "url-c"));
++
++    Result result =
++        new ValidationReportComparator()
++            .compareValidationRuns(
++                args, ImmutableList.of(clean, unparsable, corruptedLatestOnly), sourceUrlContainer);
++
++    assertThat(result.report().unparsableRows().feedCount()).isEqualTo(2);
++    assertThat(result.report().unparsableRows().feeds())
++        .containsExactly(
++            UnparsableFileFeed.create(
++                "feed-id-b", "url-b", ImmutableList.of("shapes.txt", "stop_times.txt")),
++            UnparsableFileFeed.create("feed-id-c", "url-c", ImmutableList.of("agency.txt")))
++        .inOrder();
++    assertThat(result.reportSummary()).contains("2 feed(s) had unparsable rows.");
++    assertThat(result.reportSummary()).contains("| feed-id-b | shapes.txt, stop_times.txt |");
++    assertThat(result.reportSummary()).contains("| feed-id-c | agency.txt |");
++    assertThat(result.report().corruptedSources().corruptedSources()).containsExactly("feed-id-c");
+   }
+ 
+   @Test
+@@ -168,6 +216,8 @@ public class ValidationReportComparatorTest {
+                 + "0 out of 2 sources (~0 %) are corrupted.\n\n\n\n"
+                 + "### 💾 Out of Memory Check\n"
+                 + "No datasets experienced an OutOfMemoryError.\n\n\n"
++                + "### Unparsable rows\n"
++                + "No feeds had unparsable rows.\n\n\n"
+                 + "### ⏱️ Performance Assessment\n\n"
+                 + "No performance data to compare.\n\n");
+   }
+@@ -613,4 +663,18 @@ public class ValidationReportComparatorTest {
+         reportDir.resolve(LATEST_REPORT_NAME));
+     return reportDir.toFile();
+   }
++
++  private static void writeUnparsableLatestReport(Path latestReport, String... files)
++      throws IOException {
++    com.google.gson.JsonObject root = new com.google.gson.JsonObject();
++    com.google.gson.JsonObject summary = new com.google.gson.JsonObject();
++    com.google.gson.JsonArray fileArray = new com.google.gson.JsonArray();
++    for (String file : files) {
++      fileArray.add(file);
++    }
++    summary.add("unparsableFiles", fileArray);
++    root.add("summary", summary);
++    root.add("notices", new com.google.gson.JsonArray());
++    Files.writeString(latestReport, root.toString());
++  }
+ }
+diff --git a/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/io/UnparsableRowsCollectorTest.java b/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/io/UnparsableRowsCollectorTest.java
+new file mode 100644
+index 0000000..d01cbd5
+--- /dev/null
++++ b/output-comparator/src/test/java/org/mobilitydata/gtfsvalidator/outputcomparator/io/UnparsableRowsCollectorTest.java
+@@ -0,0 +1,132 @@
++package org.mobilitydata.gtfsvalidator.outputcomparator.io;
++
++import static com.google.common.truth.Truth.assertThat;
++
++import com.google.gson.Gson;
++import com.google.gson.JsonArray;
++import com.google.gson.JsonObject;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++import org.junit.Rule;
++import org.junit.Test;
++import org.junit.rules.TemporaryFolder;
++import org.mobilitydata.gtfsvalidator.notice.InvalidFloatNotice;
++import org.mobilitydata.gtfsvalidator.notice.MissingRequiredFileNotice;
++import org.mobilitydata.gtfsvalidator.notice.NoticeContainer;
++import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.UnparsableFileFeed;
++import org.mobilitydata.gtfsvalidator.outputcomparator.model.report.UnparsableRowsSummary;
++
++public class UnparsableRowsCollectorTest {
++
++  @Rule public final TemporaryFolder folder = new TemporaryFolder();
++
++  @Test
++  public void summaryUnparsableFiles_areGroupedByFeed() throws IOException {
++    Path report = folder.newFile("latest.json").toPath();
++    JsonObject root = new JsonObject();
++    JsonObject summary = new JsonObject();
++    JsonArray files = new JsonArray();
++    files.add("stop_times.txt");
++    files.add("shapes.txt");
++    summary.add("unparsableFiles", files);
++    root.add("summary", summary);
++    root.add("notices", new JsonArray());
++    writeJson(root, report);
++
++    UnparsableRowsCollector collector = new UnparsableRowsCollector();
++    collector.addLatestReport("mdb-1", "https://example.test/1.zip", report);
++
++    UnparsableRowsSummary result = collector.toReport();
++    assertThat(result.feedCount()).isEqualTo(1);
++    assertThat(result.feeds())
++        .containsExactly(
++            UnparsableFileFeed.create(
++                "mdb-1", "https://example.test/1.zip", List.of("shapes.txt", "stop_times.txt")));
++    assertThat(collector.generateLogString()).contains("mdb-1");
++    assertThat(collector.generateLogString()).contains("shapes.txt, stop_times.txt");
++  }
++
++  @Test
++  public void missingSummaryField_doesNotInferFilesFromNotices() throws IOException {
++    Path report = folder.newFile("latest.json").toPath();
++    NoticeContainer notices = new NoticeContainer();
++    notices.addValidationNotice(
++        new InvalidFloatNotice("stop_times.txt", 4, "shape_dist_traveled", "x"));
++    notices.addValidationNotice(new MissingRequiredFileNotice("feed_info.txt"));
++    writeJson(notices.exportValidationNotices(), report);
++
++    UnparsableRowsCollector collector = new UnparsableRowsCollector();
++    collector.addLatestReport("mdb-2", "https://example.test/2.zip", report);
++
++    assertThat(collector.toReport().feedCount()).isEqualTo(0);
++  }
++
++  @Test
++  public void duplicateFilesAndRepeatedFeed_areDeduplicated() throws IOException {
++    Path first = folder.newFile("first.json").toPath();
++    Path second = folder.newFile("second.json").toPath();
++    writeUnparsableReport(first, "stop_times.txt", "stop_times.txt", "shapes.txt");
++    writeUnparsableReport(second, "agency.txt");
++
++    UnparsableRowsCollector collector = new UnparsableRowsCollector();
++    collector.addLatestReport("mdb-4", "https://example.test/4.zip", first);
++    collector.addLatestReport("mdb-4", "https://example.test/4.zip", second);
++    collector.addLatestReport("mdb-5", "https://example.test/5.zip", first);
++
++    UnparsableRowsSummary result = collector.toReport();
++    assertThat(result.feedCount()).isEqualTo(2);
++    assertThat(result.feeds())
++        .containsExactly(
++            UnparsableFileFeed.create("mdb-4", "https://example.test/4.zip", List.of("agency.txt")),
++            UnparsableFileFeed.create(
++                "mdb-5", "https://example.test/5.zip", List.of("shapes.txt", "stop_times.txt")))
++        .inOrder();
++  }
++
++  @Test
++  public void missingReport_isOmitted() {
++    UnparsableRowsCollector collector = new UnparsableRowsCollector();
++    collector.addLatestReport(
++        "mdb-6", "https://example.test/6.zip", folder.getRoot().toPath().resolve("missing.json"));
++
++    assertThat(collector.toReport().feedCount()).isEqualTo(0);
++    assertThat(collector.toReport().feeds()).isEmpty();
++  }
++
++  @Test
++  public void feedWithoutUnparsableRows_isOmitted() throws IOException {
++    Path report = folder.newFile("latest.json").toPath();
++    JsonObject root = new JsonObject();
++    JsonObject summary = new JsonObject();
++    summary.add("unparsableFiles", new JsonArray());
++    root.add("summary", summary);
++    root.add("notices", new JsonArray());
++    writeJson(root, report);
++
++    UnparsableRowsCollector collector = new UnparsableRowsCollector();
++    collector.addLatestReport("mdb-3", "https://example.test/3.zip", report);
++
++    assertThat(collector.toReport().feedCount()).isEqualTo(0);
++    assertThat(collector.generateLogString()).contains("No feeds had unparsable rows.");
++  }
++
++  private static void writeUnparsableReport(Path path, String... files) throws IOException {
++    JsonObject root = new JsonObject();
++    JsonObject summary = new JsonObject();
++    JsonArray fileArray = new JsonArray();
++    for (String file : files) {
++      fileArray.add(file);
++    }
++    summary.add("unparsableFiles", fileArray);
++    root.add("summary", summary);
++    root.add("notices", new JsonArray());
++    writeJson(root, path);
++  }
++
++  private static void writeJson(JsonObject json, Path path) throws IOException {
++    Files.writeString(path, new Gson().toJson(json), StandardCharsets.UTF_8);
++  }
++}
+diff --git a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-droppedNoticeTypes.json b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-droppedNoticeTypes.json
+index 0c30014..26d6876 100644
+--- a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-droppedNoticeTypes.json
++++ b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-droppedNoticeTypes.json
+@@ -36,5 +36,9 @@
+     "percentCorruptedSourcesThreshold": 5.0,
+     "aboveThreshold": false
+   },
+-  "validationPerformance": []
++  "validationPerformance": [],
++  "unparsableRows": {
++    "feedCount": 0,
++    "feeds": []
++  }
+ }
+\ No newline at end of file
+diff --git a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-newNoticeTypes.json b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-newNoticeTypes.json
+index f139596..595b966 100644
+--- a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-newNoticeTypes.json
++++ b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-newNoticeTypes.json
+@@ -84,5 +84,9 @@
+     "percentCorruptedSourcesThreshold": 5.0,
+     "aboveThreshold": false
+   },
+-  "validationPerformance": []
++  "validationPerformance": [],
++  "unparsableRows": {
++    "feedCount": 0,
++    "feeds": []
++  }
+ }
+\ No newline at end of file
+diff --git a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-noNewNoticeTypes.json b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-noNewNoticeTypes.json
+index e932928..8ba5e75 100644
+--- a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-noNewNoticeTypes.json
++++ b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-noNewNoticeTypes.json
+@@ -12,5 +12,9 @@
+     "percentCorruptedSourcesThreshold": 5.0,
+     "aboveThreshold": false
+   },
+-  "validationPerformance": []
++  "validationPerformance": [],
++  "unparsableRows": {
++    "feedCount": 0,
++    "feeds": []
++  }
+ }
+\ No newline at end of file
+diff --git a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-tooManyCorruptedSources.json b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-tooManyCorruptedSources.json
+index 60db175..1507ae8 100644
+--- a/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-tooManyCorruptedSources.json
++++ b/output-comparator/src/test/resources/org/mobilitydata/gtfsvalidator/outputcomparator/cli/MainTest-tooManyCorruptedSources.json
+@@ -15,5 +15,9 @@
+     "percentCorruptedSourcesThreshold": 2.0,
+     "aboveThreshold": true
+   },
+-  "validationPerformance": []
++  "validationPerformance": [],
++  "unparsableRows": {
++    "feedCount": 0,
++    "feeds": []
++  }
+ }
+\ No newline at end of file

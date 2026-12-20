@@ -1,0 +1,217 @@
+diff --git a/.github/workflows/acceptance_test.yml b/.github/workflows/acceptance_test.yml
+index da87f1f..ccc17bf 100644
+--- a/.github/workflows/acceptance_test.yml
++++ b/.github/workflows/acceptance_test.yml
+@@ -437,9 +437,26 @@ jobs:
+           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+           HEAD_REF: ${{ github.head_ref }}
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++      # Fork pull requests get a read-only GITHUB_TOKEN, so this job cannot comment. The summary
++      # is uploaded here and posted by acceptance_test_comment.yml, which runs on the base
++      # repository after this workflow finishes.
++      - name: Persist the fork PR comment
++        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
++        run: |
++          mkdir -p acceptance-pr-comment
++          cp pr-comment.md acceptance-pr-comment/pr-comment.md
++          printf '%s\n' "${{ github.event.pull_request.number }}" > acceptance-pr-comment/pr_number.txt
++          printf '%s\n' "${{ github.event.pull_request.head.sha }}" > acceptance-pr-comment/head_sha.txt
++      - name: Upload the fork PR comment
++        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
++        uses: actions/upload-artifact@v7.0.2
++        with:
++          name: acceptance-pr-comment
++          path: acceptance-pr-comment
++          if-no-files-found: error
+       # From a file: the comment can exceed the 128 KB limit of an environment variable.
+       - name: Comment Pull Request
+-        if: ${{ always() && github.event_name == 'pull_request' }}
++        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+         uses: peter-evans/create-or-update-comment@v5.0.0
+         with:
+           issue-number: ${{ github.event.pull_request.number }}
+diff --git a/.github/workflows/acceptance_test_comment.yml b/.github/workflows/acceptance_test_comment.yml
+new file mode 100644
+index 0000000..47e18aa
+--- /dev/null
++++ b/.github/workflows/acceptance_test_comment.yml
+@@ -0,0 +1,72 @@
++# Posts the acceptance-test summary on pull requests from forks.
++#
++# The acceptance workflow itself runs on pull_request and executes the proposed validator, so its
++# GITHUB_TOKEN is read-only for fork PRs. This workflow runs after that one finishes, on the base
++# repository, and only downloads the already generated comment. It does not check out or execute
++# code from the fork.
++name: Post acceptance test comment
++
++on:
++  workflow_run:
++    workflows: ["Rule acceptance tests"]
++    types: [completed]
++
++permissions:
++  actions: read
++  contents: read
++  pull-requests: write
++
++jobs:
++  post-fork-comment:
++    if: ${{ github.event.workflow_run.event == 'pull_request' }}
++    runs-on: ubuntu-24.04
++    steps:
++      - name: Download the generated comment
++        id: download
++        continue-on-error: true
++        uses: actions/download-artifact@v8
++        with:
++          name: acceptance-pr-comment
++          path: acceptance-pr-comment
++          github-token: ${{ secrets.GITHUB_TOKEN }}
++          run-id: ${{ github.event.workflow_run.id }}
++      - name: Skip same-repository pull requests
++        if: ${{ steps.download.outcome != 'success' }}
++        run: echo "No fork comment artifact; the acceptance workflow already commented."
++      - name: Check out the trusted comment validator
++        if: ${{ steps.download.outcome == 'success' }}
++        uses: actions/checkout@v7.0.1
++        with:
++          ref: ${{ github.event.repository.default_branch }}
++      - name: Resolve and verify the pull request
++        if: ${{ steps.download.outcome == 'success' }}
++        id: pr
++        env:
++          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          REPOSITORY: ${{ github.repository }}
++        run: |
++          read -r NUMBER HEAD_SHA < <(python3 scripts/validate_acceptance_comment_artifact.py acceptance-pr-comment)
++          INFO=$(gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '{sha:.head.sha,state:.state,fork:(.head.repo.full_name != .base.repo.full_name)}')
++          STATE=$(jq -r .state <<< "$INFO")
++          SHA=$(jq -r .sha <<< "$INFO")
++          FORK=$(jq -r .fork <<< "$INFO")
++          if [ "$STATE" != "open" ]; then
++            echo "pull request $NUMBER is $STATE"
++            exit 1
++          fi
++          if [ "$SHA" != "$HEAD_SHA" ]; then
++            echo "artifact head SHA does not match the current pull request head"
++            exit 1
++          fi
++          if [ "$FORK" != "true" ]; then
++            echo "refusing to comment: pull request is not from a fork"
++            exit 1
++          fi
++          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
++      - name: Comment on the fork pull request
++        if: ${{ steps.download.outcome == 'success' }}
++        uses: peter-evans/create-or-update-comment@v5.0.0
++        with:
++          issue-number: ${{ steps.pr.outputs.number }}
++          body-path: acceptance-pr-comment/pr-comment.md
++          token: ${{ secrets.GITHUB_TOKEN }}
+diff --git a/docs/ACCEPTANCE_TESTS.md b/docs/ACCEPTANCE_TESTS.md
+index 47a9d47..839ef70 100644
+--- a/docs/ACCEPTANCE_TESTS.md
++++ b/docs/ACCEPTANCE_TESTS.md
+@@ -40,7 +40,7 @@ It includes a summary of both new notice types and dropped notice types.  It als
+ "corrupted" sources: sources that could not be taken into account while generating the acceptance test 
+ report because of I/O errors, or missing file.  
+ 
+-To finish with, a comment that sums up the acceptance test result is issued on the PR.
++To finish with, a comment that sums up the acceptance test result is issued on the PR. Pull requests from the same repository are commented by the acceptance workflow. Pull requests from forks upload the comment as an artifact, and [`acceptance_test_comment.yml`](../.github/workflows/acceptance_test_comment.yml) posts it after the acceptance workflow finishes, because a fork `GITHUB_TOKEN` cannot write to the pull request.
+ 
+ Example output:
+ - `acceptance_report.json`
+diff --git a/scripts/validate_acceptance_comment_artifact.py b/scripts/validate_acceptance_comment_artifact.py
+new file mode 100644
+index 0000000..c94d454
+--- /dev/null
++++ b/scripts/validate_acceptance_comment_artifact.py
+@@ -0,0 +1,45 @@
++"""Validate the fork acceptance-comment artifact before it is posted.
++
++The privileged workflow_run job treats the artifact as untrusted input. This
++script checks that the pull-request number and head SHA have the expected
++shape and that a non-empty comment body is present. It does not contact GitHub.
++"""
++
++from __future__ import annotations
++
++import pathlib
++import re
++import sys
++
++PR_NUMBER = re.compile(r"[1-9][0-9]*")
++HEAD_SHA = re.compile(r"[0-9a-f]{40}")
++
++
++def validate(directory: pathlib.Path) -> tuple[str, str]:
++    number = (directory / "pr_number.txt").read_text(encoding="utf-8").strip()
++    head_sha = (directory / "head_sha.txt").read_text(encoding="utf-8").strip()
++    comment = directory / "pr-comment.md"
++    if not PR_NUMBER.fullmatch(number):
++        raise ValueError(f"invalid pull request number: {number!r}")
++    if not HEAD_SHA.fullmatch(head_sha):
++        raise ValueError(f"invalid head SHA: {head_sha!r}")
++    if not comment.is_file() or comment.stat().st_size == 0:
++        raise ValueError("missing acceptance comment body")
++    return number, head_sha
++
++
++def main(argv: list[str]) -> int:
++    if len(argv) != 2:
++        print(f"Usage: {argv[0]} <artifact directory>", file=sys.stderr)
++        return 2
++    try:
++        number, head_sha = validate(pathlib.Path(argv[1]))
++    except (OSError, ValueError) as error:
++        print(error, file=sys.stderr)
++        return 1
++    print(f"{number} {head_sha}")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv))
+diff --git a/scripts/validate_acceptance_comment_artifact_test.py b/scripts/validate_acceptance_comment_artifact_test.py
+new file mode 100644
+index 0000000..2b278ce
+--- /dev/null
++++ b/scripts/validate_acceptance_comment_artifact_test.py
+@@ -0,0 +1,37 @@
++import pathlib
++import tempfile
++import unittest
++
++from validate_acceptance_comment_artifact import validate
++
++
++class ValidateAcceptanceCommentArtifactTest(unittest.TestCase):
++    def write_artifact(self, directory: pathlib.Path, number: str, sha: str, body: str) -> None:
++        (directory / "pr_number.txt").write_text(number, encoding="utf-8")
++        (directory / "head_sha.txt").write_text(sha, encoding="utf-8")
++        (directory / "pr-comment.md").write_text(body, encoding="utf-8")
++
++    def test_valid_artifact(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = pathlib.Path(tmp)
++            sha = "a" * 40
++            self.write_artifact(directory, "1960\n", sha + "\n", "summary\n")
++            self.assertEqual(validate(directory), ("1960", sha))
++
++    def test_rejects_non_numeric_pull_request(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = pathlib.Path(tmp)
++            self.write_artifact(directory, "1960; rm -rf /", "a" * 40, "summary\n")
++            with self.assertRaises(ValueError):
++                validate(directory)
++
++    def test_rejects_empty_comment(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = pathlib.Path(tmp)
++            self.write_artifact(directory, "12", "b" * 40, "")
++            with self.assertRaises(ValueError):
++                validate(directory)
++
++
++if __name__ == "__main__":
++    unittest.main()

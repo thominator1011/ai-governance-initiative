@@ -1,0 +1,165 @@
+diff --git a/transform/models/intermediate/go_vocal/int_govocal_ai_response_label.sql b/transform/models/intermediate/go_vocal/int_govocal_ai_response_label.sql
+index a1efe7c..b23c24a 100644
+--- a/transform/models/intermediate/go_vocal/int_govocal_ai_response_label.sql
++++ b/transform/models/intermediate/go_vocal/int_govocal_ai_response_label.sql
+@@ -69,19 +69,19 @@ classified AS (
+                             || 'position and attitude toward AI as a technology —'
+                             || 'not the emotional tone of their writing.'
+ 
+-                            || 'POS: The respondent views AI as broadly beneficial or more'
++                            || 'pos: The respondent views AI as broadly beneficial or more'
+                             || 'beneficial than harmful and supports'
+                             || 'its development, adoption, or expansion. They may also desire'
+                             || 'less or light government regulation'
+                             || 'of AI, or greater public investment in AI development.'
+ 
+-                            || 'NEG: The respondent views AI as broadly harmful or more harmful'
++                            || 'neg: The respondent views AI as broadly harmful or more harmful'
+                             || 'than good and opposes its development'
+                             || 'adoption, or expansion. They may also desire greater government'
+                             || 'regulation of AI, or divestment from'
+                             || 'and restrictions on AI development.'
+ 
+-                            || 'MIX: The respondent is ambivalent, does not express a clear'
++                            || 'mix: The respondent is ambivalent, does not express a clear'
+                             || 'directional stance, or expresses'
+                             || 'views that are both strongly pro- or strongly anti-. They may have'
+                             || 'mixed or uncertain feelings about'
+@@ -89,7 +89,7 @@ classified AS (
+                             || 'a positive outlook if the government can satisfactorily oversee it.'
+ 
+                             || 'Respond with JSON only, no markdown:'
+-                            || '{"label": "pro|anti|neutral", "rationale": "one sentence"}'
++                            || '{"label": "pos|neg|mix", "rationale": "one sentence"}'
+                             || 'EXAMPLES (use these as calibration references): '
+                             || e.exemplar_block
+                         ),
+@@ -114,10 +114,18 @@ classified AS (
+ parsed AS (
+     SELECT
+         survey_respondent_id,
+-        TRY_PARSE_JSON(
+-            REGEXP_SUBSTR(
+-                ai_response_raw:choices[0]:messages::VARCHAR,
+-                '\\{[^}]+\\}'
++        -- Parse the Cortex message itself so a rationale may contain '}'.
++        -- Fall back to the first JSON object if the message has surrounding text.
++        -- A failed parse stays null. This model does not decide candidate membership.
++        COALESCE(
++            TRY_PARSE_JSON(
++                ai_response_raw:choices[0]:messages::VARCHAR
++            ),
++            TRY_PARSE_JSON(
++                REGEXP_SUBSTR(
++                    ai_response_raw:choices[0]:messages::VARCHAR,
++                    '\\{.*\\}'
++                )
+             )
+         ) AS ai_response_json
+     FROM classified
+diff --git a/tests/test_label_contract.py b/tests/test_label_contract.py
+new file mode 100644
+index 0000000..a0dd120
+--- /dev/null
++++ b/tests/test_label_contract.py
+@@ -0,0 +1,100 @@
++"""Local checks for the label-model contract.
++
++These tests read the SQL in this repository. They do not run Snowflake, Cortex,
++or dbt. The extractor cases are a Python stand-in for the parse order in
++int_govocal_ai_response_label.sql. They are not a warehouse result.
++"""
++
++from __future__ import annotations
++
++import json
++import re
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++LABEL_SQL = (
++    ROOT
++    / "transform/models/intermediate/go_vocal/int_govocal_ai_response_label.sql"
++).read_text()
++CANDIDATE_SQL = (
++    ROOT
++    / "transform/models/intermediate/go_vocal/int_govocal_sortition_candidates.sql"
++).read_text()
++
++
++def current_extract(message: str):
++    match = re.search(r"\{[^}]+\}", message)
++    if not match:
++        return None
++    try:
++        return json.loads(match.group(0))
++    except json.JSONDecodeError:
++        return None
++
++
++def proposed_extract(message: str):
++    try:
++        parsed = json.loads(message)
++        if isinstance(parsed, dict):
++            return parsed
++    except json.JSONDecodeError:
++        pass
++    match = re.search(r"\{.*\}", message)
++    if not match:
++        return None
++    try:
++        parsed = json.loads(match.group(0))
++    except json.JSONDecodeError:
++        return None
++    return parsed if isinstance(parsed, dict) else None
++
++
++class LabelContractTest(unittest.TestCase):
++    def test_prompt_schema_uses_documented_vocabulary(self):
++        self.assertIn('{"label": "pos|neg|mix", "rationale": "one sentence"}', LABEL_SQL)
++        self.assertNotIn("pro|anti|neutral", LABEL_SQL)
++        self.assertIn("|| 'pos: The respondent views AI", LABEL_SQL)
++        self.assertIn("|| 'neg: The respondent views AI", LABEL_SQL)
++        self.assertIn("|| 'mix: The respondent is ambivalent", LABEL_SQL)
++        self.assertNotIn("|| 'POS:", LABEL_SQL)
++        self.assertNotIn("|| 'NEG:", LABEL_SQL)
++        self.assertNotIn("|| 'MIX:", LABEL_SQL)
++
++    def test_extractor_no_longer_stops_at_the_first_closing_brace(self):
++        self.assertNotIn(r"\{[^}]+\}", LABEL_SQL)
++        self.assertIn("TRY_PARSE_JSON(", LABEL_SQL)
++        self.assertIn(r"\\{.*\\}", LABEL_SQL)
++
++    def test_candidate_population_rule_is_unchanged(self):
++        self.assertIn("where ai.ai_response_label in ('pos', 'neg', 'mix')", CANDIDATE_SQL)
++        self.assertIn("coalesce(ai.ai_response_label, 'mix') as ai_response_label", CANDIDATE_SQL)
++        self.assertIn("when 'neutral' then 'mix'", CANDIDATE_SQL)
++        self.assertIn("when 'pro' then 'pos'", CANDIDATE_SQL)
++        self.assertIn("when 'anti' then 'neg'", CANDIDATE_SQL)
++
++    def test_current_extractor_fails_when_rationale_contains_a_brace(self):
++        message = (
++            '{"label": "pos", "rationale": "Supports AI if oversight } is required."}'
++        )
++        self.assertIsNone(current_extract(message))
++        parsed = proposed_extract(message)
++        self.assertEqual(parsed["label"], "pos")
++        self.assertIn("}", parsed["rationale"])
++
++    def test_proposed_extractor_reads_a_plain_json_message(self):
++        message = '{"label": "mix", "rationale": "Ambivalent about expansion."}'
++        self.assertEqual(current_extract(message)["label"], "mix")
++        self.assertEqual(proposed_extract(message)["label"], "mix")
++
++    def test_proposed_extractor_recovers_json_surrounded_by_text(self):
++        message = 'Result: {"label": "neg", "rationale": "Opposes expansion."}'
++        self.assertEqual(proposed_extract(message)["label"], "neg")
++
++    def test_failed_parse_stays_empty(self):
++        self.assertIsNone(proposed_extract("no json here"))
++        self.assertIsNone(current_extract("no json here"))
++
++
++if __name__ == "__main__":
++    unittest.main()

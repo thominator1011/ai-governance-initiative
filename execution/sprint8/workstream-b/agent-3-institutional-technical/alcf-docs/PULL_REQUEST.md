@@ -1,4 +1,7 @@
-# ALCF user guides — not opened
+# ALCF user guides — opened
+
+Public pull request: https://github.com/argonne-lcf/user-guides/pull/1450
+Status: submitted, open, not adopted. The `content` label could not be added.
 
 Repository: https://github.com/argonne-lcf/user-guides
 Base: `main` at `edacc0d8b9d1c4d479e0bd62b21307a18c06c2d4` (2026-12-16, "Merge pull request #1448 from argonne-lcf/remove-old-auth-for-iri").

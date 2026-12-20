@@ -1,4 +1,7 @@
-# benchmark-builder empty ECE input — not opened
+# benchmark-builder empty ECE input — opened
+
+Public pull request: https://github.com/AI-ModCon/benchmark-builder/pull/9
+Status: submitted, open, not adopted.
 
 Repository: https://github.com/AI-ModCon/benchmark-builder
 Base: `main` at `770747d39c0c67d3fd939a10e85cb6c16f020a12` (2026-11-23, "Merge pull request #8 from AI-ModCon/release-readiness-fixes").

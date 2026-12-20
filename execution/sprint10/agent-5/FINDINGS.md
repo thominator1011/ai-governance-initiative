@@ -1,6 +1,6 @@
 # Workstream A — Agent 5
 
-December 17, 2026, continued December 18, 2026. Nothing in this directory has been sent, filed, posted, or opened as a pull request. An approval of one item does not approve another.
+December 17, 2026, continued December 18 and December 20, 2026. Nothing in this directory has been sent, filed, posted, or opened as a pull request. An approval of one item does not approve another. The December 20 packet is `REVIEW_PACKET.md`. The benefits patch now records the language of the existing English fallback and does not select a third language. The Engaged California issue is the short draft in `engaged-california/ISSUE.md`. The full population trace remains in `engaged-california/ANALYSIS.md`.
 
 The December 18 continuation is the Engaged California issue draft in `engaged-california/ISSUE.md` and the benefits pull-request draft in `benefits-recommender/PULL_REQUEST.md`. The sortition `where` clause does remove unlabeled people from the demographic counts. The comment above that clause, the published non-response rule, and a coerce-to-mix reading do not agree with each other. The candidate SQL is not a merge request. The benefits patch was checked in a local browser fixture, including inside a shadow root, and was not sent back to the production API.
 

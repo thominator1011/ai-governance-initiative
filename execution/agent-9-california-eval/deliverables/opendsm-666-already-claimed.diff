@@ -1,0 +1,72 @@
+diff --git a/opendsm/comparison_groups/cg_clustering/create_comparison_groups.py b/opendsm/comparison_groups/cg_clustering/create_comparison_groups.py
+index 124cdc9..6986032 100644
+--- a/opendsm/comparison_groups/cg_clustering/create_comparison_groups.py
++++ b/opendsm/comparison_groups/cg_clustering/create_comparison_groups.py
+@@ -68,13 +68,13 @@ class CG_Clustering(Comparison_Group_Algorithm):
+         settings_dict = self.settings.model_dump()
+         settings_dict[algo]["n_cluster"]["lower"] = n_cluster_min
+         settings_dict[algo]["n_cluster"]["upper"] = n_cluster_max
+-        self.settings = _settings.CG_Clustering_Settings(**settings_dict)
++        call_settings = _settings.CG_Clustering_Settings(**settings_dict)
+ 
+         # perform clustering
+         try:
+             labels = _cluster(
+                 self.comparison_pool_loadshape,
+-                self.settings
++                call_settings
+             )
+         except ClusteringError as exc:
+             raise ClusteringError(
+diff --git a/tests/comparison_groups/cg_clustering/test_create_comparison_groups.py b/tests/comparison_groups/cg_clustering/test_create_comparison_groups.py
+index 545f435..be8f625 100644
+--- a/tests/comparison_groups/cg_clustering/test_create_comparison_groups.py
++++ b/tests/comparison_groups/cg_clustering/test_create_comparison_groups.py
+@@ -12,7 +12,10 @@
+ #  See the License for the specific language governing permissions and
+ #  limitations under the License.
+ 
++import types
++
+ import numpy as np
++import pandas as pd
+ import pytest
+ 
+ from opendsm.common.clustering import ClusteringError
+@@ -26,6 +29,36 @@ _WEIGHTS_EXTENSION = TolerantJSONSnapshotExtension.with_tolerance(
+ )
+ 
+ 
++def test_get_labels_does_not_overwrite_configured_cluster_bounds(monkeypatch):
++    """Pool-specific bounds apply to one call and do not shrink later calls."""
++    rng = np.random.default_rng(0)
++    n = 1500
++    pool = types.SimpleNamespace(
++        ids=np.arange(n), loadshape=pd.DataFrame(rng.random((n, 24)), index=np.arange(n))
++    )
++    clustering = CG_Clustering()
++    algo = clustering.settings.algorithm_selection.value
++    configured = getattr(clustering.settings, algo).n_cluster
++    seen_uppers = []
++
++    def fake_cluster(loadshape, settings):
++        seen_uppers.append(getattr(settings, algo).n_cluster.upper)
++        return np.zeros(len(loadshape), dtype=int)
++
++    monkeypatch.setattr(
++        "opendsm.comparison_groups.cg_clustering.create_comparison_groups._cluster",
++        fake_cluster,
++    )
++
++    clustering.get_labels(pool)
++    clustering.get_labels(pool)
++
++    assert getattr(clustering.settings, algo).n_cluster.lower == configured.lower
++    assert getattr(clustering.settings, algo).n_cluster.upper == configured.upper
++    assert seen_uppers[0] == seen_uppers[1]
++    assert seen_uppers[0] < configured.upper
++
++
+ def test_get_labels_assigns_every_pool_meter(cg_clustering_data):
+     _, comparison_pool_data = cg_clustering_data
+     clustering = CG_Clustering(CG_Clustering_Settings())

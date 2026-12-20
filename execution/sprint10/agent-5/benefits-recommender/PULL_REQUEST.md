@@ -1,33 +1,42 @@
-# Show the language a benefit card actually uses
+# Pull request draft
 
 This pull request has not been opened.
 
-Base: `cagov/benefits-recommender` main `8f52fc34c33eef6a6e38114a4dc5b1195054953f`.
+**Title:** Record the language of fallback benefit text
 
-## Summary
+**Base:** `cagov/benefits-recommender` main `8f52fc34c33eef6a6e38114a4dc5b1195054953f`
 
-- A Spanish request can return an English card and still record the card's language as Spanish. The requested language stays on `language`. The patch adds the language of the lead, the catalyst, and the URL, and a single `contentLanguage` when those agree.
-- The HTML sets `lang` on the heading and on the text that was actually chosen, sets `hreflang` on the link, and shows the language name when that text is not in the requested language. A Spanish card does not get the note.
-- The id, lead, catalyst, and URL of each card are unchanged for a catalog in which the English fields exist. The shuffle in `rules.js` is untouched.
+## Body
 
-## Why
+### Summary
 
-`assembleLinks` fills a missing translation from English and then stores the requested language on the link. The HTML template has no `lang` attribute. A screen reader on a Spanish page reads the English sentence with Spanish pronunciation rules, and a sighted reader is not told that the card was not translated.
+- Keep the existing recommendation text, URLs, and English fallback. A missing translation still uses the English field. A third language is not used.
+- Keep `language` as the language the caller requested.
+- Add the catalog language of the lead, catalyst, and URL that were actually selected.
+- Set `lang` on the heading and on the displayed lead and catalyst when that catalog language is a tag this API already produces.
+- Show the language name when the displayed text is not in the requested language.
+- Do not set `hreflang`. The catalog language of a URL does not establish the language of the destination page.
 
-On December 17, 2026 a public `GET` with `language=es` returned a Spanish heading, Spanish CalEITC and WIC cards, and a Los Angeles fires card whose lead and catalyst were English, with the response language set to `es`. This patch was rechecked against a local fixture of that shape. It was not rechecked by calling the production API again.
+### Why
 
-The tagline in that response was the English sentence "You might be able to get:" while the header was Spanish. `assembleSnippets` now returns the language of the snippet it chose. The HTML still does not render the tagline, so an English tagline is not newly shown on a Spanish page.
+`assembleLinks` fills a missing translation from English and then stores the requested language on the link. The HTML template has no `lang` attribute. On a Spanish page, an English fallback card is presented as Spanish.
 
-## What this does not do
+This change records the language of the text that the existing fallback already selected. It does not change which fields are chosen, and it does not change the shuffle in `rules.js`.
 
-It does not translate the fires card. It does not change throttles, host matching, or which three links are kept. It does not change the widget beacon, which still records the page language. A target with no English object used to throw and fail the whole response. It now uses another language's fields when those exist, and names that language. That path is only reached when English is absent.
+### Compatibility
 
-## Test
+Existing JSON fields remain: `id`, `language`, `lead`, `catalyst`, `url`, and `graphic`. The new fields are additive. Google Analytics query parameters are unchanged. The widget click beacon still records the catalyst text, because the language note is outside the anchor. A target with no English object still throws, matching current behavior. An invalid URL is still returned unchanged. An empty URL stays empty.
 
-`node --test language-fallback.test.js` — 9 tests, passed December 18, 2026.
+`zh-Hans` and `zh-Hant` are accepted as `lang` values. `mixed` is a JSON summary only and is not written as a `lang` attribute.
 
-The browser check used a local page built from the same fixture, loaded in a shadow root the way the widget injects API HTML. It did not request `br.api.innovation.ca.gov`. The accessibility tree showed the Spanish heading with language `es`, the fires lead with language `en` and the visible name ending in "English", and the CalEITC lead with language `es` and no English note. The fires URL and the CalEITC URL were the fixture URLs.
+### Tests
 
-## Deploy
+```
+npm run test:language
+```
 
-Merging this repository does not update `https://br.api.innovation.ca.gov` or `https://cdn.innovation.ca.gov/br/cagov-benefits-recs.js`. Those change when the production deploy runs.
+`tests/language-fallback.test.js` imports the modules in `src/shared`. 12 tests passed locally on Node. The existing `api:test` script was not run. The pull-request workflow posts a preview URL and does not run tests.
+
+### Limitations
+
+The language fields describe the catalog record that supplied the text or URL. They do not inspect the destination page. The production API was not called again for this revision.

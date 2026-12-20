@@ -2,6 +2,8 @@
 
 December 18, 2026. Read against main `eb56998838b8b5e7f42d5dd267283a76fd39853e`. No warehouse query. The published pages were read the same day. This file does not say a published report used the wrong denominator.
 
+December 20, 2026. Main is now `40fb7b759f0a56c21c1ce8a924c74a2377838a11`. The two commits since the earlier snapshot change only `uv.lock`. The label model and the candidate model are unchanged. The short issue is `ISSUE.md`. The full trace below is retained. The candidate-population SQL drafts are not offered for merge. A separate label-model patch, `LABEL_PATCH.diff`, aligns the prompt vocabulary and the JSON extractor without changing the candidate filter.
+
 ## Two populations that the code already separates
 
 **Phase 1 participants.** `int_ai_engagement_participants.sql` defines a Phase 1 participant as a non-admin user with a published survey response. A note dated 2026-09-18 says the quality filters — internal email, age, California region, and an open-text answer — are flags. They do not remove the person from that table. The open-text flag is `ai.survey_respondent_id is not null`: a row exists in the label model. The label value may still be null if parsing failed. The same file says the stored label column mixes vocabularies, mostly `pos` / `neg` / `mix`, with some `neutral` / `pro` / `anti`, and it maps only those three synonyms.

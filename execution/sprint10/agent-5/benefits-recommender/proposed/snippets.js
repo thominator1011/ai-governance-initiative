@@ -30,8 +30,7 @@ exports.assembleSnippets = (snippetDefs, language, hostDef) => {
     .map((rankedSnippetDef) => rankedSnippetDef.snippetDef);
 
   // Find highest ranked snippet for each placement.
-  // The text may come from another language when this request has no snippet of its own.
-  // Return that language so the caller can tell a fallback from a translation.
+  // Ranking is unchanged. The extra language fields record which snippet was chosen.
 
   const pick = (placement) => {
     const snippetDef = sortedSnippetDefs.find(

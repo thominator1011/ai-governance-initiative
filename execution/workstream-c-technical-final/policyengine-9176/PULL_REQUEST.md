@@ -1,9 +1,13 @@
 # Draft pull request (not opened)
 
 Repository: https://github.com/PolicyEngine/policyengine-us
-Base: `origin/main` at `db03f11e0d` ("Update PolicyEngine US"), fetched 2026-12-19.
+Base: `origin/main` at `dd43f732a76162ffe8c015b517321be734abe7d1`, fetched 2026-12-20.
 Patch: `0001-ca-mce-published-gross-standard.patch`
+Issue: https://github.com/PolicyEngine/policyengine-us/issues/9176
+
 PolicyEngine is a nonprofit. This changes its model. It does not change a CDSS system.
+
+Do not combine this with #10482 or #11791.
 
 ## Title
 
@@ -11,57 +15,51 @@ Use California's published CalFresh MCE gross standards
 
 ## Body
 
-### Summary
+Fixes #9176
 
-- From October 1, 2020, California's CalFresh MCE gross-income limit is twice the rounded monthly poverty guideline, including a separately rounded amount for each person above eight. That is the table CDSS publishes. The unrounded product `2 * annual / 12` misses those dollars.
-- The January 2025 two-person standard is $3,408, the figure in ACIN I-45-24. The unrounded product is $3,406.67.
-- ACIN I-78-21, effective October 1, 2021, publishes the same construction: two people, $2,904. ACIN I-65-20, effective October 1, 2020, publishes $2,874. ACIN I-54-19 was not retrieved, so the switch stays off before October 1, 2020. September 2020 still expects the unrounded two-person amount, $2,818.33.
+California administers the CalFresh MCE gross screen against a published monthly dollar table. Each size is twice the monthly poverty guideline after that guideline is rounded up to the next dollar. For household sizes above eight, the published amount is the eight-person standard plus the separately rounded additional-person increment, as implemented by the existing helper. PolicyEngine multiplies the unrounded guideline, so a two-person household whose January 2026 gross income of $3,525.29 falls below the published $3,526 limit is incorrectly rejected.
 
-### Published tables checked
+The published January 2026 two-person MCE/BBCE standard is in CDSS ACIN I-46-25 Attachment I: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2025/I-46_25.pdf
 
-Each size from 1 through 8, and the additional-person amount, matches `2 * ceil(annual / 12)` for sizes 1–8 and `2 * ceil(additional_annual / 12)` for the increment.
+This change applies that published construction from October 2015, the first month California BBCE is modeled. It does not add an earlier on/off date. ACIN I-53-14 already used the same construction in October 2014, before the model's California start: https://www.cdss.ca.gov/lettersnotices/EntRes/getinfo/acin/2014/I-53_14.pdf
 
-| Effective | Notice | Size 1 | Size 2 | Size 8 | Each added person |
-| --- | --- | --- | --- | --- | --- |
-| 2020-10-01 | ACIN I-65-20 | 2128 | 2874 | 7354 | 748 |
-| 2021-10-01 | ACIN I-78-21 | 2148 | 2904 | 7444 | 758 |
-| 2022-10-01 | ACIN I-60-22 | 2266 | 3052 | 7772 | 788 |
-| 2023-10-01 | ACIN I-48-23 | 2430 | 3288 | 8428 | 858 |
-| 2024-10-01 | ACIN I-45-24 | 2510 | 3408 | 8788 | 898 |
-| 2025-10-01 | ACIN I-46-25 | 2610 | 3526 | 9026 | 918 |
-| 2026-10-01 | ACIN I-40-26 | 2660 | 3608 | 9288 | 948 |
+The retrieved COLA tables from I-75-15 through I-40-26 match `2 * ceil(annual / 12)`, including I-54-18 and I-54-19. September 2020 stays on the I-54-19 two-person standard of $2,820. The 2016 two-person standard is $2,670, from the literal 2016 HHS table.
 
-Notices:
+Official CDSS tables:
 
-- https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2020/I-65_20.pdf
-- https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2021/I-78_21.pdf
-- https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2022/I-60-22.pdf
-- https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2023/I-48-23.pdf
-- https://cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2024/I-45_24.pdf
-- https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2025/I-46_25.pdf
-- https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2026/I-40_26.pdf
+- I-75-15: https://www.cdss.ca.gov/lettersnotices/EntRes/getinfo/acin/2015/I-75_15.pdf
+- I-68-16: https://www.cdss.ca.gov/lettersnotices/entres/getinfo/acin/2016/i-68_16.pdf
+- I-63-17: https://www.cdss.ca.gov/Portals/9/ACIN/2017/I-63_17.pdf
+- I-54-18: https://www.cdss.ca.gov/portals/9/acin/2018/i-54_18.pdf
+- I-54-19: https://www.cdss.ca.gov/Portals/9/ACIN/2019/I_54_19_ES.pdf
+- I-65-20: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2020/I-65_20.pdf
+- I-78-21: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2021/I-78_21.pdf
+- I-60-22: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2022/I-60-22.pdf
+- I-48-23: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2023/I-48-23.pdf
+- I-45-24: https://cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2024/I-45_24.pdf
+- I-46-25: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2025/I-46_25.pdf
+- I-40-26: https://www.cdss.ca.gov/Portals/9/Additional-Resources/Letters-and-Notices/ACINs/2026/I-40_26.pdf
 
-### What the original household does now
+axiom: needed
 
-Issue #9176's two-person California household, employment income $42,303.48 in 2026, calculated on this base with the patch:
+### Issue household on this base
 
-| Variable | January 2026 |
-| --- | --- |
-| `snap_gross_income` | 3525.29 |
-| `tanf_non_cash_gross_income_limit` | 3526 |
-| `meets_tanf_non_cash_gross_income_test` | True |
-| `is_tanf_non_cash_eligible` | True |
-| `meets_snap_gross_income_test` | False |
-| `meets_snap_net_income_test` | False |
-| `is_snap_eligible` | True |
-| `snap` | 24 |
-| `snap_gross_income_fpg_ratio` | 2.0001645 |
+Two-person California household, employment income $42,303.48 in 2026:
 
-The federal gross and net tests still fail. Categorical eligibility is what makes the household SNAP-eligible. The model computes a $24 benefit for this situation, which has earnings and no shelter cost.
+| Variable | Unpatched January 2026 | Patched January 2026 |
+| --- | --- | --- |
+| `snap_gross_income` | 3525.29 | 3525.29 |
+| `tanf_non_cash_gross_income_limit` | 3525 | 3526 |
+| `meets_tanf_non_cash_gross_income_test` | False | True |
+| `is_snap_eligible` | False | True |
+| `snap` | 0 | 24 |
 
 ### Test plan
 
-- [x] `policyengine-core test` on `tanf_non_cash_gross_income_limit.yaml` and `meets_tanf_non_cash_gross_income_test.yaml`: 78 passed on `db03f11e0d` plus this patch. Python 3.12.13.
+- [x] `tanf_non_cash_gross_income_limit.yaml` and `meets_tanf_non_cash_gross_income_test.yaml`: 90 passed on `dd43f732` plus this patch.
 - [x] The issue household above.
+- [x] `make format` on `dd43f732` plus this patch: 9942 files left unchanged; `ruff check` passed.
 
-Fixes #9176
+### Remaining limitations
+
+October household composition can set `snap_unit_size` to 0. That defect is separate. Historical October tests supply `snap_unit_size` so they check the published table only.

@@ -1,0 +1,430 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 64f7632..a943f51 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changelog
+ Development
+ -----------
+ 
++* Bug fix (`common/stats/basic`): `unc_factor(..., interval="PI")` now returns `t * sqrt(1 + 1/n)`, the standard prediction-interval factor. The previous `t * (1 + 1/sqrt(n))` added the two standard deviations linearly and overstated the interval.
++* Bug fix (`common/stats/basic`): `weighted_std` no longer normalizes the caller's weight array in place, and `fast_std` uses the population (`ddof=0`) estimator for equal and unequal weights. A 1e-4 change in one weight no longer switches from population to sample standard deviation.
++* Bug fix (`common/metrics`): daily and billing `total_savings_uncertainty` count year-month periods in the reporting index, so `M` is the number of months in the reporting period rather than the number of distinct calendar-month labels. Periods longer than 12 months are no longer capped at 12.
++* Documentation (`common/metrics`, `eemeter/models/hourly_caltrack/metrics`): `r_squared` is documented as squared Pearson correlation, matching the historical OpenEEmeter value and the existing tests. Residual `1 - SSE/SST` remains available as `nse`. The numeric value of `r_squared` is unchanged.
+ * scikit-learn 1.10 (`common/hourly_interpolation`): importing the package no longer warns. scikit-learn 1.10 made `IterativeImputer` stable and warns on the opt-in import, which now runs only on the older versions that need it.
+ * Dependency updates: `uv.lock` moves to current releases, which clears the open security advisories on filelock and virtualenv. The Docker image takes uv 0.13.11, and the workflows take setup-python 7.1.0 and gh-action-pypi-publish 1.14.3.
+ * Tests (`eemeter/hourly_caltrack`): the two single-record billing savings snapshots compare at `rtol` 1e-3, with an `atol` of 0.6 on every `std` value and of 1e-3 of the mean prediction on the other values in load units, the precision to which a billing fit on 60 days or four records determines its predictions; `pearson_r` keeps the default `atol`, and every other snapshot keeps the 1e-5 defaults. `TolerantJSONSnapshotExtension.with_tolerance` builds the per-test extension from an `atol` per top-level key and per leaf name, and integer leaves compare exactly in every snapshot.
+diff --git a/opendsm/common/metrics.py b/opendsm/common/metrics.py
+index 500ae81..e41cea3 100644
+--- a/opendsm/common/metrics.py
++++ b/opendsm/common/metrics.py
+@@ -298,9 +298,9 @@ class BaselineMetrics(ArbitraryPydanticModel):
+     pnrmse_autocorr_adj : float
+         Fully adjusted PNRMSE
+     r_squared : float
+-        Coefficient of determination
++        Squared Pearson correlation between predicted and observed
+     r_squared_adj : float
+-        Adjusted R-squared
++        Squared Pearson correlation adjusted for the number of model parameters
+     mape : float
+         Mean absolute percentage error
+     smape : float
+@@ -823,31 +823,39 @@ class BaselineMetrics(ArbitraryPydanticModel):
+ 
+     @computed_field_cached_property()
+     def r_squared(self) -> float:
+-        """Calculate coefficient of determination (R²).
++        """Calculate the squared Pearson correlation between predicted and observed.
+ 
+-        Represents the proportion of variance in the observed data that is
+-        predictable from the model. Ranges from 0 to 1, with 1 indicating
+-        perfect prediction.
++        This is ``pearson_r ** 2``. It equals the residual coefficient of
++        determination (``nse``, ``1 - SSE/SST``) for ordinary least-squares
++        fits that include an intercept. It does not penalize bias or
++        mis-scaling: a prediction that is an affine transform of the
++        observations can score 1.0.
++
++        Historical OpenEEmeter ``r_squared`` used this squared-correlation
++        definition, and this property keeps that value for compatibility.
++        CalTRACK model selection uses residual R-squared, which is reported
++        separately as ``nse``. Daily-model selection named ``r_squared`` also
++        uses ``1 - loss/TSS``, not this property.
+ 
+         Returns
+         -------
+         float
+-            R-squared value.
++            Squared Pearson correlation.
+         """
+         return self._df[["predicted", "observed"]].corr().iloc[0, 1] ** 2
+ 
+     @computed_field_cached_property()
+     def r_squared_adj(self) -> float:
+-        """Calculate adjusted R-squared.
++        """Adjust squared Pearson correlation for the number of model parameters.
+ 
+-        Adjusts R-squared for the number of model parameters, penalizing
+-        model complexity. More appropriate than R-squared when comparing
+-        models with different numbers of parameters.
++        Uses ``r_squared`` (squared Pearson correlation), not residual
++        ``1 - SSE/SST``. The adjustment therefore inherits the same
++        compatibility definition and does not penalize bias.
+ 
+         Returns
+         -------
+         float
+-            Adjusted R-squared value.
++            Adjusted squared Pearson correlation.
+         """
+         n = self.n
+         n_adj = self.ddof
+@@ -1435,7 +1443,10 @@ class ReportingMetrics(pydantic.BaseModel):
+             s_unc = 1.26 * s_unc_base
+ 
+         elif self.model_frequency in ["daily", "billing"]:
+-            M = len(self._df.index.month.unique())
++            # CalTRACK: M is the number of months in the reporting period.
++            # Count year-month periods so a span across a month or year
++            # boundary is not collapsed to calendar-month-of-year labels.
++            M = len(self._df.index.to_period("M").unique())
+ 
+             # Sun & Baltazar 2013 polynomial corrections
+             if self.model_frequency == "daily":
+diff --git a/opendsm/common/stats/basic.py b/opendsm/common/stats/basic.py
+index fd18a9d..1dbc3dd 100644
+--- a/opendsm/common/stats/basic.py
++++ b/opendsm/common/stats/basic.py
+@@ -89,6 +89,11 @@ def unc_factor(
+ ) -> float:
+     """Calculate uncertainty factor for confidence or prediction intervals.
+ 
++    The confidence-interval factor is ``t / sqrt(n)``. The prediction-interval
++    factor for one new observation is ``t * sqrt(1 + 1/n)``: the variance of
++    the new value and the variance of the estimated mean add, so the two
++    standard deviations combine in quadrature.
++
+     Args:
+         n: Sample size
+         interval: Interval type - "CI" for Confidence Interval or "PI" for Prediction Interval
+@@ -103,7 +108,7 @@ def unc_factor(
+     if interval == "CI":
+         return t_stat(alpha, n - 1) / np.sqrt(n)
+     elif interval == "PI":
+-        return t_stat(alpha, n - 1) * (1 + 1 / np.sqrt(n))
++        return t_stat(alpha, n - 1) * np.sqrt(1 + 1 / n)
+     else:
+         raise ValueError(f"Invalid interval: {interval}. Must be 'CI' or 'PI'")
+ 
+@@ -115,7 +120,10 @@ def weighted_std(
+     mean: Optional[float] = None,
+     w_sum_err: float = 1e-6,
+ ) -> float:
+-    """Calculate weighted standard deviation with optional normalization.
++    """Calculate the weighted population standard deviation.
++
++    Weights are normalized on a copy, so the caller's array is unchanged.
++    The result matches ``np.std(..., ddof=0)`` when the weights are equal.
+ 
+     Args:
+         x: Input data array
+@@ -126,16 +134,19 @@ def weighted_std(
+     Returns:
+         Weighted standard deviation
+     """
+-    n = float(len(x))
+-
++    w = w.copy()
+     w_sum = np.sum(w)
+     if w_sum < 1 - w_sum_err or w_sum > 1 + w_sum_err:
+-        w /= w_sum
++        w = w / w_sum
+ 
+     if mean is None:
+         mean = np.sum(w * x)
+ 
+-    var = np.sum(w * np.power((x - mean), 2)) / (1 - 1 / n)
++    # Population weighted variance, matching np.std(..., ddof=0) when
++    # weights are equal. The previous (1 - 1/n) correction is the equal-
++    # weight sample formula and is not the reliability correction for
++    # unequal weights.
++    var = np.sum(w * np.power((x - mean), 2))
+ 
+     return np.sqrt(var)
+ 
+@@ -147,8 +158,10 @@ def fast_std(
+ ) -> float:
+     """Calculate standard deviation (weighted or unweighted) efficiently.
+ 
+-    Automatically determines whether to use weighted or unweighted calculation
+-    based on the weights parameter.
++    Both branches return the population standard deviation (``ddof=0``).
++    Equal or missing weights use ``np.std``. Unequal weights use the
++    weighted population formula, so a tiny change in one weight does not
++    switch the estimator.
+ 
+     Args:
+         x: Input data array
+diff --git a/opendsm/eemeter/models/hourly_caltrack/metrics.py b/opendsm/eemeter/models/hourly_caltrack/metrics.py
+index e1e2519..37fb28d 100644
+--- a/opendsm/eemeter/models/hourly_caltrack/metrics.py
++++ b/opendsm/eemeter/models/hourly_caltrack/metrics.py
+@@ -206,11 +206,13 @@ class ModelMetrics(object):
+     predicted_cvstd : :any:`float`
+         The coefficient of standard deviation of the predicted_input series.
+     r_squared : :any:`float`
+-        The r-squared of the model from which the predicted_input series was
+-        produced.
++        The squared Pearson correlation between the predicted_input and
++        observed_input series. This is the historical OpenEEmeter definition
++        and is not residual ``1 - SSE/SST``.
+     r_squared_adj : :any:`float`
+-        The r-squared of the predicted_input series relative to the
+-        observed_input series, adjusted by the number of parameters in the model.
++        The squared Pearson correlation of the predicted_input series relative
++        to the observed_input series, adjusted by the number of parameters in
++        the model.
+     cvrmse : :any:`float`
+         The coefficient of variation (root-mean-squared error) of the
+         predicted_input series relative to the observed_input series.
+diff --git a/tests/common/stats/test_basic_stats.py b/tests/common/stats/test_basic_stats.py
+index 03747bf..17bb43f 100644
+--- a/tests/common/stats/test_basic_stats.py
++++ b/tests/common/stats/test_basic_stats.py
+@@ -78,7 +78,7 @@ def test_unc_factor():
+     interval = "PI"
+     alpha = 0.05
+     result = unc_factor(n, interval, alpha)
+-    expected = 2.977
++    expected = stats.t.ppf(0.975, n - 1) * np.sqrt(1 + 1 / n)
+     assert np.isclose(result, expected, rtol=1e-3)
+ 
+     # Test case 3: Test with a larger sample size
+@@ -94,7 +94,7 @@ def test_unc_factor():
+     interval = "PI"
+     alpha = 0.10
+     result = unc_factor(n, interval, alpha)
+-    expected = 2.412
++    expected = stats.t.ppf(0.95, n - 1) * np.sqrt(1 + 1 / n)
+     assert np.isclose(result, expected, rtol=1e-3)
+ 
+ 
+@@ -135,7 +135,8 @@ def test_fast_std():
+     x = np.array([1, 2, 3, 4, 5])
+     weights = np.array([0.1, 0.2, 0.3, 0.3, 0.1])
+     result = fast_std(x, weights)
+-    expected = 1.270
++    mean = np.average(x, weights=weights)
++    expected = np.sqrt(np.sum(weights * (x - mean) ** 2))
+     assert np.isclose(result, expected, rtol=1e-3)
+ 
+     # Test case 3: Test with custom weights and custom mean
+@@ -143,7 +144,7 @@ def test_fast_std():
+     weights = np.array([0.1, 0.2, 0.3, 0.2, 0.2])
+     mean = 3
+     result = fast_std(x, weights, mean)
+-    expected = 1.414
++    expected = np.sqrt(np.sum(weights * (x - mean) ** 2))
+     assert np.isclose(result, expected, rtol=1e-3)
+ 
+     # Test case 4: Test with a small array
+@@ -205,15 +206,14 @@ def test_weighted_quantile_out_of_range_raises():
+ 
+ 
+ def test_weighted_std_applies_sample_size_correction():
+-    """weighted_std divides the weighted variance by (1 - 1/n), unlike np.std."""
++    """weighted_std now matches population np.std for equal weights."""
+     x = np.arange(1.0, 11.0)
+     n = len(x)
+ 
+     result = weighted_std(x.copy(), np.ones(n) / n)
+-    expected = np.sqrt(np.var(x) / (1 - 1 / n))
+ 
+-    assert result == pytest.approx(expected)
+-    assert result != pytest.approx(np.std(x))
++    assert result == pytest.approx(np.std(x))
++    assert result != pytest.approx(np.sqrt(np.var(x) / (1 - 1 / n)))
+ 
+ 
+ def test_mad_recovers_sigma_for_normal():
+@@ -261,6 +261,38 @@ def test_fast_std_uses_weighted_path_for_nonuniform_weights():
+     assert result == pytest.approx(expected)
+ 
+ 
++def test_weighted_std_matches_population_std_for_equal_weights():
++    """Equal weights recover the population standard deviation used by np.std."""
++    x = np.arange(1.0, 11.0)
++    n = len(x)
++
++    result = weighted_std(x.copy(), np.ones(n) / n)
++
++    assert result == pytest.approx(np.std(x))
++
++
++def test_weighted_std_does_not_mutate_caller_weights():
++    """Normalizing weights must not rewrite the caller's array."""
++    x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
++    weights = np.array([2.0, 2.0, 1.0, 1.0, 4.0])
++    original = weights.copy()
++
++    weighted_std(x, weights)
++
++    np.testing.assert_array_equal(weights, original)
++
++
++def test_fast_std_nearly_equal_weights_stay_near_unweighted():
++    """A 1e-4 weight change must not switch from population to sample std."""
++    x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
++
++    equal = fast_std(x, np.ones(5))
++    nearly = fast_std(x, np.array([1.0, 1.0, 1.0, 1.0, 1.0001]))
++
++    assert equal == pytest.approx(np.std(x))
++    assert nearly == pytest.approx(equal, rel=1e-4)
++
++
+ def test_weighted_quantile_old_style_matches_numpy_quantile():
+     """old_style=True reproduces numpy.quantile's endpoint convention."""
+     x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+diff --git a/tests/common/test_metrics.py b/tests/common/test_metrics.py
+index ae5e279..1025083 100644
+--- a/tests/common/test_metrics.py
++++ b/tests/common/test_metrics.py
+@@ -244,6 +244,24 @@ def test_baseline_metrics_goodness_of_fit_relationships(realistic_baseline):
+     assert m.kge <= 1.0
+ 
+ 
++def test_r_squared_is_squared_correlation_and_nse_is_residual_r_squared():
++    """Squared correlation can be 1 for a biased affine prediction; nse cannot."""
++    rng = np.random.default_rng(0)
++    observed = rng.normal(10.0, 2.0, 20)
++    predicted = 2.0 * observed - 5.0
++    m = BaselineMetrics(
++        df=pd.DataFrame({"observed": observed, "predicted": predicted}),
++        num_model_params=1,
++    )
++    sse = np.sum((observed - predicted) ** 2)
++    sst = np.sum((observed - observed.mean()) ** 2)
++
++    assert m.r_squared == pytest.approx(1.0)
++    assert m.r_squared == pytest.approx(m.pearson_r**2)
++    assert m.nse == pytest.approx(1.0 - sse / sst)
++    assert m.nse < 0.0
++
++
+ def test_baseline_metrics_accuracy_fractions_are_monotone(realistic_baseline):
+     """A10 <= A20 <= A30 and each is a fraction in [0, 1]."""
+     m = realistic_baseline
+@@ -403,6 +421,47 @@ def test_reporting_metrics_ashrae_frequency_factors(realistic_baseline):
+     )
+ 
+ 
++def test_reporting_metrics_month_count_uses_year_month_periods(realistic_baseline):
++    """M counts year-month periods, so alignment and spans beyond 12 months matter."""
++    rng = np.random.default_rng(0)
++    base_obs = 30 + rng.normal(0, 3, 365)
++    baseline = BaselineMetrics(
++        df=pd.DataFrame(
++            {"observed": base_obs, "predicted": base_obs + rng.normal(0, 2, 365)}
++        ),
++        num_model_params=3,
++    )
++
++    def uncertainty(start, days):
++        index = pd.date_range(start, periods=days, freq="D")
++        df = pd.DataFrame(
++            {"observed": np.full(days, 27.0), "predicted": np.full(days, 30.0)},
++            index=index,
++        )
++        metrics = ReportingMetrics(
++            baseline_metrics=baseline, reporting_df=df, model_frequency="daily"
++        )
++        return metrics.total_savings_uncertainty
++
++    january = uncertainty("2021-01-01", 31)
++    cross_month = uncertainty("2021-01-15", 31)
++    two_years = uncertainty("2021-01-01", 730)
++    one_year = uncertainty("2021-01-01", 365)
++
++    # Same 31-day length, different month spans: M=1 vs M=2.
++    assert cross_month != pytest.approx(january)
++    # 730 days span 24 year-months, so uncertainty must exceed the 365-day value
++    # by more than the sqrt(m) sample-size term alone.
++    assert two_years > one_year
++    months_24 = np.polyval([-0.00024, 0.03535, 1.00286], 24)
++    months_12 = np.polyval([-0.00024, 0.03535, 1.00286], 12)
++    # The polynomial ratio is independent of the shared base term's other factors
++    # only after removing the sqrt(m) reporting-length factor already inside the base.
++    assert two_years / one_year == pytest.approx(
++        (months_24 / months_12) * np.sqrt(730 / 365), rel=1e-6
++    )
++
++
+ def test_reporting_metrics_fsu_and_per_point_definitions(realistic_baseline):
+     """FSU = uncertainty / savings and per-point unc = uncertainty / √n."""
+     df = realistic_baseline.df
+diff --git a/tests/comparison_groups/savings/test_model_correction.py b/tests/comparison_groups/savings/test_model_correction.py
+index 0be7b05..0eee968 100644
+--- a/tests/comparison_groups/savings/test_model_correction.py
++++ b/tests/comparison_groups/savings/test_model_correction.py
+@@ -627,12 +627,12 @@ class TestModelCorrectionRealData:
+ # estimated with uniform weights over its finite meters; the other stays on the
+ # weighted path. The point correction stays weighted.
+ _EXPECTED_MODEL_WEIGHTED = {
+-    ("hourly", CorrectionAlgorithm.ODID): (-454686.4, 1275358.6),
+-    ("hourly", CorrectionAlgorithm.PCTDID): (771013.3, 110099.4),
+-    ("daily", CorrectionAlgorithm.ODID): (-452123.3, 1271456.5),
+-    ("daily", CorrectionAlgorithm.PCTDID): (770111.2, 111793.7),
+-    ("billing", CorrectionAlgorithm.ODID): (-451915.0, 1272270.6),
+-    ("billing", CorrectionAlgorithm.PCTDID): (769590.4, 121178.9),
++    ("hourly", CorrectionAlgorithm.ODID): (-454686.4, 1274926.7),
++    ("hourly", CorrectionAlgorithm.PCTDID): (771013.3, 106772.4),
++    ("daily", CorrectionAlgorithm.ODID): (-452123.3, 1271026.9),
++    ("daily", CorrectionAlgorithm.PCTDID): (770111.2, 108540.0),
++    ("billing", CorrectionAlgorithm.ODID): (-451915.0, 1271842.0),
++    ("billing", CorrectionAlgorithm.PCTDID): (769590.4, 118157.5),
+ }
+ 
+ 
+@@ -670,12 +670,12 @@ class TestModelCorrectionRealDataModelWeightedUncapped:
+ # effective sample size above 2, so every cluster's point correction and
+ # uncertainty stay on the weighted path.
+ _EXPECTED_MODEL_WEIGHTED_DEFAULT_CAP = {
+-    ("hourly", CorrectionAlgorithm.ODID): (79685.4, 1861504.0),
+-    ("hourly", CorrectionAlgorithm.PCTDID): (780930.1, 131401.2),
+-    ("daily", CorrectionAlgorithm.ODID): (80079.3, 1855869.4),
+-    ("daily", CorrectionAlgorithm.PCTDID): (779806.8, 132522.8),
+-    ("billing", CorrectionAlgorithm.ODID): (80135.7, 1856947.9),
+-    ("billing", CorrectionAlgorithm.PCTDID): (779402.1, 140519.2),
++    ("hourly", CorrectionAlgorithm.ODID): (79685.4, 1665093.0),
++    ("hourly", CorrectionAlgorithm.PCTDID): (780930.1, 118277.4),
++    ("daily", CorrectionAlgorithm.ODID): (80079.3, 1660175.9),
++    ("daily", CorrectionAlgorithm.PCTDID): (779806.8, 119671.3),
++    ("billing", CorrectionAlgorithm.ODID): (80135.7, 1661628.2),
++    ("billing", CorrectionAlgorithm.PCTDID): (779402.1, 128423.5),
+ }
+ 
+ 
+diff --git a/tests/eemeter/daily_model/test_optimize_results.py b/tests/eemeter/daily_model/test_optimize_results.py
+index 4799a8e..b72da96 100644
+--- a/tests/eemeter/daily_model/test_optimize_results.py
++++ b/tests/eemeter/daily_model/test_optimize_results.py
+@@ -231,7 +231,8 @@ class TestOptimizeResult:
+     def test_prediction_uncertainty(self, optimize_result):
+         # test that _prediction_uncertainty sets f_unc correctly
+         optimize_result._prediction_uncertainty()
+-        assert optimize_result.f_unc == pytest.approx(2.1556496051287013)
++        # f_unc = std(resid) * t * sqrt(1 + 1/n), the standard PI factor.
++        assert optimize_result.f_unc == pytest.approx(1.5465469573678254)
+ 
+     def test_set_model_key(self, optimize_result):
+         # test that _set_model_key sets model_key and model_name correctly
+@@ -251,7 +252,7 @@ class TestOptimizeResult:
+         model, f_unc, hdd_load, cdd_load = optimize_result.eval(T)
+         assert model == pytest.approx(np.array([7, 7, 7, 7, 12]))
+         assert f_unc == pytest.approx(
+-            np.array([2.15564961, 2.15564961, 2.15564961, 2.15564961, 2.15564961])
++            np.array([1.54654696, 1.54654696, 1.54654696, 1.54654696, 1.54654696])
+         )
+         assert hdd_load == pytest.approx(np.array([0, 0, 0, 0, 0]))
+         assert cdd_load == pytest.approx(np.array([0, 0, 0, 0, 5]))

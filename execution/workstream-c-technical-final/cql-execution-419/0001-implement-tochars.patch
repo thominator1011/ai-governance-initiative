@@ -1,8 +1,8 @@
 diff --git a/src/elm/string.ts b/src/elm/string.ts
-index cd855b8..9d2756f 100644
+index cd855b8..72d3d9d 100644
 --- a/src/elm/string.ts
 +++ b/src/elm/string.ts
-@@ -43,6 +43,20 @@ export class Combine extends Expression {
+@@ -43,6 +43,22 @@ export class Combine extends Expression {
    }
  }
  
@@ -16,7 +16,9 @@ index cd855b8..9d2756f 100644
 +    if (arg == null) {
 +      return null;
 +    }
-+    return Array.from(String(arg));
++    // Length and Substring in this library, and ToChars in the reference
++    // engine, count UTF-16 code units. split('') keeps that same unit.
++    return String(arg).split('');
 +  }
 +}
 +
@@ -25,10 +27,10 @@ index cd855b8..9d2756f 100644
    separator: any;
 diff --git a/test/elm/string/tochars-test.ts b/test/elm/string/tochars-test.ts
 new file mode 100644
-index 0000000..85c746f
+index 0000000..d5a5db5
 --- /dev/null
 +++ b/test/elm/string/tochars-test.ts
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,72 @@
 +import should from 'should';
 +import { Library, PatientContext } from '../../../src/cql';
 +import { ToChars } from '../../../src/elm/string';
@@ -78,5 +80,26 @@ index 0000000..85c746f
 +    ]);
 +    const ctx = new PatientContext(lib, null);
 +    should(await lib.expressions['Chars'].exec(ctx)).be.null();
++  });
++
++  it('keeps a BMP character as one string', async function () {
++    const lib = library([
++      ['Chars', { type: 'ToChars', operand: { type: 'Literal', valueType: STR, value: 'é' } }]
++    ]);
++    const ctx = new PatientContext(lib, null);
++    (await lib.expressions['Chars'].exec(ctx)).should.deepEqual(['é']);
++  });
++
++  it('splits a supplementary character into the same UTF-16 units Length counts', async function () {
++    const emoji = '😀';
++    const lib = library([
++      ['Chars', { type: 'ToChars', operand: { type: 'Literal', valueType: STR, value: emoji } }],
++      ['Len', { type: 'Length', operand: { type: 'Literal', valueType: STR, value: emoji } }]
++    ]);
++    const ctx = new PatientContext(lib, null);
++    const chars = await lib.expressions['Chars'].exec(ctx);
++    chars.should.deepEqual(emoji.split(''));
++    chars.length.should.equal(await lib.expressions['Len'].exec(ctx));
++    chars.length.should.equal(2);
 +  });
 +});

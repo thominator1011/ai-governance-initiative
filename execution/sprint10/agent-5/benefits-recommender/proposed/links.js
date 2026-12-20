@@ -39,15 +39,17 @@ const addAnalytics = (linkUrl, analytics, hostDef) => {
  * @property {string} id
  * The id of this target link.
  * @property {string} language
- * The language the caller requested, as an ISO 639-1 code or a Chinese script code.
+ * The language the caller requested. Unchanged from the previous response shape.
  * @property {string|null} contentLanguage
- * The language of the strings actually chosen. "mixed" when fields come from more than one language.
+ * Catalog language shared by the selected lead, catalyst, and URL, or "mixed"
+ * when those catalog languages differ. This is not a destination-page language.
  * @property {string|null} leadLanguage
- * Language of the lead text that was selected.
+ * Catalog language of the lead text that was selected.
  * @property {string|null} catalystLanguage
- * Language of the catalyst text that was selected.
+ * Catalog language of the catalyst text that was selected.
  * @property {string|null} urlLanguage
- * Language of the URL that was selected.
+ * Catalog language of the translation record that supplied the URL.
+ * This does not establish the language of the destination page.
  * @property {string} lead
  * The "lead text" of this target link.
  * @property {string} catalyst
@@ -59,30 +61,18 @@ const addAnalytics = (linkUrl, analytics, hostDef) => {
  */
 
 /**
- * Use a translated field when it is present. Otherwise use the English field.
- * A missing English translation is an empty string, not a thrown error.
+ * Record which catalog language supplied a field, using the same
+ * requested-then-English order as the existing fallback.
  * @param {object|undefined} translation
  * @param {object} english
  * @param {string} key
  * @param {string} requestedLanguage
- * @returns {{value: string, language: (string|null)}}
+ * @returns {string|null}
  */
-const pickField = (translations, requestedLanguage, key) => {
-  const translation = translations[requestedLanguage];
-  const english = translations.en;
-  if (translation && translation[key]) {
-    return { value: translation[key], language: requestedLanguage };
-  }
-  if (english && english[key]) {
-    return { value: english[key], language: "en" };
-  }
-  const alternate = Object.entries(translations).find(
-    ([code, pack]) => pack && pack[key] && code !== requestedLanguage
-  );
-  if (alternate) {
-    return { value: alternate[1][key], language: alternate[0] };
-  }
-  return { value: "", language: null };
+const catalogLanguage = (translation, english, key, requestedLanguage) => {
+  if (translation?.[key]) return requestedLanguage;
+  if (english?.[key]) return "en";
+  return null;
 };
 
 /**
@@ -90,7 +80,7 @@ const pickField = (translations, requestedLanguage, key) => {
  * @returns {string|null}
  */
 const summarizeLanguage = (languages) => {
-  const present = languages.filter((language) => language);
+  const present = languages.filter((entry) => entry);
   const unique = [...new Set(present)];
   if (unique.length === 1) return unique[0];
   if (unique.length === 0) return null;
@@ -109,36 +99,46 @@ const summarizeLanguage = (languages) => {
  * A processed list of target links in the requested language.
  */
 exports.assembleLinks = (targets, language, hostDef) => {
+  // Return a single set of values for each link, based on language.
+  // Default to English where values are unavailable.
   const links = targets.map((target) => {
-    const { id, translations = {} } = target;
-    const translation = translations[language];
-    const english = translations.en || {};
+    const { id, translations } = target;
 
-    const lead = pickField(translations, language, "lead");
-    const catalyst = pickField(translations, language, "catalyst");
-    const linkUrl = pickField(translations, language, "url");
-    const analytics = translation?.analytics || english.analytics || "";
-    const iconKey =
-      translation?.icon ||
-      english.icon ||
-      (lead.language ? translations[lead.language]?.icon : undefined);
-    const graphic = iconKey ? icons[iconKey] : "";
-    const urlWithAnalytics = addAnalytics(linkUrl.value, analytics, hostDef);
+    const translation = translations[language];
+    const { en } = translations;
+
+    // Get the SVG markup for the icon.
+    const iconKey = translation?.icon || en.icon;
+    const graphic = icons[iconKey];
+
+    const lead = translation?.lead || en.lead || "";
+    const catalyst = translation?.catalyst || en.catalyst || "";
+    const linkUrl = translation?.url || en.url || "";
+    const analytics = translation?.analytics || en.analytics || "";
+    const urlWithAnalytics = addAnalytics(linkUrl, analytics, hostDef);
+    const leadLanguage = catalogLanguage(translation, en, "lead", language);
+    const catalystLanguage = catalogLanguage(
+      translation,
+      en,
+      "catalyst",
+      language
+    );
+    const urlLanguage = catalogLanguage(translation, en, "url", language);
 
     return {
-      lead: lead.value,
-      catalyst: catalyst.value,
+      lead,
+      catalyst,
       url: urlWithAnalytics,
       graphic,
       language,
       contentLanguage: summarizeLanguage([
-        lead.language,
-        catalyst.language,
-        linkUrl.language,
+        leadLanguage,
+        catalystLanguage,
+        urlLanguage,
       ]),
-      leadLanguage: lead.language,
-      catalystLanguage: catalyst.language,
-      urlLanguage: linkUrl.language,
+      leadLanguage,
+      catalystLanguage,
+      urlLanguage,
       id,
     };
   });

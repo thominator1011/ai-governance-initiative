@@ -1,0 +1,241 @@
+diff --git a/climakitae/explore/extreme_meteorological_year.py b/climakitae/explore/extreme_meteorological_year.py
+index 24e1bdb..07b0ff1 100644
+--- a/climakitae/explore/extreme_meteorological_year.py
++++ b/climakitae/explore/extreme_meteorological_year.py
+@@ -25,6 +25,7 @@ from climakitae.tools.derived_variables import (
+     compute_wind_mag,
+ )
+ 
++from climakitae.explore.simulation_matching import match_legacy_simulations
+ from climakitae.explore.typical_meteorological_year import (
+     is_HadISD,
+     get_cdf,
+@@ -547,25 +548,12 @@ class shock_XMY:
+         if self.use_era5:
+             data["simulation"] = ["WRF_ERA5_reanalysis"]
+         else:
+-            # Filter to the 4 shock XMY simulations by matching source_id+member_id
++            # Filter to the 4 shock XMY simulations by exact source_id and member_id.
+             # ClimateData sim values: "wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1"
+             # self.simulations values: "WRF_EC-Earth3_r1i1p1f1"
+-            all_sims = list(data.simulation.values)
+-            sim_mapping = {}  # maps ClimateData sim name → legacy sim name
+-            for legacy_sim in self.simulations:
+-                # Extract source_id and member_id from legacy name (e.g. "EC-Earth3", "r1i1p1f1")
+-                parts = legacy_sim.split("_")
+-                source_id = parts[1].lower()
+-                member_id = parts[2].lower()
+-                for cd_sim in all_sims:
+-                    cd_lower = (
+-                        cd_sim.lower()
+-                        if isinstance(cd_sim, str)
+-                        else str(cd_sim).lower()
+-                    )
+-                    if source_id in cd_lower and member_id in cd_lower:
+-                        sim_mapping[cd_sim] = legacy_sim
+-                        break
++            sim_mapping = match_legacy_simulations(
++                self.simulations, list(data.simulation.values)
++            )
+ 
+             # Select and rename to legacy simulation names
+             matched_cd_sims = list(sim_mapping.keys())
+@@ -1673,25 +1661,12 @@ class persistence_XMY:
+         if self.use_era5:
+             data["simulation"] = ["WRF_ERA5_reanalysis"]
+         else:
+-            # Filter to the 4 persistence XMY simulations by matching source_id+member_id
++            # Filter to the 4 persistence XMY simulations by exact source_id and member_id.
+             # ClimateData sim values: "wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1"
+             # self.simulations values: "WRF_EC-Earth3_r1i1p1f1"
+-            all_sims = list(data.simulation.values)
+-            sim_mapping = {}  # maps ClimateData sim name → legacy sim name
+-            for legacy_sim in self.simulations:
+-                # Extract source_id and member_id from legacy name (e.g. "EC-Earth3", "r1i1p1f1")
+-                parts = legacy_sim.split("_")
+-                source_id = parts[1].lower()
+-                member_id = parts[2].lower()
+-                for cd_sim in all_sims:
+-                    cd_lower = (
+-                        cd_sim.lower()
+-                        if isinstance(cd_sim, str)
+-                        else str(cd_sim).lower()
+-                    )
+-                    if source_id in cd_lower and member_id in cd_lower:
+-                        sim_mapping[cd_sim] = legacy_sim
+-                        break
++            sim_mapping = match_legacy_simulations(
++                self.simulations, list(data.simulation.values)
++            )
+ 
+             # Select and rename to legacy simulation names
+             matched_cd_sims = list(sim_mapping.keys())
+diff --git a/climakitae/explore/typical_meteorological_year.py b/climakitae/explore/typical_meteorological_year.py
+index 3a54afe..cad75ef 100644
+--- a/climakitae/explore/typical_meteorological_year.py
++++ b/climakitae/explore/typical_meteorological_year.py
+@@ -21,6 +21,7 @@ from tqdm.auto import tqdm  # Progress bar
+ from climakitae.core.constants import UNSET
+ from climakitae.core.paths import HADISD_STATIONS_URL
+ from climakitae.core.data_export import write_tmy_file
++from climakitae.explore.simulation_matching import match_legacy_simulations
+ from climakitae.new_core.user_interface import ClimateData
+ from climakitae.tools.derived_variables import (
+     compute_dewpointtemp,
+@@ -787,25 +788,12 @@ class TMY:
+         if self.use_era5:
+             data["simulation"] = ["WRF_ERA5_reanalysis"]
+         else:
+-            # Filter to the 4 TMY simulations by matching source_id+member_id
++            # Filter to the 4 TMY simulations by exact source_id and member_id.
+             # ClimateData sim values: "wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1"
+             # self.simulations values: "WRF_EC-Earth3_r1i1p1f1"
+-            all_sims = list(data.simulation.values)
+-            sim_mapping = {}  # maps ClimateData sim name → legacy sim name
+-            for legacy_sim in self.simulations:
+-                # Extract source_id and member_id from legacy name (e.g. "EC-Earth3", "r1i1p1f1")
+-                parts = legacy_sim.split("_")
+-                source_id = parts[1].lower()
+-                member_id = parts[2].lower()
+-                for cd_sim in all_sims:
+-                    cd_lower = (
+-                        cd_sim.lower()
+-                        if isinstance(cd_sim, str)
+-                        else str(cd_sim).lower()
+-                    )
+-                    if source_id in cd_lower and member_id in cd_lower:
+-                        sim_mapping[cd_sim] = legacy_sim
+-                        break
++            sim_mapping = match_legacy_simulations(
++                self.simulations, list(data.simulation.values)
++            )
+ 
+             # Select and rename to legacy simulation names
+             matched_cd_sims = list(sim_mapping.keys())
+diff --git a/climakitae/explore/simulation_matching.py b/climakitae/explore/simulation_matching.py
+new file mode 100644
+index 0000000..4ac2e64
+--- /dev/null
++++ b/climakitae/explore/simulation_matching.py
+@@ -0,0 +1,51 @@
++"""Exact matching of legacy TMY/XMY simulation names to catalog names."""
++
++
++def match_legacy_simulations(legacy_simulations, catalog_simulations):
++    """Map each legacy simulation name to exactly one catalog simulation.
++
++    Legacy names look like ``WRF_EC-Earth3_r1i1p1f1``. Catalog names look like
++    ``wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1``. Matching is exact on the
++    source token and the member token, so ``ec-earth3`` does not match
++    ``ec-earth3-veg``.
++
++    Parameters
++    ----------
++    legacy_simulations : iterable of str
++        Legacy names used by the TMY/XMY workflow.
++    catalog_simulations : iterable of str
++        Simulation names returned by ClimateData.
++
++    Returns
++    -------
++    dict
++        Mapping from catalog simulation name to legacy simulation name.
++
++    Raises
++    ------
++    ValueError
++        If a legacy name matches zero catalog simulations or more than one.
++    """
++    catalog = [str(sim) for sim in catalog_simulations]
++    mapping = {}
++    for legacy_sim in legacy_simulations:
++        parts = str(legacy_sim).split("_")
++        if len(parts) < 3:
++            raise ValueError(
++                f"Legacy simulation name {legacy_sim!r} is not of the form "
++                "WRF_<source>_<member>."
++            )
++        source_id = parts[1].lower()
++        member_id = parts[2].lower()
++        matches = []
++        for catalog_sim in catalog:
++            tokens = catalog_sim.lower().split("_")
++            if len(tokens) >= 3 and tokens[2] == source_id and tokens[-1] == member_id:
++                matches.append(catalog_sim)
++        if len(matches) != 1:
++            raise ValueError(
++                f"Legacy simulation {legacy_sim!r} matched {len(matches)} catalog "
++                f"simulations {matches}; expected exactly one exact source/member match."
++            )
++        mapping[matches[0]] = legacy_sim
++    return mapping
+diff --git a/tests/explore/test_simulation_matching.py b/tests/explore/test_simulation_matching.py
+new file mode 100644
+index 0000000..808152c
+--- /dev/null
++++ b/tests/explore/test_simulation_matching.py
+@@ -0,0 +1,64 @@
++"""Tests for exact TMY/XMY catalog simulation matching."""
++
++import pytest
++
++from climakitae.explore.simulation_matching import match_legacy_simulations
++
++CATALOG = [
++    "wrf_ucla_ec-earth3-veg_historical+ssp370_r1i1p1f1",
++    "wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1",
++    "wrf_ucla_miroc6_historical+ssp370_r1i1p1f1",
++    "wrf_ucla_mpi-esm1-2-hr_historical+ssp370_r3i1p1f1",
++    "wrf_ucla_taiesm1_historical+ssp370_r1i1p1f1",
++]
++
++
++def test_ec_earth3_does_not_match_ec_earth3_veg_regardless_of_order():
++    """Substring matching previously let EC-Earth3-Veg stand in for EC-Earth3."""
++    mapping = match_legacy_simulations(
++        ["WRF_EC-Earth3_r1i1p1f1"],
++        CATALOG,
++    )
++    assert mapping == {
++        "wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1": "WRF_EC-Earth3_r1i1p1f1"
++    }
++
++    reversed_mapping = match_legacy_simulations(
++        ["WRF_EC-Earth3_r1i1p1f1"],
++        list(reversed(CATALOG)),
++    )
++    assert reversed_mapping == mapping
++
++
++def test_all_four_legacy_models_match_exactly():
++    mapping = match_legacy_simulations(
++        [
++            "WRF_EC-Earth3_r1i1p1f1",
++            "WRF_MIROC6_r1i1p1f1",
++            "WRF_MPI-ESM1-2-HR_r3i1p1f1",
++            "WRF_TaiESM1_r1i1p1f1",
++        ],
++        CATALOG,
++    )
++    assert mapping["wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1"] == (
++        "WRF_EC-Earth3_r1i1p1f1"
++    )
++    assert "wrf_ucla_ec-earth3-veg_historical+ssp370_r1i1p1f1" not in mapping
++    assert len(mapping) == 4
++
++
++def test_missing_or_ambiguous_match_raises():
++    with pytest.raises(ValueError, match="matched 0"):
++        match_legacy_simulations(
++            ["WRF_EC-Earth3_r1i1p1f1"],
++            ["wrf_ucla_ec-earth3-veg_historical+ssp370_r1i1p1f1"],
++        )
++
++    with pytest.raises(ValueError, match="matched 2"):
++        match_legacy_simulations(
++            ["WRF_EC-Earth3_r1i1p1f1"],
++            [
++                "wrf_ucla_ec-earth3_historical+ssp370_r1i1p1f1",
++                "wrf_ucla_ec-earth3_ssp370_r1i1p1f1",
++            ],
++        )

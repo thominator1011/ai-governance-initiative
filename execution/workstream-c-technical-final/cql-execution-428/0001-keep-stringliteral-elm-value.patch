@@ -17,7 +17,7 @@ index 68d0a44..7039214 100644
  }
 diff --git a/test/elm/literal/stringliteral-elm-value-test.ts b/test/elm/literal/stringliteral-elm-value-test.ts
 new file mode 100644
-index 0000000..07af909
+index 0000000..29b84d4
 --- /dev/null
 +++ b/test/elm/literal/stringliteral-elm-value-test.ts
 @@ -0,0 +1,51 @@
@@ -29,7 +29,7 @@ index 0000000..07af909
 +function library(defs: Array<[string, any]>) {
 +  return new Library({
 +    library: {
-+      identifier: { id: 'WsC', version: '1.0.0' },
++      identifier: { id: 'StringLiteralEscapes', version: '1.0.0' },
 +      schemaIdentifier: { id: 'urn:hl7-org:elm', version: 'r1' },
 +      usings: { def: [{ localIdentifier: 'System', uri: 'urn:hl7-org:elm-types:r1' }] },
 +      statements: {

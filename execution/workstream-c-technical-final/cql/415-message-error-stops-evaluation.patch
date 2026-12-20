@@ -14,63 +14,6 @@ index 6f0f7b7..dafac9c 100644
      }
      return source;
    }
-diff --git a/test/elm/message/message-test.ts b/test/elm/message/message-test.ts
-index c52f485..89ec76e 100644
---- a/test/elm/message/message-test.ts
-+++ b/test/elm/message/message-test.ts
-@@ -1,4 +1,3 @@
--import should from 'should';
- import setup from '../../setup';
- const data = require('./data');
- import { Repository } from '../../../src/cql';
-@@ -12,9 +11,8 @@ describe('Message', () => {
-     this.ctx.messageListener = messageCollector;
-   });
- 
--  it('should always return the first argument as-is', async function () {
-+  it('should return the source when the condition is false', async function () {
-     (await this.oneOverTwo.exec(this.ctx)).should.equalDecimal(0.5);
--    should(await this.oneOverZero.exec(this.ctx)).be.null();
-   });
- 
-   it('should not log a message when the condition is false', async function () {
-@@ -22,8 +20,10 @@ describe('Message', () => {
-     messageCollector.messages.length.should.equal(0);
-   });
- 
--  it('should log a message when the condition is true', async function () {
--    await this.oneOverZero.exec(this.ctx);
-+  it('should log a message and stop evaluation when severity is Error', async function () {
-+    await this.oneOverZero
-+      .exec(this.ctx)
-+      .should.be.rejectedWith(/DivideByZero: Cannot divide by zero/);
-     messageCollector.messages.length.should.equal(1);
-     messageCollector.messages[0].should.equal('Error: [DivideByZero] Cannot divide by zero (null)');
-   });
-@@ -38,9 +38,8 @@ describe('Retrieve', () => {
-     this.ctx.messageListener = messageCollector;
-   });
- 
--  it('should always return the first argument as-is', async function () {
-+  it('should return the source when the condition is false', async function () {
-     (await this.oneOverTwo.exec(this.ctx)).should.equalDecimal(0.5);
--    should(await this.oneOverZero.exec(this.ctx)).be.null();
-   });
- 
-   it('should not log a message when the condition is false', async function () {
-@@ -48,8 +47,10 @@ describe('Retrieve', () => {
-     messageCollector.messages.length.should.equal(0);
-   });
- 
--  it('should log a message when the condition is true', async function () {
--    await this.oneOverZero.exec(this.ctx);
-+  it('should log a message and stop evaluation when severity is Error', async function () {
-+    await this.oneOverZero
-+      .exec(this.ctx)
-+      .should.be.rejectedWith(/DivideByZero: Cannot divide by zero in included/);
-     messageCollector.messages.length.should.equal(1);
-     messageCollector.messages[0].should.equal(
-       'Error: [DivideByZero] Cannot divide by zero in included (null)'
 diff --git a/test/elm/message/message-error-test.ts b/test/elm/message/message-error-test.ts
 new file mode 100644
 index 0000000..69555c1
@@ -182,3 +125,60 @@ index 0000000..69555c1
 +    await lib.expressions.ErrorTrue.exec(bare).should.be.rejectedWith(/c: boom/);
 +  });
 +});
+diff --git a/test/elm/message/message-test.ts b/test/elm/message/message-test.ts
+index c52f485..89ec76e 100644
+--- a/test/elm/message/message-test.ts
++++ b/test/elm/message/message-test.ts
+@@ -1,4 +1,3 @@
+-import should from 'should';
+ import setup from '../../setup';
+ const data = require('./data');
+ import { Repository } from '../../../src/cql';
+@@ -12,9 +11,8 @@ describe('Message', () => {
+     this.ctx.messageListener = messageCollector;
+   });
+ 
+-  it('should always return the first argument as-is', async function () {
++  it('should return the source when the condition is false', async function () {
+     (await this.oneOverTwo.exec(this.ctx)).should.equalDecimal(0.5);
+-    should(await this.oneOverZero.exec(this.ctx)).be.null();
+   });
+ 
+   it('should not log a message when the condition is false', async function () {
+@@ -22,8 +20,10 @@ describe('Message', () => {
+     messageCollector.messages.length.should.equal(0);
+   });
+ 
+-  it('should log a message when the condition is true', async function () {
+-    await this.oneOverZero.exec(this.ctx);
++  it('should log a message and stop evaluation when severity is Error', async function () {
++    await this.oneOverZero
++      .exec(this.ctx)
++      .should.be.rejectedWith(/DivideByZero: Cannot divide by zero/);
+     messageCollector.messages.length.should.equal(1);
+     messageCollector.messages[0].should.equal('Error: [DivideByZero] Cannot divide by zero (null)');
+   });
+@@ -38,9 +38,8 @@ describe('Retrieve', () => {
+     this.ctx.messageListener = messageCollector;
+   });
+ 
+-  it('should always return the first argument as-is', async function () {
++  it('should return the source when the condition is false', async function () {
+     (await this.oneOverTwo.exec(this.ctx)).should.equalDecimal(0.5);
+-    should(await this.oneOverZero.exec(this.ctx)).be.null();
+   });
+ 
+   it('should not log a message when the condition is false', async function () {
+@@ -48,8 +47,10 @@ describe('Retrieve', () => {
+     messageCollector.messages.length.should.equal(0);
+   });
+ 
+-  it('should log a message when the condition is true', async function () {
+-    await this.oneOverZero.exec(this.ctx);
++  it('should log a message and stop evaluation when severity is Error', async function () {
++    await this.oneOverZero
++      .exec(this.ctx)
++      .should.be.rejectedWith(/DivideByZero: Cannot divide by zero in included/);
+     messageCollector.messages.length.should.equal(1);
+     messageCollector.messages[0].should.equal(
+       'Error: [DivideByZero] Cannot divide by zero in included (null)'

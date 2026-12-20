@@ -1,0 +1,459 @@
+diff --git a/cli/src/main/java/org/mobilitydata/gtfsvalidator/cli/Arguments.java b/cli/src/main/java/org/mobilitydata/gtfsvalidator/cli/Arguments.java
+index 969a862..1af64e3 100644
+--- a/cli/src/main/java/org/mobilitydata/gtfsvalidator/cli/Arguments.java
++++ b/cli/src/main/java/org/mobilitydata/gtfsvalidator/cli/Arguments.java
+@@ -60,8 +60,9 @@ public class Arguments {
+       names = {"-d", "--date"},
+       description =
+           "The date used to validate the feed for time-based rules, e.g feed_expiration_30_days, "
+-              + "in ISO_LOCAL_DATE format like '2001-01-30'. By default, the current date is used. "
+-              + "This option can be used to debug rules like feed expiration.")
++              + "in ISO_LOCAL_DATE format like '2001-01-30'. By default, the current date in the "
++              + "agency time zone is used. This option can be used to debug rules like feed "
++              + "expiration.")
+   private String dateString;
+ 
+   @Parameter(
+@@ -151,6 +152,7 @@ public class Arguments {
+     }
+     if (dateString != null) {
+       builder.setDateForValidation(LocalDate.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE));
++      builder.setDateForValidationExplicit(true);
+     }
+     if (validationReportName != null) {
+       builder.setValidationReportFileName(validationReportName);
+diff --git a/cli/src/test/java/org/mobilitydata/gtfsvalidator/cli/ArgumentsTest.java b/cli/src/test/java/org/mobilitydata/gtfsvalidator/cli/ArgumentsTest.java
+index 9f9a1a8..fb2efcb 100644
+--- a/cli/src/test/java/org/mobilitydata/gtfsvalidator/cli/ArgumentsTest.java
++++ b/cli/src/test/java/org/mobilitydata/gtfsvalidator/cli/ArgumentsTest.java
+@@ -51,6 +51,7 @@ public class ArgumentsTest {
+     assertThat(config.validationReportFileName()).matches("report.json");
+     assertThat(config.htmlReportFileName()).matches("report.html");
+     assertThat(config.systemErrorsReportFileName()).matches("system_errors.json");
++    assertThat(config.dateForValidationExplicit()).isFalse();
+   }
+ 
+   @Test
+@@ -102,6 +103,7 @@ public class ArgumentsTest {
+     assertThat(config.htmlReportFileName()).matches("report.html");
+     assertThat(config.systemErrorsReportFileName()).matches("system_errors.json");
+     assertThat(config.dateForValidation().toString()).matches("2020-01-02");
++    assertThat(config.dateForValidationExplicit()).isTrue();
+   }
+ 
+   @Test
+diff --git a/core/src/main/java/org/mobilitydata/gtfsvalidator/input/DateForValidation.java b/core/src/main/java/org/mobilitydata/gtfsvalidator/input/DateForValidation.java
+index 9737f38..ccef84d 100644
+--- a/core/src/main/java/org/mobilitydata/gtfsvalidator/input/DateForValidation.java
++++ b/core/src/main/java/org/mobilitydata/gtfsvalidator/input/DateForValidation.java
+@@ -18,10 +18,15 @@ package org.mobilitydata.gtfsvalidator.input;
+ 
+ import java.time.LocalDate;
+ 
+-/** The date to be used for validation rules. */
++/**
++ * The date to be used for validation rules.
++ *
++ * <p>The date can be replaced after construction so that the runner can switch from the JVM time
++ * zone to the agency time zone once {@code agency.txt} has been loaded.
++ */
+ public class DateForValidation {
+ 
+-  private final LocalDate date;
++  private LocalDate date;
+ 
+   public DateForValidation(LocalDate date) {
+     this.date = date;
+@@ -31,6 +36,10 @@ public class DateForValidation {
+     return date;
+   }
+ 
++  public void setDate(LocalDate date) {
++    this.date = date;
++  }
++
+   @Override
+   public boolean equals(Object other) {
+     if (this == other) {
+diff --git a/core/src/main/java/org/mobilitydata/gtfsvalidator/table/GtfsFeedLoader.java b/core/src/main/java/org/mobilitydata/gtfsvalidator/table/GtfsFeedLoader.java
+index 5f9c9de..d66d49b 100644
+--- a/core/src/main/java/org/mobilitydata/gtfsvalidator/table/GtfsFeedLoader.java
++++ b/core/src/main/java/org/mobilitydata/gtfsvalidator/table/GtfsFeedLoader.java
+@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutionException;
+ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
+ import java.util.concurrent.Future;
++import java.util.function.Consumer;
+ import java.util.stream.Collectors;
+ import org.mobilitydata.gtfsvalidator.input.GtfsInput;
+ import org.mobilitydata.gtfsvalidator.notice.NoticeContainer;
+@@ -58,6 +59,12 @@ public class GtfsFeedLoader {
+   private final HashMap<String, GtfsFileDescriptor<?>> tableDescriptors = new HashMap<>();
+   private int numThreads = 1;
+ 
++  /**
++   * Invoked after {@code agency.txt} is loaded and before any other file is loaded, so that
++   * date-based validators can use the agency time zone.
++   */
++  private Consumer<GtfsEntityContainer<?>> afterAgencyLoaded = table -> {};
++
+   /**
+    * The set of validators that were skipped during validation because their file dependencies had
+    * parse errors plus validators that are optional.
+@@ -116,6 +123,10 @@ public class GtfsFeedLoader {
+     this.numThreads = numThreads;
+   }
+ 
++  public void setAfterAgencyLoaded(Consumer<GtfsEntityContainer<?>> afterAgencyLoaded) {
++    this.afterAgencyLoaded = afterAgencyLoaded;
++  }
++
+   @SuppressWarnings("unchecked")
+   @MemoryMonitor()
+   public GtfsFeedContainer loadAndValidate(
+@@ -179,12 +190,13 @@ public class GtfsFeedLoader {
+               .getMemoryUsageSnapshot("GtfsFeedLoader.loadTables", null);
+       try (var phase =
+           performanceTracker.startPhase(ValidationPerformanceMetrics.PHASE_LOAD_TABLES)) {
+-        loadTables(
++        loadAgencyThenRemainingTables(
+             noticeContainer,
+             exec,
+-            track(performanceTracker, loaderCallables),
++            loaderCallables,
+             loaderFilenames,
+-            tableContainers);
++            tableContainers,
++            performanceTracker);
+       }
+       MemoryUsageRegister.getInstance()
+           .registerMemoryUsage("GtfsFeedLoader.loadTables", beforeLoading);
+@@ -215,6 +227,73 @@ public class GtfsFeedLoader {
+    *     on an {@code OutOfMemoryError} or an {@code IOException}. Validation must not continue,
+    *     since the validators depending on that file would get a {@code null} table.
+    */
++  /**
++   * Loads {@code agency.txt} first when it is present, notifies {@link #afterAgencyLoaded}, then
++   * loads the remaining files. Date-based validators that run while a file is loaded then see the
++   * agency calendar date.
++   */
++  private void loadAgencyThenRemainingTables(
++      NoticeContainer noticeContainer,
++      ExecutorService exec,
++      List<Callable<TableAndNoticeContainers>> loaderCallables,
++      List<String> loaderFilenames,
++      ArrayList<GtfsEntityContainer<?>> tableContainers,
++      ValidationPerformanceTracker performanceTracker)
++      throws InterruptedException {
++    int agencyIndex = -1;
++    for (int i = 0; i < loaderFilenames.size(); i++) {
++      if (loaderFilenames.get(i).equalsIgnoreCase("agency.txt")) {
++        agencyIndex = i;
++        break;
++      }
++    }
++    if (agencyIndex < 0) {
++      loadTables(
++          noticeContainer,
++          exec,
++          track(performanceTracker, loaderCallables),
++          loaderFilenames,
++          tableContainers);
++      return;
++    }
++
++    List<Callable<TableAndNoticeContainers>> remainingCallables = new ArrayList<>();
++    List<String> remainingFilenames = new ArrayList<>();
++    for (int i = 0; i < loaderCallables.size(); i++) {
++      if (i == agencyIndex) {
++        continue;
++      }
++      remainingCallables.add(loaderCallables.get(i));
++      remainingFilenames.add(loaderFilenames.get(i));
++    }
++
++    ArrayList<GtfsEntityContainer<?>> loadedAgency = new ArrayList<>();
++    loadTables(
++        noticeContainer,
++        exec,
++        track(performanceTracker, List.of(loaderCallables.get(agencyIndex))),
++        List.of(loaderFilenames.get(agencyIndex)),
++        loadedAgency);
++    afterAgencyLoaded.accept(loadedAgency.get(0));
++
++    ArrayList<GtfsEntityContainer<?>> loadedRemaining = new ArrayList<>();
++    loadTables(
++        noticeContainer,
++        exec,
++        track(performanceTracker, remainingCallables),
++        remainingFilenames,
++        loadedRemaining);
++
++    int remainingIndex = 0;
++    for (int i = 0; i < loaderCallables.size(); i++) {
++      if (i == agencyIndex) {
++        tableContainers.add(loadedAgency.get(0));
++      } else {
++        tableContainers.add(loadedRemaining.get(remainingIndex++));
++      }
++    }
++  }
++
+   private void loadTables(
+       NoticeContainer noticeContainer,
+       ExecutorService exec,
+diff --git a/core/src/test/java/org/mobilitydata/gtfsvalidator/input/DateForValidationTest.java b/core/src/test/java/org/mobilitydata/gtfsvalidator/input/DateForValidationTest.java
+index 0c5bdb8..4a2757d 100644
+--- a/core/src/test/java/org/mobilitydata/gtfsvalidator/input/DateForValidationTest.java
++++ b/core/src/test/java/org/mobilitydata/gtfsvalidator/input/DateForValidationTest.java
+@@ -37,4 +37,11 @@ public class DateForValidationTest {
+     assertThat(new DateForValidation(TEST_NOW).equals(new DateForValidation(OTHER_DATE_TIME)))
+         .isFalse();
+   }
++
++  @Test
++  public void setDate_replacesTheValidationDate() {
++    DateForValidation dateForValidation = new DateForValidation(TEST_NOW);
++    dateForValidation.setDate(OTHER_DATE_TIME);
++    assertThat(dateForValidation.getDate()).isEqualTo(OTHER_DATE_TIME);
++  }
+ }
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java
+index 3057cf5..2d1330a 100644
+--- a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/JsonReportSummaryGenerator.java
+@@ -39,7 +39,9 @@ public class JsonReportSummaryGenerator {
+             config != null && !config.stdoutOutput() ? config.validationReportFileName() : null,
+             config != null && !config.stdoutOutput() ? config.htmlReportFileName() : null,
+             config != null ? config.countryCode().getCountryCode() : null,
+-            config != null ? config.dateForValidation().toString() : null,
++            feedMetadata != null && feedMetadata.dateForValidation != null
++                ? feedMetadata.dateForValidation.toString()
++                : config != null ? config.dateForValidation().toString() : null,
+             feedMetadata != null && feedMetadata.feedInfo != null
+                 ? new JsonReportFeedInfo(feedMetadata.feedInfo)
+                 : null,
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java
+index 58b8ce6..eb73977 100644
+--- a/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/reportsummary/model/FeedMetadata.java
+@@ -32,6 +32,9 @@ public class FeedMetadata {
+ 
+   public double validationTimeSeconds;
+ 
++  /** Date actually used by time-based validators, after applying the agency time zone. */
++  public LocalDate dateForValidation;
++
+   /**
+    * @deprecated Use {@link #performanceMetrics} instead. Will be removed in the next major version.
+    */
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/AgencyValidationDate.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/AgencyValidationDate.java
+new file mode 100644
+index 0000000..caee145
+--- /dev/null
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/AgencyValidationDate.java
+@@ -0,0 +1,49 @@
++package org.mobilitydata.gtfsvalidator.runner;
++
++import java.time.Clock;
++import java.time.LocalDate;
++import java.time.ZoneId;
++import java.util.LinkedHashSet;
++import java.util.Set;
++import org.mobilitydata.gtfsvalidator.table.GtfsAgency;
++import org.mobilitydata.gtfsvalidator.table.GtfsAgencyTableContainer;
++import org.mobilitydata.gtfsvalidator.table.GtfsEntityContainer;
++
++/**
++ * Chooses the calendar date used by time-based validators.
++ *
++ * <p>When the caller did not pass an explicit date, the current date is taken in the agency time
++ * zone rather than the JVM time zone. If {@code agency.txt} is missing, unparsable, or lists more
++ * than one time zone, the JVM time zone is kept.
++ */
++public final class AgencyValidationDate {
++  private AgencyValidationDate() {}
++
++  public static LocalDate resolve(
++      boolean explicit, LocalDate configuredDate, GtfsEntityContainer<?> agencyTable, Clock clock) {
++    if (explicit) {
++      return configuredDate;
++    }
++    ZoneId zone = uniqueAgencyZone(agencyTable);
++    if (zone == null) {
++      return LocalDate.now(clock);
++    }
++    return LocalDate.now(clock.withZone(zone));
++  }
++
++  static ZoneId uniqueAgencyZone(GtfsEntityContainer<?> agencyTable) {
++    if (!(agencyTable instanceof GtfsAgencyTableContainer)) {
++      return null;
++    }
++    Set<ZoneId> zones = new LinkedHashSet<>();
++    for (GtfsAgency agency : ((GtfsAgencyTableContainer) agencyTable).getEntities()) {
++      if (agency.hasAgencyTimezone() && agency.agencyTimezone() != null) {
++        zones.add(agency.agencyTimezone());
++      }
++    }
++    if (zones.size() != 1) {
++      return null;
++    }
++    return zones.iterator().next();
++  }
++}
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunner.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunner.java
+index 2aadf1c..e8c4ea2 100644
+--- a/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunner.java
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunner.java
+@@ -149,12 +149,21 @@ public class ValidationRunner {
+           return Status.EXCEPTION;
+         }
+       }
++      DateForValidation dateForValidation = new DateForValidation(config.dateForValidation());
+       ValidationContext validationContext =
+           ValidationContext.builder()
+               .setCountryCode(config.countryCode())
+               .set(ServiceIntervalCache.class, new ServiceIntervalCache())
+-              .setDateForValidation(new DateForValidation(config.dateForValidation()))
++              .setDateForValidation(dateForValidation)
+               .build();
++      feedLoader.setAfterAgencyLoaded(
++          agencyTable ->
++              dateForValidation.setDate(
++                  AgencyValidationDate.resolve(
++                      config.dateForValidationExplicit(),
++                      config.dateForValidation(),
++                      agencyTable,
++                      java.time.Clock.systemDefaultZone())));
+       try {
+         feedContainer =
+             loadAndValidate(
+@@ -172,6 +181,7 @@ public class ValidationRunner {
+       try (var phase =
+           performanceTracker.startPhase(ValidationPerformanceMetrics.PHASE_FEED_METADATA)) {
+         feedMetadata = FeedMetadata.from(feedContainer, gtfsInput.getFilenames());
++        feedMetadata.dateForValidation = dateForValidation.getDate();
+         closeGtfsInput(gtfsInput, noticeContainer);
+       }
+ 
+diff --git a/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunnerConfig.java b/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunnerConfig.java
+index 8c0a92b..8f3dd5a 100644
+--- a/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunnerConfig.java
++++ b/main/src/main/java/org/mobilitydata/gtfsvalidator/runner/ValidationRunnerConfig.java
+@@ -68,6 +68,13 @@ public abstract class ValidationRunnerConfig {
+   // The date to use for validation.
+   public abstract LocalDate dateForValidation();
+ 
++  /**
++   * True when the caller supplied {@link #dateForValidation()} explicitly, for example with {@code
++   * --date}. When false, the runner replaces the date with the current date in the agency time zone
++   * after {@code agency.txt} is loaded.
++   */
++  public abstract boolean dateForValidationExplicit();
++
+   // If true, any output json will be pretty-printed.
+   public abstract boolean prettyJson();
+ 
+@@ -91,6 +98,7 @@ public abstract class ValidationRunnerConfig {
+         .setPrettyJson(false)
+         .setCountryCode(CountryCode.forStringOrUnknown(CountryCode.ZZ))
+         .setDateForValidation(LocalDate.now())
++        .setDateForValidationExplicit(false)
+         .setSkipValidatorUpdate(false)
+         .setStdoutOutput(false)
+         .setHttpHeaders(ImmutableMap.of());
+@@ -118,6 +126,8 @@ public abstract class ValidationRunnerConfig {
+ 
+     public abstract Builder setDateForValidation(LocalDate dateForValidation);
+ 
++    public abstract Builder setDateForValidationExplicit(boolean dateForValidationExplicit);
++
+     public abstract Builder setPrettyJson(boolean prettyJson);
+ 
+     public abstract Builder setSkipValidatorUpdate(boolean skipValidatorUpdate);
+diff --git a/main/src/test/java/org/mobilitydata/gtfsvalidator/runner/AgencyValidationDateTest.java b/main/src/test/java/org/mobilitydata/gtfsvalidator/runner/AgencyValidationDateTest.java
+new file mode 100644
+index 0000000..5d8e1c3
+--- /dev/null
++++ b/main/src/test/java/org/mobilitydata/gtfsvalidator/runner/AgencyValidationDateTest.java
+@@ -0,0 +1,79 @@
++package org.mobilitydata.gtfsvalidator.runner;
++
++import static com.google.common.truth.Truth.assertThat;
++
++import java.time.Clock;
++import java.time.Instant;
++import java.time.LocalDate;
++import java.time.ZoneOffset;
++import org.junit.Test;
++import org.mobilitydata.gtfsvalidator.notice.NoticeContainer;
++import org.mobilitydata.gtfsvalidator.table.GtfsAgency;
++import org.mobilitydata.gtfsvalidator.table.GtfsAgencyTableContainer;
++
++public class AgencyValidationDateTest {
++
++  // 2026-12-20 05:30 UTC is still 2026-12-19 in America/Los_Angeles.
++  private static final Clock CLOCK =
++      Clock.fixed(Instant.parse("2026-12-20T05:30:00Z"), ZoneOffset.UTC);
++
++  @Test
++  public void explicitDate_isKept() {
++    LocalDate configured = LocalDate.of(2020, 1, 2);
++    assertThat(
++            AgencyValidationDate.resolve(
++                true, configured, agencyTable("America/Los_Angeles"), CLOCK))
++        .isEqualTo(configured);
++  }
++
++  @Test
++  public void agencyTimezone_setsTheAgencyCalendarDate() {
++    assertThat(
++            AgencyValidationDate.resolve(
++                false, LocalDate.of(2026, 12, 20), agencyTable("America/Los_Angeles"), CLOCK))
++        .isEqualTo(LocalDate.of(2026, 12, 19));
++  }
++
++  @Test
++  public void missingAgencyTable_fallsBackToClockZone() {
++    assertThat(AgencyValidationDate.resolve(false, LocalDate.of(2026, 12, 20), null, CLOCK))
++        .isEqualTo(LocalDate.of(2026, 12, 20));
++  }
++
++  @Test
++  public void mixedAgencyTimezones_fallBackToClockZone() {
++    GtfsAgency losAngeles =
++        new GtfsAgency.Builder()
++            .setCsvRowNumber(2)
++            .setAgencyName("West")
++            .setAgencyUrl("https://example.org")
++            .setAgencyTimezone(java.time.ZoneId.of("America/Los_Angeles"))
++            .build();
++    GtfsAgency tokyo =
++        new GtfsAgency.Builder()
++            .setCsvRowNumber(3)
++            .setAgencyName("East")
++            .setAgencyUrl("https://example.org")
++            .setAgencyTimezone(java.time.ZoneId.of("Asia/Tokyo"))
++            .build();
++    assertThat(
++            AgencyValidationDate.resolve(
++                false,
++                LocalDate.of(2026, 12, 20),
++                GtfsAgencyTableContainer.forEntities(
++                    java.util.List.of(losAngeles, tokyo), new NoticeContainer()),
++                CLOCK))
++        .isEqualTo(LocalDate.of(2026, 12, 20));
++  }
++
++  private static GtfsAgencyTableContainer agencyTable(String timezone) {
++    GtfsAgency agency =
++        new GtfsAgency.Builder()
++            .setCsvRowNumber(2)
++            .setAgencyName("Test Agency")
++            .setAgencyUrl("https://example.org")
++            .setAgencyTimezone(java.time.ZoneId.of(timezone))
++            .build();
++    return GtfsAgencyTableContainer.forEntities(java.util.List.of(agency), new NoticeContainer());
++  }
++}

@@ -1,135 +1,21 @@
 diff --git a/package.json b/package.json
-index 4189817..56342b5 100644
+index 4189817..f16b2c2 100644
 --- a/package.json
 +++ b/package.json
 @@ -9,6 +9,7 @@
      "lint": "eslint .",
      "preview": "vite preview",
      "format": "prettier --write --ignore-unknown \"src/**/*\"",
-+    "test": "node --experimental-strip-types --test tests/coverage-rules.test.ts",
++    "test": "node tests/run-coverage-rules.mjs",
      "extract": "lingui extract"
    },
    "dependencies": {
-diff --git a/src/hooks/useCriteriaResults.tsx b/src/hooks/useCriteriaResults.tsx
-index a96a5af..9cb521c 100644
---- a/src/hooks/useCriteriaResults.tsx
-+++ b/src/hooks/useCriteriaResults.tsx
-@@ -17,17 +17,12 @@ import {
-   urlZOLA,
- } from "../helpers";
- import { useLingui } from "@lingui/react";
--
--// These values need to be updated annually. They are published by DHCR on or before August 1 each year. 245% of HUD FMR.
--// Published in https://hcr.ny.gov/system/files/documents/2026/07/gce-fact-sheet-05.04.26-update.pdf
--// Effective as of May 4 2026
--const RENT_CUTOFFS = {
--  STUDIO: 6193,
--  "1": 6505,
--  "2": 7130,
--  "3": 8928,
--  "4+": 9700,
--};
-+import {
-+  RENT_CUTOFFS,
-+  formatCertificateDate,
-+  isCertificateOfOccupancyCovered,
-+  isRentCovered,
-+} from "../coverageRules";
- 
- export type Criteria =
-   | "portfolioSize"
-@@ -264,21 +259,21 @@ function eligibilityRent(criteriaData: CriteriaData): CriterionDetails {
-       ) : (
-         <Trans>{bedrooms} bedroom</Trans>
-       )}
--      , the monthly total rent must be less than{" "}
-+      , the monthly total rent must not be more than{" "}
-       {formatMoney(RENT_CUTOFFS[bedrooms], 0)}
-     </Trans>
-   );
- 
-   if (bedrooms === "STUDIO") {
--    determination = rent < RENT_CUTOFFS["STUDIO"] ? "ELIGIBLE" : "INELIGIBLE";
-+    determination = isRentCovered("STUDIO", rent) ? "ELIGIBLE" : "INELIGIBLE";
-   } else if (bedrooms === "1") {
--    determination = rent < RENT_CUTOFFS["1"] ? "ELIGIBLE" : "INELIGIBLE";
-+    determination = isRentCovered("1", rent) ? "ELIGIBLE" : "INELIGIBLE";
-   } else if (bedrooms === "2") {
--    determination = rent < RENT_CUTOFFS["2"] ? "ELIGIBLE" : "INELIGIBLE";
-+    determination = isRentCovered("2", rent) ? "ELIGIBLE" : "INELIGIBLE";
-   } else if (bedrooms === "3") {
--    determination = rent < RENT_CUTOFFS["3"] ? "ELIGIBLE" : "INELIGIBLE";
-+    determination = isRentCovered("3", rent) ? "ELIGIBLE" : "INELIGIBLE";
-   } else {
--    determination = rent < RENT_CUTOFFS["4+"] ? "ELIGIBLE" : "INELIGIBLE";
-+    determination = isRentCovered("4+", rent) ? "ELIGIBLE" : "INELIGIBLE";
-   }
- 
-   const userValue = (
-@@ -472,22 +467,17 @@ function eligibilityCertificateOfOccupancy(
-   criteriaData: CriteriaData
- ): CriterionDetails {
-   const { co_issued, co_bin, bbl } = criteriaData;
--  const cutoffYear = 2009;
--  const cutoffDate = new Date(cutoffYear, 1, 1);
--  const latestCoDate = new Date(co_issued);
--  const latestCoDateFormatted = latestCoDate.toLocaleDateString("en-US", {
--    month: "long",
--    day: "numeric",
--    year: "numeric",
--  });
-+  const latestCoDateFormatted =
-+    typeof co_issued === "string" ? formatCertificateDate(co_issued) : "";
-   const criteria = "certificateOfOccupancy";
-   const requirement = (
-     <Trans>
-       The building must have received its certificate of occupancy before 2009.
-     </Trans>
-   );
--  const determination =
--    co_issued === null || latestCoDate < cutoffDate ? "ELIGIBLE" : "INELIGIBLE";
-+  const determination = isCertificateOfOccupancyCovered(co_issued)
-+    ? "ELIGIBLE"
-+    : "INELIGIBLE";
-   const userValue = (
-     <>
-       {determination === "ELIGIBLE" ? (
-diff --git a/src/locales/en/messages.po b/src/locales/en/messages.po
-index 8b6fe47..94a1d19 100644
---- a/src/locales/en/messages.po
-+++ b/src/locales/en/messages.po
-@@ -1007,8 +1007,8 @@ msgstr "Follow up with your landlord in writing and keep records of all attempts
- #. placeholder {0}: bedrooms === "STUDIO" ? ( <Trans>studio</Trans> ) : ( <Trans>{bedrooms} bedroom</Trans> )
- #. placeholder {1}: formatMoney(RENT_CUTOFFS[bedrooms], 0)
- #: src/hooks/useCriteriaResults.tsx:260
--msgid "For a {0}, the monthly total rent must be less than {1}"
--msgstr "For a {0}, the monthly total rent must be less than {1}"
-+msgid "For a {0}, the monthly total rent must not be more than {1}"
-+msgstr "For a {0}, the monthly total rent must not be more than {1}"
- 
- #: src/Components/Pages/PortfolioSize/PortfolioSize.tsx:235
- msgid "For any of the addresses listed below, you only need to find your building’s owner’s name or signature on one of the documents to know if they own that property."
-diff --git a/src/locales/es/messages.po b/src/locales/es/messages.po
-index b7ea845..aa8e05c 100644
---- a/src/locales/es/messages.po
-+++ b/src/locales/es/messages.po
-@@ -1012,8 +1012,8 @@ msgstr "Haga un seguimiento por escrito con su arrendador y guarde constancia de
- #. placeholder {0}: bedrooms === "STUDIO" ? ( <Trans>studio</Trans> ) : ( <Trans>{bedrooms} bedroom</Trans> )
- #. placeholder {1}: formatMoney(RENT_CUTOFFS[bedrooms], 0)
- #: src/hooks/useCriteriaResults.tsx:260
--msgid "For a {0}, the monthly total rent must be less than {1}"
--msgstr "Para un {0}, la renta mensual total debe ser inferior a {1}"
-+msgid "For a {0}, the monthly total rent must not be more than {1}"
-+msgstr "Para un {0}, la renta mensual total no debe ser superior a {1}"
- 
- #: src/Components/Pages/PortfolioSize/PortfolioSize.tsx:235
- msgid "For any of the addresses listed below, you only need to find your building’s owner’s name or signature on one of the documents to know if they own that property."
 diff --git a/src/coverageRules.ts b/src/coverageRules.ts
 new file mode 100644
-index 0000000..38bd962
+index 0000000..09a6fd3
 --- /dev/null
 +++ b/src/coverageRules.ts
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,101 @@
 +// New York City Good Cause coverage boundaries.
 +//
 +// Certificate of occupancy: HPD says homes built on or after January 1, 2009
@@ -138,12 +24,11 @@ index 0000000..38bd962
 +// No certificate issued on or after that date has reached 30 years, so coverage
 +// is still "before January 1, 2009."
 +//
-+// High rent: DHCR's May 4, 2026 notice, and the August 17, 2026 repost, print
-+// the same New York City 245% rows. A unit is not covered when rent is more
-+// than these amounts. The August table header still says
-+// "Effective [Month, Day] 2026"; HPD still cites the May 4, 2026 update.
-+// https://hcr.ny.gov/system/files/documents/2026/07/gce-fact-sheet-05.04.26-update.pdf
-+// https://hcr.ny.gov/good-cause-eviction-law-notice-august-2026
++// High rent: DHCR's August 2026 notice, which restates the May 4, 2026
++// New York City 245% rows. A unit is not covered when rent is more than
++// these amounts.
++// These values need to be updated annually. They are published by DHCR on or before August 1 each year. 245% of HUD FMR.
++// https://hcr.ny.gov/system/files/documents/2026/08/gce-fact-sheet-august-2026.pdf
 +
 +export const RENT_CUTOFFS = {
 +  STUDIO: 6196,
@@ -232,79 +117,193 @@ index 0000000..38bd962
 +    timeZone: "UTC",
 +  });
 +}
-diff --git a/tests/coverage-rules.test.ts b/tests/coverage-rules.test.ts
-new file mode 100644
-index 0000000..353bb6f
---- /dev/null
-+++ b/tests/coverage-rules.test.ts
-@@ -0,0 +1,70 @@
-+import assert from "node:assert/strict";
-+import { describe, it } from "node:test";
+diff --git a/src/hooks/useCriteriaResults.tsx b/src/hooks/useCriteriaResults.tsx
+index a96a5af..284b1f4 100644
+--- a/src/hooks/useCriteriaResults.tsx
++++ b/src/hooks/useCriteriaResults.tsx
+@@ -17,17 +17,12 @@ import {
+   urlZOLA,
+ } from "../helpers";
+ import { useLingui } from "@lingui/react";
+-
+-// These values need to be updated annually. They are published by DHCR on or before August 1 each year. 245% of HUD FMR.
+-// Published in https://hcr.ny.gov/system/files/documents/2026/07/gce-fact-sheet-05.04.26-update.pdf
+-// Effective as of May 4 2026
+-const RENT_CUTOFFS = {
+-  STUDIO: 6193,
+-  "1": 6505,
+-  "2": 7130,
+-  "3": 8928,
+-  "4+": 9700,
+-};
 +import {
 +  RENT_CUTOFFS,
 +  formatCertificateDate,
 +  isCertificateOfOccupancyCovered,
 +  isRentCovered,
-+} from "../src/coverageRules.ts";
++} from "../coverageRules";
+ 
+ export type Criteria =
+   | "portfolioSize"
+@@ -264,23 +259,25 @@ function eligibilityRent(criteriaData: CriteriaData): CriterionDetails {
+       ) : (
+         <Trans>{bedrooms} bedroom</Trans>
+       )}
+-      , the monthly total rent must be less than{" "}
++      , the monthly total rent must not be more than{" "}
 +
-+describe("certificate of occupancy", () => {
-+  it("covers a certificate dated the day before January 1, 2009", () => {
-+    assert.equal(isCertificateOfOccupancyCovered("2008-12-31"), true);
-+    assert.equal(formatCertificateDate("2008-12-31"), "December 31, 2008");
-+    assert.equal(
-+      isCertificateOfOccupancyCovered("2008-12-31T00:00:00.000Z"),
-+      true
-+    );
-+    assert.equal(
-+      formatCertificateDate("2008-12-31T00:00:00.000Z"),
-+      "December 31, 2008"
-+    );
-+  });
+       {formatMoney(RENT_CUTOFFS[bedrooms], 0)}
+     </Trans>
+   );
+ 
+   if (bedrooms === "STUDIO") {
+-    determination = rent < RENT_CUTOFFS["STUDIO"] ? "ELIGIBLE" : "INELIGIBLE";
++    determination = isRentCovered("STUDIO", rent) ? "ELIGIBLE" : "INELIGIBLE";
+   } else if (bedrooms === "1") {
+-    determination = rent < RENT_CUTOFFS["1"] ? "ELIGIBLE" : "INELIGIBLE";
++    determination = isRentCovered("1", rent) ? "ELIGIBLE" : "INELIGIBLE";
+   } else if (bedrooms === "2") {
+-    determination = rent < RENT_CUTOFFS["2"] ? "ELIGIBLE" : "INELIGIBLE";
++    determination = isRentCovered("2", rent) ? "ELIGIBLE" : "INELIGIBLE";
+   } else if (bedrooms === "3") {
+-    determination = rent < RENT_CUTOFFS["3"] ? "ELIGIBLE" : "INELIGIBLE";
++    determination = isRentCovered("3", rent) ? "ELIGIBLE" : "INELIGIBLE";
+   } else {
+-    determination = rent < RENT_CUTOFFS["4+"] ? "ELIGIBLE" : "INELIGIBLE";
++    determination = isRentCovered("4+", rent) ? "ELIGIBLE" : "INELIGIBLE";
+   }
+ 
 +
-+  it("exempts January 1, 2009 and later calendar dates", () => {
-+    for (const issued of [
-+      "2009-01-01",
-+      "2009-01-15",
-+      "2009-01-15T00:00:00.000Z",
-+      "2009-02-01",
-+      "2014-03-16",
-+    ]) {
-+      assert.equal(isCertificateOfOccupancyCovered(issued), false, issued);
-+    }
-+    assert.equal(formatCertificateDate("2009-01-01"), "January 1, 2009");
-+    assert.equal(formatCertificateDate("2009-01-15"), "January 15, 2009");
-+    assert.equal(formatCertificateDate("2009-02-01"), "February 1, 2009");
-+    assert.equal(formatCertificateDate("2014-03-16"), "March 16, 2014");
-+  });
+   const userValue = (
+     <Trans>You reported that your rent is {formatMoney(rent, 0)}.</Trans>
+   );
+@@ -472,22 +469,18 @@ function eligibilityCertificateOfOccupancy(
+   criteriaData: CriteriaData
+ ): CriterionDetails {
+   const { co_issued, co_bin, bbl } = criteriaData;
+-  const cutoffYear = 2009;
+-  const cutoffDate = new Date(cutoffYear, 1, 1);
+-  const latestCoDate = new Date(co_issued);
+-  const latestCoDateFormatted = latestCoDate.toLocaleDateString("en-US", {
+-    month: "long",
+-    day: "numeric",
+-    year: "numeric",
+-  });
++  const latestCoDateFormatted =
++    typeof co_issued === "string" ? formatCertificateDate(co_issued) : "";
+   const criteria = "certificateOfOccupancy";
+   const requirement = (
+     <Trans>
+       The building must have received its certificate of occupancy before 2009.
+     </Trans>
+   );
+-  const determination =
+-    co_issued === null || latestCoDate < cutoffDate ? "ELIGIBLE" : "INELIGIBLE";
++  const determination = isCertificateOfOccupancyCovered(co_issued)
++    ? "ELIGIBLE"
++    : "INELIGIBLE";
 +
-+  it("treats a missing certificate as covered and an unparseable value as not covered", () => {
-+    assert.equal(isCertificateOfOccupancyCovered(null), true);
-+    assert.equal(isCertificateOfOccupancyCovered(undefined), false);
-+    assert.equal(isCertificateOfOccupancyCovered(""), false);
-+    assert.equal(isCertificateOfOccupancyCovered("not-a-date"), false);
-+    assert.equal(isCertificateOfOccupancyCovered("2009-02-31"), false);
-+  });
+   const userValue = (
+     <>
+       {determination === "ELIGIBLE" ? (
+diff --git a/src/locales/en/messages.po b/src/locales/en/messages.po
+index 8b6fe47..94a1d19 100644
+--- a/src/locales/en/messages.po
++++ b/src/locales/en/messages.po
+@@ -1007,8 +1007,8 @@ msgstr "Follow up with your landlord in writing and keep records of all attempts
+ #. placeholder {0}: bedrooms === "STUDIO" ? ( <Trans>studio</Trans> ) : ( <Trans>{bedrooms} bedroom</Trans> )
+ #. placeholder {1}: formatMoney(RENT_CUTOFFS[bedrooms], 0)
+ #: src/hooks/useCriteriaResults.tsx:260
+-msgid "For a {0}, the monthly total rent must be less than {1}"
+-msgstr "For a {0}, the monthly total rent must be less than {1}"
++msgid "For a {0}, the monthly total rent must not be more than {1}"
++msgstr "For a {0}, the monthly total rent must not be more than {1}"
+ 
+ #: src/Components/Pages/PortfolioSize/PortfolioSize.tsx:235
+ msgid "For any of the addresses listed below, you only need to find your building’s owner’s name or signature on one of the documents to know if they own that property."
+diff --git a/src/locales/es/messages.po b/src/locales/es/messages.po
+index b7ea845..aa8e05c 100644
+--- a/src/locales/es/messages.po
++++ b/src/locales/es/messages.po
+@@ -1012,8 +1012,8 @@ msgstr "Haga un seguimiento por escrito con su arrendador y guarde constancia de
+ #. placeholder {0}: bedrooms === "STUDIO" ? ( <Trans>studio</Trans> ) : ( <Trans>{bedrooms} bedroom</Trans> )
+ #. placeholder {1}: formatMoney(RENT_CUTOFFS[bedrooms], 0)
+ #: src/hooks/useCriteriaResults.tsx:260
+-msgid "For a {0}, the monthly total rent must be less than {1}"
+-msgstr "Para un {0}, la renta mensual total debe ser inferior a {1}"
++msgid "For a {0}, the monthly total rent must not be more than {1}"
++msgstr "Para un {0}, la renta mensual total no debe ser superior a {1}"
+ 
+ #: src/Components/Pages/PortfolioSize/PortfolioSize.tsx:235
+ msgid "For any of the addresses listed below, you only need to find your building’s owner’s name or signature on one of the documents to know if they own that property."
+diff --git a/tests/run-coverage-rules.mjs b/tests/run-coverage-rules.mjs
+new file mode 100644
+index 0000000..4d4a3c1
+--- /dev/null
++++ b/tests/run-coverage-rules.mjs
+@@ -0,0 +1,65 @@
++// Node 20 is the version in package.json engines. That runtime cannot load
++// TypeScript directly, so this runner transpiles the coverage helpers first.
++import assert from "node:assert/strict";
++import { mkdtemp, readFile, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { pathToFileURL } from "node:url";
++import ts from "typescript";
++
++const source = await readFile(new URL("../src/coverageRules.ts", import.meta.url), "utf8");
++const { outputText } = ts.transpileModule(source, {
++  compilerOptions: {
++    module: ts.ModuleKind.ESNext,
++    target: ts.ScriptTarget.ES2020,
++  },
 +});
 +
-+describe("high-rent exemption", () => {
-+  it("uses the DHCR New York City efficiency amount of $6,196", () => {
-+    assert.equal(RENT_CUTOFFS.STUDIO, 6196);
-+    assert.equal(RENT_CUTOFFS["1"], 6505);
-+    assert.equal(RENT_CUTOFFS["2"], 7130);
-+    assert.equal(RENT_CUTOFFS["3"], 8928);
-+    assert.equal(RENT_CUTOFFS["4+"], 9700);
-+  });
++const dir = await mkdtemp(join(tmpdir(), "gce-coverage-"));
++const compiled = join(dir, "coverageRules.mjs");
++await writeFile(compiled, outputText);
++const rules = await import(pathToFileURL(compiled).href);
 +
-+  it("covers rent equal to the published amount and exempts one dollar more", () => {
-+    assert.equal(isRentCovered("STUDIO", 6193), true);
-+    assert.equal(isRentCovered("STUDIO", 6196), true);
-+    assert.equal(isRentCovered("STUDIO", 6196.01), false);
-+    assert.equal(isRentCovered("1", 6505), true);
-+    assert.equal(isRentCovered("1", 6506), false);
-+    assert.equal(isRentCovered("2", 7130), true);
-+    assert.equal(isRentCovered("2", 7130.01), false);
-+    assert.equal(isRentCovered("3", 8928), true);
-+    assert.equal(isRentCovered("4+", 9700), true);
-+    assert.equal(isRentCovered("4+", 9701), false);
-+  });
-+});
++assert.equal(rules.isCertificateOfOccupancyCovered("2008-12-31"), true);
++assert.equal(rules.formatCertificateDate("2008-12-31"), "December 31, 2008");
++assert.equal(rules.isCertificateOfOccupancyCovered("2008-12-31T00:00:00.000Z"), true);
++assert.equal(rules.formatCertificateDate("2008-12-31T00:00:00.000Z"), "December 31, 2008");
++
++for (const issued of [
++  "2009-01-01",
++  "2009-01-15",
++  "2009-01-15T00:00:00.000Z",
++  "2009-02-01",
++  "2014-03-16",
++]) {
++  assert.equal(rules.isCertificateOfOccupancyCovered(issued), false, issued);
++}
++assert.equal(rules.formatCertificateDate("2009-01-01"), "January 1, 2009");
++assert.equal(rules.formatCertificateDate("2009-01-15"), "January 15, 2009");
++assert.equal(rules.formatCertificateDate("2009-02-01"), "February 1, 2009");
++assert.equal(rules.formatCertificateDate("2014-03-16"), "March 16, 2014");
++
++assert.equal(rules.isCertificateOfOccupancyCovered(null), true);
++assert.equal(rules.isCertificateOfOccupancyCovered(undefined), false);
++assert.equal(rules.isCertificateOfOccupancyCovered(""), false);
++assert.equal(rules.isCertificateOfOccupancyCovered("not-a-date"), false);
++assert.equal(rules.isCertificateOfOccupancyCovered("2009-02-31"), false);
++
++assert.equal(rules.RENT_CUTOFFS.STUDIO, 6196);
++assert.equal(rules.RENT_CUTOFFS["1"], 6505);
++assert.equal(rules.RENT_CUTOFFS["2"], 7130);
++assert.equal(rules.RENT_CUTOFFS["3"], 8928);
++assert.equal(rules.RENT_CUTOFFS["4+"], 9700);
++
++assert.equal(rules.isRentCovered("STUDIO", 6193), true);
++assert.equal(rules.isRentCovered("STUDIO", 6196), true);
++assert.equal(rules.isRentCovered("STUDIO", 6196.01), false);
++assert.equal(rules.isRentCovered("1", 6505), true);
++assert.equal(rules.isRentCovered("1", 6506), false);
++assert.equal(rules.isRentCovered("2", 7130), true);
++assert.equal(rules.isRentCovered("2", 7130.01), false);
++assert.equal(rules.isRentCovered("3", 8928), true);
++assert.equal(rules.isRentCovered("4+", 9700), true);
++assert.equal(rules.isRentCovered("4+", 9701), false);
++
++console.log("coverage-rules:  all assertions passed");

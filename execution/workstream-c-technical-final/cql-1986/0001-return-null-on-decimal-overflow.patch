@@ -12,25 +12,19 @@ index b249320..f96c4f1 100644
              return computeWithConvertedUnits(
                  left,
 diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt
-index a086279..7770e61 100644
+index a086279..21c9bdd 100644
 --- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt
 +++ b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/DivideEvaluator.kt
-@@ -35,9 +35,13 @@ object DivideEvaluator {
+@@ -48,7 +48,8 @@ object DivideEvaluator {
          }
  
-         return try {
--            DecimalHelper.verifyPrecision(left.value.divide(right!!.value), null).toCqlDecimal()
-+            DecimalHelper.validateDecimal(left.value.divide(right!!.value), null)?.toCqlDecimal()
-         } catch (e: ArithmeticException) {
--            left.value.divide(right!!.value, 8, RoundingMode.FLOOR).toCqlDecimal()
-+            DecimalHelper.validateDecimal(
-+                    left.value.divide(right!!.value, 8, RoundingMode.FLOOR),
-+                    null,
-+                )
-+                ?.toCqlDecimal()
-         }
-     }
- 
+         if (left is Decimal && right is Decimal) {
+-            return divideHelper(left, right, state)
++            val quotient = divideHelper(left, right, state) ?: return null
++            return DecimalHelper.validateDecimal(quotient.value, null)?.toCqlDecimal()
+         } else if (left is Quantity && right is Quantity) {
+             val leftValue = left.value!!
+             val leftUnit = left.unit!!
 diff --git a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt b/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt
 index 63d0e9c..a50456d 100644
 --- a/engine/src/commonMain/kotlin/org/opencds/cqf/cql/engine/elm/executing/MultiplyEvaluator.kt
@@ -70,17 +64,19 @@ index bd57ecf..7b09f11 100644
                  left,
 diff --git a/engine/src/commonTest/kotlin/org/opencds/cqf/cql/engine/elm/executing/DecimalOverflowTest.kt b/engine/src/commonTest/kotlin/org/opencds/cqf/cql/engine/elm/executing/DecimalOverflowTest.kt
 new file mode 100644
-index 0000000..8cf9691
+index 0000000..433ef0c
 --- /dev/null
 +++ b/engine/src/commonTest/kotlin/org/opencds/cqf/cql/engine/elm/executing/DecimalOverflowTest.kt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,83 @@
 +package org.opencds.cqf.cql.engine.elm.executing
 +
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +import kotlin.test.assertNull
 +import org.cqframework.cql.shared.BigDecimal
++import org.opencds.cqf.cql.engine.runtime.Quantity
 +import org.opencds.cqf.cql.engine.runtime.toCqlDecimal
++import org.opencds.cqf.cql.engine.runtime.toCqlList
 +
 +class DecimalOverflowTest {
 +    private val max = BigDecimal("99999999999999999999.99999999").toCqlDecimal()
@@ -112,5 +108,46 @@ index 0000000..8cf9691
 +    @Test
 +    fun divideOverflowIsNull() {
 +        assertNull(DivideEvaluator.divide(max, BigDecimal("0.5").toCqlDecimal(), null))
++    }
++
++    @Test
++    fun sumOverflowIsNull() {
++        val one = BigDecimal("1.0").toCqlDecimal()
++        assertNull(SumEvaluator.sum(listOf(max, one).toCqlList(), null))
++        assertEquals(
++            BigDecimal("3.0").toCqlDecimal(),
++            SumEvaluator.sum(
++                listOf(BigDecimal("1.0").toCqlDecimal(), BigDecimal("2.0").toCqlDecimal())
++                    .toCqlList(),
++                null,
++            ),
++        )
++    }
++
++    @Test
++    fun operandsAfterOverflowStayNull() {
++        val one = BigDecimal("1.0").toCqlDecimal()
++        assertNull(SumEvaluator.sum(listOf(max, one, one).toCqlList(), null))
++        val overflowed = AddEvaluator.add(max, one, null)
++        assertNull(overflowed)
++        assertNull(AddEvaluator.add(overflowed, one, null))
++    }
++
++    @Test
++    fun quantityDivisionOverflowIsUnchanged() {
++        val maxValue = BigDecimal("99999999999999999999.99999999")
++        val expected = BigDecimal("199999999999999999999.99999998")
++        val half = BigDecimal("0.5").toCqlDecimal()
++
++        val quantityDecimal =
++            DivideEvaluator.divide(Quantity(maxValue, "mg"), half, null) as Quantity
++        assertEquals(expected, quantityDecimal.value)
++        assertEquals("mg", quantityDecimal.unit)
++
++        val quantityQuantity =
++            DivideEvaluator.divide(Quantity(maxValue, "mg"), Quantity(BigDecimal("0.5"), "1"), null)
++                as Quantity
++        assertEquals(expected, quantityQuantity.value)
++        assertEquals("mg", quantityQuantity.unit)
 +    }
 +}

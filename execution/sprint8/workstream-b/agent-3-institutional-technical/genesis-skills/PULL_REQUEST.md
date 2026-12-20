@@ -1,4 +1,7 @@
-# genesis-skills ECE last-bin correction — not opened
+# genesis-skills ECE last-bin correction — opened
+
+Public pull request: https://github.com/AI-ModCon/genesis-skills/pull/33
+Status: submitted, open, not adopted.
 
 Repository: https://github.com/AI-ModCon/genesis-skills
 Base: `main` at `70dce5aca946e2804f9b8579da01910cd2861858` (2026-10-29, "Merge pull request #20 from awschmeder/fix/amsc-mag-skill"). Last push 2026-10-30. GitHub API `updated_at` 2026-12-14.

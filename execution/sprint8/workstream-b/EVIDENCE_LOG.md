@@ -31,5 +31,12 @@ No external result yet. A draft is not a stage on this list. Thomas confirmed on
 | benchmark-builder | held | 2026-12-19 | Patch still applies to 770747d. Five tests, Codabench checks, and the skill validator passed. CONTRIBUTING.md requires line-by-line review. Pull request not opened. |
 | ALCF docs | held | 2026-12-19 | Patch still applies to b7fec99. Vale 0/0/0. mkdocs --strict exited 0. Inbound links 13 valid, 0 invalid. The pull-request template asks the author to confirm the full diff was reviewed. Pull request not opened. |
 | NERSC | blocked | 2026-12-19 | Patch still applies to 886c6f0. Three numerical tests passed. markdownlint and mkdocs --strict exited 0. GitLab SSH and HTTPS have no usable credentials. Merge request not opened. |
+| genesis confidence-threshold | submitted | 2026-12-20 | Issue opened: https://github.com/AI-ModCon/genesis-skills/issues/31. Open. Not reviewed, merged, or adopted. No duplicate issue opened. |
+| genesis key-alignment | submitted | 2026-12-20 | Issue opened: https://github.com/AI-ModCon/genesis-skills/issues/32. Open. Not reviewed, merged, or adopted. No duplicate issue opened. |
+| genesis-skills ECE | submitted | 2026-12-20 | Pull request opened: https://github.com/AI-ModCon/genesis-skills/pull/33. Open. Not reviewed, merged, or adopted. |
+| genesis-skills column-role | submitted | 2026-12-20 | Pull request opened: https://github.com/AI-ModCon/genesis-skills/pull/34. Open. Not reviewed, merged, or adopted. |
+| genesis-skills row-limit | submitted | 2026-12-20 | Pull request opened: https://github.com/AI-ModCon/genesis-skills/pull/35. Open. Not reviewed, merged, or adopted. |
+| benchmark-builder | submitted | 2026-12-20 | Pull request opened: https://github.com/AI-ModCon/benchmark-builder/pull/9. Open. Not reviewed, merged, or adopted. |
+| ALCF docs | submitted | 2026-12-20 | Pull request opened: https://github.com/argonne-lcf/user-guides/pull/1450. Open. Not reviewed, merged, or adopted. Label could not be added. |
 
-B1 and the CMCAF note are submitted. Neither is acknowledged by a person, adopted, or implemented. The OATutor and ALCF skills pull requests are open. They are not reviewed, merged, or adopted. The other lanes are not submitted.
+B1 and the CMCAF note are submitted. Neither is acknowledged by a person, adopted, or implemented. The OATutor, ALCF skills, Genesis, Benchmark Builder, and ALCF docs pull requests are open. Genesis issues #31 and #32 are open. They are not reviewed, merged, or adopted. The NERSC merge request is not opened.
