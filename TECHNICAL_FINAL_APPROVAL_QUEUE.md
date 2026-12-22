@@ -1,6 +1,6 @@
 # Technical final approval queue
 
-December 20, 2026. Nothing in this queue has been submitted, emailed, posted, or opened as a pull request. Each item needs its own approval.
+December 20, 2026. PolicyEngine #9176, CQL #415, and CQL #428 were submitted and are not accepted. Those three pull requests stay unchanged pending review. Every other item still needs its own approval.
 
 This is the technical queue. Government correspondence, neighborhood council outreach, the Atlanta Fed email, and the Dioptra comment are held separately for later review.
 
@@ -12,11 +12,11 @@ Upstream rechecked December 20: PolicyEngine `dd43f732`, cql-execution `cf8d3b5`
 
 | Item | Status | Approval command |
 | --- | --- | --- |
-| PolicyEngine #9176 | Cleared | `Approve submission: PolicyEngine #9176` |
-| CQL #415 | Cleared | `Approve submission: CQL #415` |
+| PolicyEngine #9176 | Submitted, not accepted: https://github.com/PolicyEngine/policyengine-us/pull/12721 | none |
+| CQL #415 | Submitted, not accepted: https://github.com/cqframework/cql-execution/pull/435 | none |
 | CQL #1986 | Cleared | `Approve submission: CQL #1986` |
 | CQL #419 | Hold: maintainer questioned the intended scope of the operator | none |
-| CQL #428 | Cleared | `Approve submission: CQL #428` |
+| CQL #428 | Submitted, not accepted: https://github.com/cqframework/cql-execution/pull/436 | none |
 | PolicyEngine #10482 | Hold: SSI-list and PRUCOL modeling remain incomplete | none |
 | JustFix Good Cause screener | Cleared | `Approve submission: JustFix Good Cause screener` |
 | CQL #2010 | Hold: another contributor asked to work on it | none |
@@ -43,7 +43,7 @@ Upstream rechecked December 20: PolicyEngine `dd43f732`, cql-execution `cf8d3b5`
 
 **Tests.** 90 YAML tests passed on `dd43f732` plus the patch. Unpatched January 2026 two-person limit $3,525. Patched limit $3,526. Issue household gross 3525.29 falls below the published $3,526 limit and is incorrectly rejected on the unpatched tree. After the patch: categorically eligible, SNAP 24. `make format` left 9942 files unchanged; `ruff check` passed.
 
-**Approval command:** `Approve submission: PolicyEngine #9176`
+**Status:** submitted, not accepted. https://github.com/PolicyEngine/policyengine-us/pull/12721. Leave unchanged pending review.
 
 ### CQL #415
 
@@ -59,7 +59,7 @@ Upstream rechecked December 20: PolicyEngine `dd43f732`, cql-execution `cf8d3b5`
 
 **Tests.** 11 message tests passed. `npm test` 5484 passing, 97 pending. Prettier and oxlint clean. Coverage measured with `npx nyc --reporter=lcov npm test`: master lines 94.99%; this patch 95.01%; `src/elm/message.ts` 100%.
 
-**Approval command:** `Approve submission: CQL #415`
+**Status:** submitted, not accepted. https://github.com/cqframework/cql-execution/pull/435. Leave unchanged pending review.
 
 ### CQL #1986
 
@@ -109,7 +109,7 @@ Upstream rechecked December 20: PolicyEngine `dd43f732`, cql-execution `cf8d3b5`
 
 **Compatibility.** Current ELM and bundled fixtures do not need the old unescaping. ELM from before the 2017 translator fix of clinical_quality_language #82 may still store escaped quotes.
 
-**Approval command:** `Approve submission: CQL #428`
+**Status:** submitted, not accepted. https://github.com/cqframework/cql-execution/pull/436. Leave unchanged pending review.
 
 ### PolicyEngine #10482 — hold
 

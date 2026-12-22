@@ -1,17 +1,17 @@
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 64f7632..ba54720 100644
+index 64f7632..079382c 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -4,6 +4,7 @@ Changelog
  Development
  -----------
  
-+* Documentation (`common/metrics`, `eemeter/models/hourly_caltrack/metrics`): `r_squared` and `r_squared_adj` are documented as squared Pearson correlation. Residual `1 - SSE/SST` remains available as `nse`. The numeric values are unchanged.
++* Documentation (`common/metrics`, `eemeter/models/hourly_caltrack/metrics`): `r_squared` is documented as squared Pearson correlation, and `r_squared_adj` as the adjustment of that value. Residual `1 - SSE/SST` remains available as `BaselineMetrics.nse`. The numeric values are unchanged.
  * scikit-learn 1.10 (`common/hourly_interpolation`): importing the package no longer warns. scikit-learn 1.10 made `IterativeImputer` stable and warns on the opt-in import, which now runs only on the older versions that need it.
  * Dependency updates: `uv.lock` moves to current releases, which clears the open security advisories on filelock and virtualenv. The Docker image takes uv 0.13.11, and the workflows take setup-python 7.1.0 and gh-action-pypi-publish 1.14.3.
  * Tests (`eemeter/hourly_caltrack`): the two single-record billing savings snapshots compare at `rtol` 1e-3, with an `atol` of 0.6 on every `std` value and of 1e-3 of the mean prediction on the other values in load units, the precision to which a billing fit on 60 days or four records determines its predictions; `pearson_r` keeps the default `atol`, and every other snapshot keeps the 1e-5 defaults. `TolerantJSONSnapshotExtension.with_tolerance` builds the per-test extension from an `atol` per top-level key and per leaf name, and integer leaves compare exactly in every snapshot.
 diff --git a/opendsm/common/metrics.py b/opendsm/common/metrics.py
-index 500ae81..e44615e 100644
+index 500ae81..05ca49f 100644
 --- a/opendsm/common/metrics.py
 +++ b/opendsm/common/metrics.py
 @@ -298,9 +298,9 @@ class BaselineMetrics(ArbitraryPydanticModel):
@@ -26,7 +26,7 @@ index 500ae81..e44615e 100644
      mape : float
          Mean absolute percentage error
      smape : float
-@@ -823,31 +823,38 @@ class BaselineMetrics(ArbitraryPydanticModel):
+@@ -823,31 +823,42 @@ class BaselineMetrics(ArbitraryPydanticModel):
  
      @computed_field_cached_property()
      def r_squared(self) -> float:
@@ -36,14 +36,18 @@ index 500ae81..e44615e 100644
 -        Represents the proportion of variance in the observed data that is
 -        predictable from the model. Ranges from 0 to 1, with 1 indicating
 -        perfect prediction.
-+        This is ``pearson_r ** 2``. It equals residual ``1 - SSE/SST``
-+        (``nse``) for ordinary least-squares fits that include an intercept.
-+        It does not penalize bias or mis-scaling: a prediction that is an
-+        affine transform of the observations can score 1.0.
++        This is the square of the pandas correlation of predicted and
++        observed. For non-constant series it equals ``pearson_r ** 2``.
++        ``pearson_r`` returns 1.0 when the two series are identical, including
++        constant series, while this property is undefined in that case.
 +
-+        The numeric value is unchanged from previous releases, which used
-+        this squared-correlation definition. Residual R-squared remains
-+        available as ``nse``. Daily-model selection named ``r_squared`` uses
++        It equals residual ``1 - SSE/SST`` (``nse``) for non-constant
++        ordinary least-squares fits that include an intercept. It does not
++        penalize bias or mis-scaling: a prediction that is an affine
++        transform of the observations can score 1.0.
++
++        The numeric value is unchanged. Residual R-squared remains available
++        as ``nse``. Daily-model selection named ``r_squared`` uses
 +        ``1 - loss/TSS``, not this property.
  
          Returns
@@ -97,10 +101,10 @@ index e1e2519..66e0c30 100644
          The coefficient of variation (root-mean-squared error) of the
          predicted_input series relative to the observed_input series.
 diff --git a/tests/common/test_metrics.py b/tests/common/test_metrics.py
-index ae5e279..51d3786 100644
+index ae5e279..61d7698 100644
 --- a/tests/common/test_metrics.py
 +++ b/tests/common/test_metrics.py
-@@ -244,6 +244,25 @@ def test_baseline_metrics_goodness_of_fit_relationships(realistic_baseline):
+@@ -244,6 +244,32 @@ def test_baseline_metrics_goodness_of_fit_relationships(realistic_baseline):
      assert m.kge <= 1.0
  
  
@@ -121,6 +125,13 @@ index ae5e279..51d3786 100644
 +    assert m.r_squared_adj == pytest.approx(1.0)
 +    assert m.nse == pytest.approx(1.0 - sse / sst)
 +    assert m.nse < 0.0
++
++    constant = BaselineMetrics(
++        df=pd.DataFrame({"observed": np.ones(8), "predicted": np.ones(8)}),
++        num_model_params=1,
++    )
++    assert np.isnan(constant.r_squared)
++    assert constant.pearson_r == pytest.approx(1.0)
 +
 +
  def test_baseline_metrics_accuracy_fractions_are_monotone(realistic_baseline):

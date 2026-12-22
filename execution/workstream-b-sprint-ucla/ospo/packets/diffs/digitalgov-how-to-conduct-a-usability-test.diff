@@ -1,0 +1,56 @@
+--- /dev/null	2026-12-22 01:20:29
++++ b/src/content/lessons/digitalgov-how-to-conduct-a-usability-test.json	2026-12-22 01:19:31
+@@ -0,0 +1,53 @@
++{
++  "name": "How to conduct a usability test",
++  "slug": "digitalgov-how-to-conduct-a-usability-test",
++  "keepStatus": "keepCandidate",
++  "description": "A Digital.gov script and question set for watching a participant try tasks, think aloud, and report what failed.",
++  "url": "https://digital.gov/resources/how-conduct-usability-test/",
++  "repoUrl": "",
++  "domain": "General Open Source",
++  "topic": "Documentation",
++  "subTopic": "Usability",
++  "educationalLevel": "Beginner",
++  "learningResourceType": "guide",
++  "author": "Digital.gov",
++  "provider": "U.S. General Services Administration",
++  "license": "",
++  "timeRequired": "PT20M",
++  "inLanguage": [
++    "en"
++  ],
++  "keywords": [
++    "usability testing",
++    "documentation",
++    "user research",
++    "think aloud",
++    "tasks"
++  ],
++  "prerequisiteNotes": "No account required. Pair with a project's install instructions: ask a new user to follow them while thinking aloud, then revise from what fails.",
++  "learningObjectives": "After this resource, the learner should be able to:\n- Run a short usability session with a moderator script.\n- Ask a participant to complete tasks and think aloud.\n- Record what failed and use that evidence to revise instructions.",
++  "ospoRelevance": "",
++  "abstract": "Digital.gov provides a usability-test model with a script and example questions for introductions, warm-up, set-up, task completion, follow-up, and wrap-up. The participant shares a screen and tries tasks while thinking aloud. The page is written for government websites; the same method can be used on install instructions. Duration is a curator estimate for reading the script, not for running a full study. License needs a curator check: this is U.S. government material on Digital.gov, and the catalog license field is empty until that check is done.",
++  "dateCreated": "2026-12-22",
++  "creativeWorkStatus": "Active",
++  "audience": "Librarian / Information Professional, Research Software Engineer / Developer, Researcher",
++  "roles": [
++    "Contributor",
++    "Maintainer"
++  ],
++  "pathways": [
++    "contributing",
++    "maintaining"
++  ],
++  "prerequisites": [],
++  "competencyRequired": "None beyond reading the script",
++  "topics": [
++    "Documentation & Technical Writing"
++  ],
++  "audiences": [
++    "Librarian / Information Professional",
++    "Research Software Engineer / Developer",
++    "Researcher"
++  ],
++  "notes": "Unreviewed candidate prepared 2026-12-22. Addresses issue #215 documentation usability testing. The resource is a method guide, not a software-docs lesson. Confirm license before any PR. Do not promote to keep without Education Committee review."
++}

@@ -1,0 +1,285 @@
+{
+  "identifiers": {
+    "customSections.id": 10,
+    "versionedCustomSections.id": 90,
+    "versionedCustomSections.customSectionId": 10,
+    "versionedCustomQuestions.versionedSectionId": 10,
+    "note": "versioned and unversioned identifiers differ by construction"
+  },
+  "fk_on_insert_unversioned_id": {
+    "enforce_fk": true,
+    "answer_section_id_attempted": 10,
+    "insert": {
+      "inserted": false,
+      "section_id": 10,
+      "error": "FOREIGN KEY constraint failed"
+    },
+    "stored_answer": null,
+    "current_sql": {
+      "row_count": 1,
+      "question_ids": [
+        null
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": false,
+      "answers_present": false,
+      "section_present": true
+    },
+    "author_both_joins_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    },
+    "vcq_only_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    }
+  },
+  "fk_on_insert_versioned_id": {
+    "enforce_fk": true,
+    "answer_section_id_attempted": 90,
+    "insert": {
+      "inserted": true,
+      "section_id": 90,
+      "error": null
+    },
+    "stored_answer": {
+      "id": 1,
+      "versionedCustomSectionId": 90,
+      "versionedCustomQuestionId": 300
+    },
+    "current_sql": {
+      "row_count": 1,
+      "question_ids": [
+        null
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": false,
+      "answers_present": false,
+      "section_present": true
+    },
+    "author_both_joins_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    },
+    "vcq_only_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        1
+      ],
+      "questions_present": true,
+      "answers_present": true,
+      "section_present": true
+    }
+  },
+  "fk_off_answer_stores_unversioned_id": {
+    "enforce_fk": false,
+    "answer_section_id_attempted": 10,
+    "insert": {
+      "inserted": true,
+      "section_id": 10,
+      "error": null
+    },
+    "stored_answer": {
+      "id": 1,
+      "versionedCustomSectionId": 10,
+      "versionedCustomQuestionId": 300
+    },
+    "current_sql": {
+      "row_count": 1,
+      "question_ids": [
+        null
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": false,
+      "answers_present": false,
+      "section_present": true
+    },
+    "author_both_joins_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        1
+      ],
+      "questions_present": true,
+      "answers_present": true,
+      "section_present": true
+    },
+    "vcq_only_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    }
+  },
+  "fk_off_answer_stores_versioned_id": {
+    "enforce_fk": false,
+    "answer_section_id_attempted": 90,
+    "insert": {
+      "inserted": true,
+      "section_id": 90,
+      "error": null
+    },
+    "stored_answer": {
+      "id": 1,
+      "versionedCustomSectionId": 90,
+      "versionedCustomQuestionId": 300
+    },
+    "current_sql": {
+      "row_count": 1,
+      "question_ids": [
+        null
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": false,
+      "answers_present": false,
+      "section_present": true
+    },
+    "author_both_joins_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    },
+    "vcq_only_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        1
+      ],
+      "questions_present": true,
+      "answers_present": true,
+      "section_present": true
+    }
+  },
+  "no_answer_row": {
+    "enforce_fk": true,
+    "answer_section_id_attempted": null,
+    "insert": null,
+    "stored_answer": null,
+    "current_sql": {
+      "row_count": 1,
+      "question_ids": [
+        null
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": false,
+      "answers_present": false,
+      "section_present": true
+    },
+    "author_both_joins_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    },
+    "vcq_only_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        null
+      ],
+      "questions_present": true,
+      "answers_present": false,
+      "section_present": true
+    }
+  },
+  "ids_coincide_control": {
+    "current_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        1
+      ],
+      "questions_present": true,
+      "answers_present": true,
+      "section_present": true
+    },
+    "author_both_joins_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        1
+      ],
+      "questions_present": true,
+      "answers_present": true,
+      "section_present": true
+    },
+    "vcq_only_sql": {
+      "row_count": 1,
+      "question_ids": [
+        300
+      ],
+      "answer_ids": [
+        1
+      ],
+      "questions_present": true,
+      "answers_present": true,
+      "section_present": true
+    }
+  }
+}

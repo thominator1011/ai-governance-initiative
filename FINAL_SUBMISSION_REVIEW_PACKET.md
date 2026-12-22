@@ -1,6 +1,6 @@
 # Final submission review packet
 
-December 20, 2026. Nothing in this packet has been submitted, emailed, posted, commented, or opened. Individual approval is still required.
+December 20, 2026. PolicyEngine #9176, CQL #415, and CQL #428 were submitted and are not accepted. Those three pull requests stay unchanged pending review. Every other item still needs individual approval.
 
 PolicyEngine #10482 is included separately on hold. CQL #419 is on hold because the maintainer has questioned the intended scope of the operator. The Dioptra comment and Atlanta Fed email are in a later section and are not pull requests.
 
@@ -13,7 +13,7 @@ Upstream rechecked December 20: PolicyEngine `dd43f732`, cql-execution `cf8d3b5`
 **Target repository:** https://github.com/PolicyEngine/policyengine-us  
 **Issue:** https://github.com/PolicyEngine/policyengine-us/issues/9176  
 **Base:** `main` at `dd43f732a76162ffe8c015b517321be734abe7d1`  
-**Status:** ready for item-specific approval
+**Status:** submitted, not accepted. https://github.com/PolicyEngine/policyengine-us/pull/12721. Leave unchanged pending review.
 
 **Diff summary.** Adds a California parameter that applies the MCE gross percentage to the rounded monthly poverty guideline from October 2015. Updates the gross-limit formula, changelog fragment, and YAML tests for 2015-10 through 2026, including I-54-18, I-54-19, the 2016 literal HHS table, and September 2020.
 
@@ -76,7 +76,7 @@ Two-person California household, employment income $42,303.48 in 2026:
 
 October household composition can set `snap_unit_size` to 0. That defect is separate. Historical October tests supply `snap_unit_size` so they check the published table only.
 
-**Approval command:** `Approve submission: PolicyEngine #9176`
+**Status:** submitted, not accepted. Leave unchanged pending review.
 
 ---
 
@@ -85,7 +85,7 @@ October household composition can set `snap_unit_size` to 0. That defect is sepa
 **Target repository:** https://github.com/cqframework/cql-execution  
 **Issue:** https://github.com/cqframework/cql-execution/issues/415  
 **Base:** `master` at `cf8d3b50e32ab6d0714a055c9c673451cf8184f7`  
-**Status:** ready for item-specific approval
+**Status:** submitted, not accepted. https://github.com/cqframework/cql-execution/pull/435. Leave unchanged pending review.
 
 **Diff summary.** `Message` with a true condition and severity Error notifies the listener, then throws. Warning and a false Error condition still return the source. Adds regression tests for Error, lowercase `error`, Warning, false condition, later operators, and a missing listener.
 
@@ -146,7 +146,7 @@ Name:
 
 This changes runtime behavior for libraries that used severity `Error` as a signal and then kept going.
 
-**Approval command:** `Approve submission: CQL #415`
+**Status:** submitted, not accepted. Leave unchanged pending review.
 
 ---
 
@@ -262,7 +262,7 @@ Issue #419 also notes that `build` returns null for any unknown ELM type. This c
 **Target repository:** https://github.com/cqframework/cql-execution  
 **Issue:** https://github.com/cqframework/cql-execution/issues/428  
 **Base:** `master` at `cf8d3b50e32ab6d0714a055c9c673451cf8184f7`  
-**Status:** ready for item-specific approval
+**Status:** submitted, not accepted. https://github.com/cqframework/cql-execution/pull/436. Leave unchanged pending review.
 
 **Diff summary.** `StringLiteral.exec` returns the ELM value unchanged and no longer strips a backslash before a quote. Adds tests for `\'`, `\"`, and an already unescaped quote.
 
@@ -321,7 +321,7 @@ Name:
 
 ELM produced by a translator from before the 2017 fix of `clinical_quality_language` #82 may still store escaped quotes. This change assumes current ELM, which stores the unescaped value. No supported current translator path was found that still writes the old escaped form.
 
-**Approval command:** `Approve submission: CQL #428`
+**Status:** submitted, not accepted. Leave unchanged pending review.
 
 ---
 

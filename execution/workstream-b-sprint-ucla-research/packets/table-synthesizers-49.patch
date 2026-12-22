@@ -1,0 +1,1305 @@
+diff --git a/src/stg/AIM/AIM.py b/src/stg/AIM/AIM.py
+index a810a79..b218112 100644
+--- a/src/stg/AIM/AIM.py
++++ b/src/stg/AIM/AIM.py
+@@ -126,6 +126,7 @@ class AIM(BaseSynthesizer):
+             return
+ 
+         self.start_threading()
++        training_succeeded = False
+         try:
+             st = time.time()
+             logger.info("Training AIM model (epsilon=%.2f)...", self.epsilon)
+@@ -159,12 +160,13 @@ class AIM(BaseSynthesizer):
+             self.model_loaded = True
+ 
+             logger.info("AIM training completed in %.2fs", time.time() - st)
++            training_succeeded = True
+         finally:
+             # Must run on failure too: start_threading() starts a non-daemon
+             # timer that reschedules itself, so a skipped stop_threading()
+             # keeps the process alive after train() raises (as in
+             # BaseSynthesizer.train).
+-            self.stop_threading()
++            self.stop_threading(training_succeeded)
+ 
+     def _train(self, train_dataloader):
+         """Handle DataLoader input by converting to DataFrame first."""
+diff --git a/src/stg/ARF/arf_synthesizer.py b/src/stg/ARF/arf_synthesizer.py
+index 95a0931..e0bbad3 100644
+--- a/src/stg/ARF/arf_synthesizer.py
++++ b/src/stg/ARF/arf_synthesizer.py
+@@ -83,26 +83,28 @@ class ARFSynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
+ 
+-        self.stored_data = train_data.copy()
++            # Rename columns that conflict with arfpy internals (melt uses "value"/"variable")
++            safe_data, self._arf_restore_map = self._safe_rename(train_data)
+ 
+-        # Rename columns that conflict with arfpy internals (melt uses "value"/"variable")
+-        safe_data, self._arf_restore_map = self._safe_rename(train_data)
++            # Build synthcity plugin kwargs
++            plugin_kwargs = dict(self._synthcity_kwargs)
+ 
+-        # Build synthcity plugin kwargs
+-        plugin_kwargs = dict(self._synthcity_kwargs)
++            if plugin_kwargs:
++                logger.info("ARF: using plugin params: %s", plugin_kwargs)
+ 
+-        if plugin_kwargs:
+-            logger.info("ARF: using plugin params: %s", plugin_kwargs)
++            # Create synthcity loader and train model
++            loader = GenericDataLoader(safe_data)
++            self.model = Plugins().get("arf", **plugin_kwargs)
++            self.model.fit(loader)
+ 
+-        # Create synthcity loader and train model
+-        loader = GenericDataLoader(safe_data)
+-        self.model = Plugins().get("arf", **plugin_kwargs)
+-        self.model.fit(loader)
+-
+-        logger.info("ARF: trained on %d samples", len(self.stored_data))
+-
+-        self.stop_threading()
++            logger.info("ARF: trained on %d samples", len(self.stored_data))
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+     
+     def _train(self, train_data):
+         """Not used - we override train() directly."""
+diff --git a/src/stg/AutoDiff/autodiff_synthesizer.py b/src/stg/AutoDiff/autodiff_synthesizer.py
+index 3b0329c..3a5bc3b 100644
+--- a/src/stg/AutoDiff/autodiff_synthesizer.py
++++ b/src/stg/AutoDiff/autodiff_synthesizer.py
+@@ -72,82 +72,76 @@ class AutoDiffSynthesizer(BaseSynthesizer):
+         
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
+-
+-        
+-    def train(self, train_data, batch_size=32):
+-        """Override base train method to handle DataFrame input directly."""
+-        if not isinstance(train_data, pd.DataFrame):
+-            raise ValueError("AutoDiffSynthesizer only supports DataFrame input, not DataLoader")
+-        
+-        # Skip base class conversion and handle DataFrame directly
+-        self.start_threading()
+-        # Set seed across libraries if provided
+-        self.set_seed(self._seed)
+-        
+-        self.stored_data = train_data.copy()
+-        
+-        print(f"AutoDiff: training on {len(self.stored_data)} samples")
+-        
+-        # Set device using base class with fallback for CUDA issues
++        training_succeeded = False
+         try:
+-            self.set_device()
+-            device = self.device
+-        except Exception as e:
+-            if "CUDA" in str(e):
+-                print(f"Warning: CUDA not available ({e}), falling back to CPU")
+-                import torch
+-                self.device = torch.device('cpu')
++            # Set seed across libraries if provided
++            self.set_seed(self._seed)
++            
++            self.stored_data = train_data.copy()
++            
++            print(f"AutoDiff: training on {len(self.stored_data)} samples")
++            
++            # Set device using base class with fallback for CUDA issues
++            try:
++                self.set_device()
+                 device = self.device
+-            else:
+-                raise
+-        
+-        # AutoDiff parameters
+-        eps = 1e-5
+-        weight_decay = 1e-6
+-        maximum_learning_rate = 1e-2
+-        
+-        # Preprocess and parse the data
+-        parser = pce.DataFrameParser().fit(train_data, self.threshold)
+-        
+-        # One progress for both phases, so that the step numbers stay unique.
+-        progress = TrainingProgress(self)
++            except Exception as e:
++                if "CUDA" in str(e):
++                    print(f"Warning: CUDA not available ({e}), falling back to CPU")
++                    import torch
++                    self.device = torch.device('cpu')
++                    device = self.device
++                else:
++                    raise
++            
++            # AutoDiff parameters
++            eps = 1e-5
++            weight_decay = 1e-6
++            maximum_learning_rate = 1e-2
++            
++            # Preprocess and parse the data
++            parser = pce.DataFrameParser().fit(train_data, self.threshold)
++            
++            # One progress for both phases, so that the step numbers stay unique.
++            progress = TrainingProgress(self)
+ 
+-        # Train the autoencoder and get latent features
+-        self.ds = ae.train_autoencoder(
+-            train_data, 
+-            self.hidden_size, 
+-            self.num_layers, 
+-            self.lr, 
+-            weight_decay, 
+-            self.n_epochs, 
+-            self.batch_size, 
+-            self.threshold,
+-            device=self._device,
+-            progress=progress,
+-        )
+-        latent_features = self.ds[1].detach()
+-        
+-        print("Latent feature shape:", latent_features.shape)
+-        
+-        # Train the diffusion model on the latent features
+-        self.score = TabDiff.train_diffusion(
+-            latent_features, 
+-            self.T, 
+-            eps, 
+-            self.sigma, 
+-            self.lr,
+-            self.num_batches_per_epoch, 
+-            maximum_learning_rate, 
+-            weight_decay, 
+-            self.diff_n_epochs, 
+-            self.batch_size,
+-            device=self._device,
+-            progress=progress,
+-        )
+-        
+-        print("AutoDiff training completed!")
+-        
+-        self.stop_threading()
++            # Train the autoencoder and get latent features
++            self.ds = ae.train_autoencoder(
++                train_data, 
++                self.hidden_size, 
++                self.num_layers, 
++                self.lr, 
++                weight_decay, 
++                self.n_epochs, 
++                self.batch_size, 
++                self.threshold,
++                device=self._device,
++                progress=progress,
++            )
++            latent_features = self.ds[1].detach()
++            
++            print("Latent feature shape:", latent_features.shape)
++            
++            # Train the diffusion model on the latent features
++            self.score = TabDiff.train_diffusion(
++                latent_features, 
++                self.T, 
++                eps, 
++                self.sigma, 
++                self.lr,
++                self.num_batches_per_epoch, 
++                maximum_learning_rate, 
++                weight_decay, 
++                self.diff_n_epochs, 
++                self.batch_size,
++                device=self._device,
++                progress=progress,
++            )
++            
++            print("AutoDiff training completed!")
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+     
+     def _train(self, train_data):
+         """Not used - we override train() directly."""
+diff --git a/src/stg/BayesianNetwork/bayesian_network_synthesizer.py b/src/stg/BayesianNetwork/bayesian_network_synthesizer.py
+index 5d9edfd..2e23ac2 100644
+--- a/src/stg/BayesianNetwork/bayesian_network_synthesizer.py
++++ b/src/stg/BayesianNetwork/bayesian_network_synthesizer.py
+@@ -84,36 +84,38 @@ class BayesianNetworkSynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
+-
+-        self.stored_data = train_data.copy()
+-
+-        # Build synthcity plugin kwargs
+-        plugin_kwargs = dict(self._synthcity_kwargs)
+-
+-        if plugin_kwargs:
+-            logger.info("BayesianNetwork: using plugin params: %s", plugin_kwargs)
+-
+-        # synthcity learns the network from the edges between columns. A
+-        # constant column gets no edge, so the network has no node for it and
+-        # sampling fails with a KeyError. Keep each constant value here, train
+-        # on the other columns, and add the constants back in _generate.
+-        self._constant_columns = {
+-            col: train_data[col].iloc[0]
+-            for col in train_data.columns
+-            if train_data[col].nunique(dropna=False) <= 1
+-        }
+-        varying = train_data.drop(columns=list(self._constant_columns))
+-        if varying.shape[1] == 0:
+-            raise ValueError("BayesianNetworkSynthesizer needs at least one column that is not constant")
+-
+-        # Create synthcity loader and train model
+-        loader = GenericDataLoader(varying)
+-        self.model = Plugins().get("bayesian_network", **plugin_kwargs)
+-        self.model.fit(loader)
+-
+-        logger.info("BayesianNetwork: trained on %d samples", len(self.stored_data))
+-
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
++
++            # Build synthcity plugin kwargs
++            plugin_kwargs = dict(self._synthcity_kwargs)
++
++            if plugin_kwargs:
++                logger.info("BayesianNetwork: using plugin params: %s", plugin_kwargs)
++
++            # synthcity learns the network from the edges between columns. A
++            # constant column gets no edge, so the network has no node for it and
++            # sampling fails with a KeyError. Keep each constant value here, train
++            # on the other columns, and add the constants back in _generate.
++            self._constant_columns = {
++                col: train_data[col].iloc[0]
++                for col in train_data.columns
++                if train_data[col].nunique(dropna=False) <= 1
++            }
++            varying = train_data.drop(columns=list(self._constant_columns))
++            if varying.shape[1] == 0:
++                raise ValueError("BayesianNetworkSynthesizer needs at least one column that is not constant")
++
++            # Create synthcity loader and train model
++            loader = GenericDataLoader(varying)
++            self.model = Plugins().get("bayesian_network", **plugin_kwargs)
++            self.model.fit(loader)
++
++            logger.info("BayesianNetwork: trained on %d samples", len(self.stored_data))
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+     
+     def _train(self, train_data):
+         """Not used - we override train() directly."""
+diff --git a/src/stg/CART/cart_synthesizer.py b/src/stg/CART/cart_synthesizer.py
+index 0459ea4..e4a015e 100644
+--- a/src/stg/CART/cart_synthesizer.py
++++ b/src/stg/CART/cart_synthesizer.py
+@@ -36,23 +36,25 @@ class CARTSynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
++        training_succeeded = False
++        try:
++            # Store original data and create encoded version for training
++            self.original_data = train_data.copy()
++            self.trained_data = self._encode_categorical_data(train_data)
+ 
+-        # Store original data and create encoded version for training
+-        self.original_data = train_data.copy()
+-        self.trained_data = self._encode_categorical_data(train_data)
++            # Determine numeric and categorical columns from original data
++            for col in self.original_data.columns:
++                if pd.api.types.is_numeric_dtype(self.original_data[col]):
++                    self.numeric_cols.append(col)
++                else:
++                    self.categorical_cols.append(col)
+ 
+-        # Determine numeric and categorical columns from original data
+-        for col in self.original_data.columns:
+-            if pd.api.types.is_numeric_dtype(self.original_data[col]):
+-                self.numeric_cols.append(col)
+-            else:
+-                self.categorical_cols.append(col)
+-
+-        print(f"CART: stored {len(self.trained_data)} training samples")
+-        print(f"Numeric columns: {self.numeric_cols}")
+-        print(f"Categorical columns: {self.categorical_cols}")
+-
+-        self.stop_threading()
++            print(f"CART: stored {len(self.trained_data)} training samples")
++            print(f"Numeric columns: {self.numeric_cols}")
++            print(f"Categorical columns: {self.categorical_cols}")
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+         
+     def _encode_categorical_data(self, df):
+         """Encode categorical columns to integers for CART training."""
+diff --git a/src/stg/CLLM/cllm_synthesizer.py b/src/stg/CLLM/cllm_synthesizer.py
+index 748173c..66f12fd 100644
+--- a/src/stg/CLLM/cllm_synthesizer.py
++++ b/src/stg/CLLM/cllm_synthesizer.py
+@@ -97,35 +97,37 @@ class CLLMSynthesizer(BaseSynthesizer):
+             )
+ 
+         self.start_threading()
+-
+-        self.stored_data = train_data.copy()
+-        self._column_names = list(train_data.columns)
+-        self._dtypes = {col: str(train_data[col].dtype) for col in train_data.columns}
+-
+-        # Compute summary statistics per column
+-        self._column_stats = {}
+-        for col in train_data.columns:
+-            stats: dict = {}
+-            if pd.api.types.is_numeric_dtype(train_data[col]):
+-                stats["type"] = "numerical"
+-                stats["min"] = float(train_data[col].min())
+-                stats["max"] = float(train_data[col].max())
+-                stats["mean"] = float(train_data[col].mean())
+-                stats["std"] = float(train_data[col].std())
+-            else:
+-                stats["type"] = "categorical"
+-                vc = train_data[col].value_counts()
+-                stats["unique_values"] = vc.index.tolist()[:20]  # cap at 20
+-                stats["n_unique"] = int(train_data[col].nunique())
+-            self._column_stats[col] = stats
+-
+-        # Select few-shot example rows
+-        rng = np.random.RandomState(self.random_state)
+-        n_ex = min(self.n_examples, len(train_data))
+-        idx = rng.choice(len(train_data), size=n_ex, replace=False)
+-        self._example_rows = train_data.iloc[idx].reset_index(drop=True)
+-
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
++            self._column_names = list(train_data.columns)
++            self._dtypes = {col: str(train_data[col].dtype) for col in train_data.columns}
++
++            # Compute summary statistics per column
++            self._column_stats = {}
++            for col in train_data.columns:
++                stats: dict = {}
++                if pd.api.types.is_numeric_dtype(train_data[col]):
++                    stats["type"] = "numerical"
++                    stats["min"] = float(train_data[col].min())
++                    stats["max"] = float(train_data[col].max())
++                    stats["mean"] = float(train_data[col].mean())
++                    stats["std"] = float(train_data[col].std())
++                else:
++                    stats["type"] = "categorical"
++                    vc = train_data[col].value_counts()
++                    stats["unique_values"] = vc.index.tolist()[:20]  # cap at 20
++                    stats["n_unique"] = int(train_data[col].nunique())
++                self._column_stats[col] = stats
++
++            # Select few-shot example rows
++            rng = np.random.RandomState(self.random_state)
++            n_ex = min(self.n_examples, len(train_data))
++            idx = rng.choice(len(train_data), size=n_ex, replace=False)
++            self._example_rows = train_data.iloc[idx].reset_index(drop=True)
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+ 
+     def _train(self, train_data):
+         pass
+diff --git a/src/stg/DPCART/dpcart_synthesizer.py b/src/stg/DPCART/dpcart_synthesizer.py
+index 1cedf41..8aa2a52 100644
+--- a/src/stg/DPCART/dpcart_synthesizer.py
++++ b/src/stg/DPCART/dpcart_synthesizer.py
+@@ -36,24 +36,26 @@ class DPCARTSynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
++        training_succeeded = False
++        try:
++            # Store original data and create encoded version for training
++            self.original_data = train_data.copy()
++            self.trained_data = self._encode_categorical_data(train_data)
+ 
+-        # Store original data and create encoded version for training
+-        self.original_data = train_data.copy()
+-        self.trained_data = self._encode_categorical_data(train_data)
++            # Determine numeric and categorical columns from original data
++            for col in self.original_data.columns:
++                if pd.api.types.is_numeric_dtype(self.original_data[col]):
++                    self.numeric_cols.append(col)
++                else:
++                    self.categorical_cols.append(col)
+ 
+-        # Determine numeric and categorical columns from original data
+-        for col in self.original_data.columns:
+-            if pd.api.types.is_numeric_dtype(self.original_data[col]):
+-                self.numeric_cols.append(col)
+-            else:
+-                self.categorical_cols.append(col)
+-
+-        print(f"DPCART: stored {len(self.trained_data)} training samples")
+-        print(f"Numeric columns: {self.numeric_cols}")
+-        print(f"Categorical columns: {self.categorical_cols}")
+-        print(f"Privacy budget per tree: {self.epsilon_per_tree}")
+-
+-        self.stop_threading()
++            print(f"DPCART: stored {len(self.trained_data)} training samples")
++            print(f"Numeric columns: {self.numeric_cols}")
++            print(f"Categorical columns: {self.categorical_cols}")
++            print(f"Privacy budget per tree: {self.epsilon_per_tree}")
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+         
+     def _encode_categorical_data(self, df):
+         """Encode categorical columns to integers for DPCART training."""
+diff --git a/src/stg/GREAT/great_synthesizer.py b/src/stg/GREAT/great_synthesizer.py
+index 8cb513b..a4b49fd 100644
+--- a/src/stg/GREAT/great_synthesizer.py
++++ b/src/stg/GREAT/great_synthesizer.py
+@@ -161,37 +161,39 @@ class GREATSynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
+-
+-        self.stored_data = train_data.copy()
+-
+-        # Build synthcity plugin kwargs
+-        plugin_kwargs = dict(self._synthcity_kwargs)
+-
+-        # The outer stg API exposes `epochs`; synthcity GREAT consumes that
+-        # budget through its `n_iter` parameter and ultimately trains for that
+-        # many epochs.
+-        if hasattr(self, '_epochs') and self._epochs is not None and 'n_iter' not in plugin_kwargs:
+-            plugin_kwargs['n_iter'] = self._epochs
+-
+-        # Auto-detect device if not explicitly set by user (CUDA → CPU fallback)
+-        # Synthcity GREAT accepts "cuda" or "cpu" only (not "mps")
+-        if 'device' not in plugin_kwargs:
+-            from ..gpu_utils import detect_best_device
+-            detected = detect_best_device()
+-            plugin_kwargs['device'] = "cuda" if detected.type == "cuda" else "cpu"
+-            logger.info("GREAT: auto-detected device: %s", plugin_kwargs['device'])
+-
+-        if plugin_kwargs:
+-            logger.info("GREAT: using plugin params: %s", plugin_kwargs)
+-
+-        # Create synthcity loader and train model
+-        loader = GenericDataLoader(train_data)
+-        self.model = Plugins().get("great", **plugin_kwargs)
+-        self.model.fit(loader)
+-
+-        logger.info("GREAT: trained on %d samples", len(self.stored_data))
+-
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
++
++            # Build synthcity plugin kwargs
++            plugin_kwargs = dict(self._synthcity_kwargs)
++
++            # The outer stg API exposes `epochs`; synthcity GREAT consumes that
++            # budget through its `n_iter` parameter and ultimately trains for that
++            # many epochs.
++            if hasattr(self, '_epochs') and self._epochs is not None and 'n_iter' not in plugin_kwargs:
++                plugin_kwargs['n_iter'] = self._epochs
++
++            # Auto-detect device if not explicitly set by user (CUDA → CPU fallback)
++            # Synthcity GREAT accepts "cuda" or "cpu" only (not "mps")
++            if 'device' not in plugin_kwargs:
++                from ..gpu_utils import detect_best_device
++                detected = detect_best_device()
++                plugin_kwargs['device'] = "cuda" if detected.type == "cuda" else "cpu"
++                logger.info("GREAT: auto-detected device: %s", plugin_kwargs['device'])
++
++            if plugin_kwargs:
++                logger.info("GREAT: using plugin params: %s", plugin_kwargs)
++
++            # Create synthcity loader and train model
++            loader = GenericDataLoader(train_data)
++            self.model = Plugins().get("great", **plugin_kwargs)
++            self.model.fit(loader)
++
++            logger.info("GREAT: trained on %d samples", len(self.stored_data))
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+ 
+     def _train(self, train_data):
+         """Not used - we override train() directly."""
+diff --git a/src/stg/GaussianCopula/gaussian_copula_synthesizer.py b/src/stg/GaussianCopula/gaussian_copula_synthesizer.py
+index 9ec10b2..42606dd 100644
+--- a/src/stg/GaussianCopula/gaussian_copula_synthesizer.py
++++ b/src/stg/GaussianCopula/gaussian_copula_synthesizer.py
+@@ -68,16 +68,19 @@ class GaussianCopulaSynthesizer(BaseSynthesizer):
+             raise ValueError("GaussianCopulaSynthesizer only supports DataFrame input, not DataLoader")
+ 
+         self.start_threading()
+-        self.stored_data = train_data.copy()
+-
+-        # detect_from_dataframes exists in sdv 1.34 (our minimum) and 2.x; the singular
+-        # detect_from_dataframe and SingleTableMetadata are gone in sdv 2.x.
+-        self.metadata = Metadata.detect_from_dataframes(data={_TABLE_NAME: train_data})
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
+ 
+-        self.model = SDVGaussianCopulaSynthesizer(self.metadata, **self._sdv_kwargs)
+-        self.model.fit(_to_sdv(train_data))
++            # detect_from_dataframes exists in sdv 1.34 (our minimum) and 2.x; the singular
++            # detect_from_dataframe and SingleTableMetadata are gone in sdv 2.x.
++            self.metadata = Metadata.detect_from_dataframes(data={_TABLE_NAME: train_data})
+ 
+-        self.stop_threading()
++            self.model = SDVGaussianCopulaSynthesizer(self.metadata, **self._sdv_kwargs)
++            self.model.fit(_to_sdv(train_data))
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+ 
+     def _train(self, train_data):
+         pass
+diff --git a/src/stg/NFlow/nflow_synthesizer.py b/src/stg/NFlow/nflow_synthesizer.py
+index a1acb62..b41caf9 100644
+--- a/src/stg/NFlow/nflow_synthesizer.py
++++ b/src/stg/NFlow/nflow_synthesizer.py
+@@ -79,36 +79,38 @@ class NFlowSynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
+-
+-        self.stored_data = train_data.copy()
+-
+-        # Build synthcity plugin kwargs
+-        plugin_kwargs = dict(self._synthcity_kwargs)
+-
+-        # The outer stg API exposes `epochs`; synthcity NFlow consumes that
+-        # budget through its `n_iter` parameter.
+-        if hasattr(self, '_epochs') and self._epochs is not None and 'n_iter' not in plugin_kwargs:
+-            plugin_kwargs['n_iter'] = self._epochs
+-
+-        # Auto-detect device if not explicitly set by user (CUDA → CPU fallback)
+-        # Synthcity NFlow accepts "cuda" or "cpu" only (not "mps")
+-        if 'device' not in plugin_kwargs:
+-            from ..gpu_utils import detect_best_device
+-            detected = detect_best_device()
+-            plugin_kwargs['device'] = "cuda" if detected.type == "cuda" else "cpu"
+-            logger.info("NFlow: auto-detected device: %s", plugin_kwargs['device'])
+-
+-        if plugin_kwargs:
+-            logger.info("NFlow: using plugin params: %s", plugin_kwargs)
+-
+-        # Create synthcity loader and train model
+-        loader = GenericDataLoader(train_data)
+-        self.model = Plugins().get("nflow", **plugin_kwargs)
+-        self.model.fit(loader)
+-
+-        logger.info("NFlow: trained on %d samples", len(self.stored_data))
+-
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
++
++            # Build synthcity plugin kwargs
++            plugin_kwargs = dict(self._synthcity_kwargs)
++
++            # The outer stg API exposes `epochs`; synthcity NFlow consumes that
++            # budget through its `n_iter` parameter.
++            if hasattr(self, '_epochs') and self._epochs is not None and 'n_iter' not in plugin_kwargs:
++                plugin_kwargs['n_iter'] = self._epochs
++
++            # Auto-detect device if not explicitly set by user (CUDA → CPU fallback)
++            # Synthcity NFlow accepts "cuda" or "cpu" only (not "mps")
++            if 'device' not in plugin_kwargs:
++                from ..gpu_utils import detect_best_device
++                detected = detect_best_device()
++                plugin_kwargs['device'] = "cuda" if detected.type == "cuda" else "cpu"
++                logger.info("NFlow: auto-detected device: %s", plugin_kwargs['device'])
++
++            if plugin_kwargs:
++                logger.info("NFlow: using plugin params: %s", plugin_kwargs)
++
++            # Create synthcity loader and train model
++            loader = GenericDataLoader(train_data)
++            self.model = Plugins().get("nflow", **plugin_kwargs)
++            self.model.fit(loader)
++
++            logger.info("NFlow: trained on %d samples", len(self.stored_data))
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+     
+     def _train(self, train_data):
+         """Not used - we override train() directly."""
+diff --git a/src/stg/SMOTE/smote_synthesizer.py b/src/stg/SMOTE/smote_synthesizer.py
+index 5c1d40e..37d543e 100644
+--- a/src/stg/SMOTE/smote_synthesizer.py
++++ b/src/stg/SMOTE/smote_synthesizer.py
+@@ -37,24 +37,26 @@ class SMOTESynthesizer(BaseSynthesizer):
+ 
+         # Skip base class conversion and handle DataFrame directly
+         self.start_threading()
+-
+-        self.stored_data = train_data.copy()
+-
+-        # Auto-detect target column if not specified (use last column)
+-        if self.target_column is None:
+-            self.target_column = self.stored_data.columns[-1]
+-
+-        # Auto-detect categorical features if not specified
+-        if self.categorical_features is None:
+-            self.categorical_features = [col for col in self.stored_data.columns
+-                                       if col != self.target_column and
+-                                       not pd.api.types.is_numeric_dtype(self.stored_data[col])]
+-
+-        print(f"SMOTE: stored {len(self.stored_data)} training samples")
+-        print(f"Target column: {self.target_column}")
+-        print(f"Categorical features: {self.categorical_features}")
+-
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
++
++            # Auto-detect target column if not specified (use last column)
++            if self.target_column is None:
++                self.target_column = self.stored_data.columns[-1]
++
++            # Auto-detect categorical features if not specified
++            if self.categorical_features is None:
++                self.categorical_features = [col for col in self.stored_data.columns
++                                           if col != self.target_column and
++                                           not pd.api.types.is_numeric_dtype(self.stored_data[col])]
++
++            print(f"SMOTE: stored {len(self.stored_data)} training samples")
++            print(f"Target column: {self.target_column}")
++            print(f"Categorical features: {self.categorical_features}")
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+     
+     def _train(self, train_data):
+         """Not used - we override train() directly."""
+diff --git a/src/stg/TabDiff/tabdiff_synthesizer.py b/src/stg/TabDiff/tabdiff_synthesizer.py
+index f8eff7a..a412ee1 100644
+--- a/src/stg/TabDiff/tabdiff_synthesizer.py
++++ b/src/stg/TabDiff/tabdiff_synthesizer.py
+@@ -541,7 +541,7 @@ class TabDiffSynthesizer(BaseSynthesizer):
+         finally:
+             if not _training_succeeded:
+                 self.cleanup()
+-            self.stop_threading()
++            self.stop_threading(_training_succeeded)
+ 
+     def _train(self, train_data):
+         pass  # not used — train() overrides entirely
+diff --git a/src/stg/TabPFGen/tabpfgen_synthesizer.py b/src/stg/TabPFGen/tabpfgen_synthesizer.py
+index 7b8343c..82d323f 100644
+--- a/src/stg/TabPFGen/tabpfgen_synthesizer.py
++++ b/src/stg/TabPFGen/tabpfgen_synthesizer.py
+@@ -83,55 +83,59 @@ class TabPFGenSynthesizer(BaseSynthesizer):
+             raise ValueError("TabPFGenSynthesizer only supports DataFrame input, not DataLoader")
+ 
+         self.start_threading()
+-        self.set_seed(self._seed)
+-
+-        self.stored_data = train_data.copy()
+-        self.original_dtypes = self.stored_data.dtypes.copy()
+-
+-        if self.target_column is None:
+-            self.target_column = self.stored_data.columns[-1]
+-        if self.target_column not in self.stored_data.columns:
+-            raise ValueError(f"target_column '{self.target_column}' not found in training data")
+-
+-        self.feature_columns = [c for c in self.stored_data.columns if c != self.target_column]
+-        self.feature_numeric_cols = [
+-            col for col in self.feature_columns if pd.api.types.is_numeric_dtype(self.stored_data[col])
+-        ]
+-        self.feature_categorical_cols = [
+-            col for col in self.feature_columns if col not in self.feature_numeric_cols
+-        ]
+-
+-        x_df = pd.DataFrame(index=self.stored_data.index)
+-        for col in self.feature_numeric_cols:
+-            values = pd.to_numeric(self.stored_data[col], errors="coerce")
+-            x_df[col] = values.fillna(values.mean())
+-
+-        self.feature_categories = {}
+-        for col in self.feature_categorical_cols:
+-            cat = pd.Categorical(self.stored_data[col])
+-            categories = np.array(cat.categories.tolist(), dtype=object)
+-            self.feature_categories[col] = categories
+-            x_df[col] = cat.codes.astype(float)
+-
+-        x_values = x_df[self.feature_columns].to_numpy(dtype=float)
+-        self._x_train_scaled = self.scaler.fit_transform(x_values)
+-
+-        y_series = self.stored_data[self.target_column]
+-        numeric_target = pd.api.types.is_numeric_dtype(y_series)
+-        unique_count = int(y_series.nunique(dropna=True))
+-        self.is_classification_target = (not numeric_target) or (unique_count <= self.classification_max_unique)
+-
+-        if self.is_classification_target:
+-            y_cat = pd.Categorical(y_series)
+-            self.target_categories = np.array(y_cat.categories.tolist(), dtype=object)
+-            self._y_train = y_cat.codes.astype(int)
+-        else:
+-            self.target_categories = None
+-            y_values = pd.to_numeric(y_series, errors="coerce")
+-            self._y_train = y_values.fillna(y_values.mean()).to_numpy(dtype=float)
+-
+-        self._trained = True
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.set_seed(self._seed)
++
++            self.stored_data = train_data.copy()
++            self.original_dtypes = self.stored_data.dtypes.copy()
++
++            if self.target_column is None:
++                self.target_column = self.stored_data.columns[-1]
++            if self.target_column not in self.stored_data.columns:
++                raise ValueError(f"target_column '{self.target_column}' not found in training data")
++
++            self.feature_columns = [c for c in self.stored_data.columns if c != self.target_column]
++            self.feature_numeric_cols = [
++                col for col in self.feature_columns if pd.api.types.is_numeric_dtype(self.stored_data[col])
++            ]
++            self.feature_categorical_cols = [
++                col for col in self.feature_columns if col not in self.feature_numeric_cols
++            ]
++
++            x_df = pd.DataFrame(index=self.stored_data.index)
++            for col in self.feature_numeric_cols:
++                values = pd.to_numeric(self.stored_data[col], errors="coerce")
++                x_df[col] = values.fillna(values.mean())
++
++            self.feature_categories = {}
++            for col in self.feature_categorical_cols:
++                cat = pd.Categorical(self.stored_data[col])
++                categories = np.array(cat.categories.tolist(), dtype=object)
++                self.feature_categories[col] = categories
++                x_df[col] = cat.codes.astype(float)
++
++            x_values = x_df[self.feature_columns].to_numpy(dtype=float)
++            self._x_train_scaled = self.scaler.fit_transform(x_values)
++
++            y_series = self.stored_data[self.target_column]
++            numeric_target = pd.api.types.is_numeric_dtype(y_series)
++            unique_count = int(y_series.nunique(dropna=True))
++            self.is_classification_target = (not numeric_target) or (unique_count <= self.classification_max_unique)
++
++            if self.is_classification_target:
++                y_cat = pd.Categorical(y_series)
++                self.target_categories = np.array(y_cat.categories.tolist(), dtype=object)
++                self._y_train = y_cat.codes.astype(int)
++            else:
++                self.target_categories = None
++                y_values = pd.to_numeric(y_series, errors="coerce")
++                self._y_train = y_values.fillna(y_values.mean()).to_numpy(dtype=float)
++
++            self._trained = True
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+ 
+     def _train(self, train_data):
+         pass
+diff --git a/src/stg/TabPFNUnsupervised/tabpfn_unsupervised_synthesizer.py b/src/stg/TabPFNUnsupervised/tabpfn_unsupervised_synthesizer.py
+index 24f6aeb..16bb0fc 100644
+--- a/src/stg/TabPFNUnsupervised/tabpfn_unsupervised_synthesizer.py
++++ b/src/stg/TabPFNUnsupervised/tabpfn_unsupervised_synthesizer.py
+@@ -73,47 +73,50 @@ class TabPFNUnsupervisedSynthesizer(BaseSynthesizer):
+             )
+ 
+         self.start_threading()
+-
+-        self.stored_data = train_data.copy()
+-        self._column_names = list(train_data.columns)
+-        self._dtypes = {col: train_data[col].dtype for col in train_data.columns}
+-
+-        # Identify categorical columns
+-        self._categorical_columns = [
+-            col
+-            for col in train_data.columns
+-            if not pd.api.types.is_numeric_dtype(train_data[col])
+-        ]
+-        self._categorical_indices = [
+-            train_data.columns.get_loc(col) for col in self._categorical_columns
+-        ]
+-
+-        # Label-encode categoricals for the model
+-        X = train_data.copy()
+-        self._label_encoders = {}
+-        for col in self._categorical_columns:
+-            le = LabelEncoder()
+-            X[col] = le.fit_transform(X[col].astype(str))
+-            self._label_encoders[col] = le
+-
+-        # Fill NaN with column medians
+-        X = X.fillna(X.median(numeric_only=True))
+-        X = X.fillna(0)
+-
+-        X_numpy = X.to_numpy(dtype=np.float64)
+-
+-        # Build the unsupervised model
+-        device = self._resolve_device()
+-        version = ModelVersion(self.model_version)
+-        clf = TabPFNClassifier.create_default_for_version(version, device=device)
+-        reg = TabPFNRegressor.create_default_for_version(version, device=device)
+-        self.model = TabPFNUnsupervisedModel(clf, reg)
+-
+-        if self._categorical_indices:
+-            self.model.set_categorical_features(self._categorical_indices)
+-
+-        self.model.fit(X_numpy)
+-        self.stop_threading()
++        training_succeeded = False
++        try:
++            self.stored_data = train_data.copy()
++            self._column_names = list(train_data.columns)
++            self._dtypes = {col: train_data[col].dtype for col in train_data.columns}
++
++            # Identify categorical columns
++            self._categorical_columns = [
++                col
++                for col in train_data.columns
++                if not pd.api.types.is_numeric_dtype(train_data[col])
++            ]
++            self._categorical_indices = [
++                train_data.columns.get_loc(col) for col in self._categorical_columns
++            ]
++
++            # Label-encode categoricals for the model
++            X = train_data.copy()
++            self._label_encoders = {}
++            for col in self._categorical_columns:
++                le = LabelEncoder()
++                X[col] = le.fit_transform(X[col].astype(str))
++                self._label_encoders[col] = le
++
++            # Fill NaN with column medians
++            X = X.fillna(X.median(numeric_only=True))
++            X = X.fillna(0)
++
++            X_numpy = X.to_numpy(dtype=np.float64)
++
++            # Build the unsupervised model
++            device = self._resolve_device()
++            version = ModelVersion(self.model_version)
++            clf = TabPFNClassifier.create_default_for_version(version, device=device)
++            reg = TabPFNRegressor.create_default_for_version(version, device=device)
++            self.model = TabPFNUnsupervisedModel(clf, reg)
++
++            if self._categorical_indices:
++                self.model.set_categorical_features(self._categorical_indices)
++
++            self.model.fit(X_numpy)
++            training_succeeded = True
++        finally:
++            self.stop_threading(training_succeeded)
+ 
+     def _train(self, train_data):
+         pass
+diff --git a/src/stg/base.py b/src/stg/base.py
+index 72e9555..01780df 100644
+--- a/src/stg/base.py
++++ b/src/stg/base.py
+@@ -130,6 +130,9 @@ class BaseSynthesizer:
+     self._epochs = epochs
+     self.passed_training_time = 0
+     self.timer =None
++    self._progress_lock = threading.Lock()
++    self._progress_stopped = True
++    self._progress_generation = 0
+     self.messageSender = messageSender
+     self.data_info = data_info
+     # Reproducibility
+@@ -171,6 +174,7 @@ class BaseSynthesizer:
+             No return value.
+     """
+     self.start_threading()
++    training_succeeded = False
+     try:
+         # Set seed deterministically if provided
+         self.set_seed(self._seed)
+@@ -185,12 +189,13 @@ class BaseSynthesizer:
+             raise ValueError("train_data must be either a pandas DataFrame or a torch DataLoader")
+ 
+         self._train(train_data)
++        training_succeeded = True
+     finally:
+         # Must run even on failure: start_threading() spawns a non-daemon
+         # threading.Timer that reschedules itself indefinitely via
+         # update_frontend() until stop_threading() cancels it. Skipping this
+         # on an exception leaks a timer chain that keeps the process alive.
+-        self.stop_threading()
++        self.stop_threading(training_succeeded)
+ 
+   def train_from_csv(self, file_path: str, optimize_memory: bool = False, batch_size: int = 32):
+     """
+@@ -808,26 +813,65 @@ class BaseSynthesizer:
+     
+     if self.checkpoint_interval_seconds is not None:
+       self._logger.debug("Progress thread started")
+-      self.timer = threading.Timer(self.checkpoint_interval_seconds, self.update_frontend)
+-      self.timer.start()
++      with self._progress_lock:
++        self._progress_generation += 1
++        generation = self._progress_generation
++        self._progress_stopped = False
++        self.timer = threading.Timer(
++            self.checkpoint_interval_seconds,
++            self.update_frontend,
++            args=(generation,),
++        )
++        self.timer.daemon = True
++        self.timer.start()
++
++  def __getstate__(self):
++    # A lock cannot be pickled. Existing CART/DPCART/AutoDiff tests dump the
++    # whole synthesizer, so drop the lock and any timer and restore them later.
++    state = self.__dict__.copy()
++    state['_progress_lock'] = None
++    timer = state.get('timer')
++    if timer is not None:
++      timer.cancel()
++    state['timer'] = None
++    state['_progress_stopped'] = True
++    return state
++
++  def __setstate__(self, state):
++    self.__dict__.update(state)
++    self._progress_lock = threading.Lock()
++    self.timer = None
++    self._progress_stopped = True
++    if not hasattr(self, '_progress_generation'):
++      self._progress_generation = 0
+       
+-  def stop_threading(self):
++  def stop_threading(self, training_succeeded=True):
+     """
+     This function ends threading by cancelling the timer and set the current_epoch to exceed the _epochs. 
+     """
+     # No need to do anything if checkpoint_interval_seconds is None.
+     if self.checkpoint_interval_seconds is None:
+        return
++    # Mark stopped before cancel so an in-flight callback cannot start another timer.
++    with self._progress_lock:
++      self._progress_stopped = True
++      if self.timer is not None:
++        self.timer.cancel()
++    # Wrappers may start the timer before epochs is set. Skip the completion
++    # update in that case; the cancelled timer is the required cleanup.
++    if self._epochs is None:
++      return
++    # train() cleanup runs in finally. Callers pass the fit outcome so a failed
++    # fit keeps the original exception and does not report "Training completed!".
++    # Existing callers that omit the argument still report completion.
++    if not training_succeeded:
++      return
+     self.current_epoch = self._epochs + 1
+     # Let front end know that the training is finished
+     self.update_frontend()
+-    if self.timer is not None:
+-      #print("Timer cancelled!")
+-      self.timer.cancel()
+-      #print("self.currenet_epoch ",self.current_epoch )
+     
+ 
+-  def update_frontend(self):
++  def update_frontend(self, generation=None):
+       """
+       This function calculates important training progresses and send to client: 
+       Things to be passed:
+@@ -837,6 +881,10 @@ class BaseSynthesizer:
+       4, message
+       And start a new timer if the training has not finished. 
+       """
++      if generation is None:
++          generation = self._progress_generation
++      if generation != self._progress_generation or self._epochs is None:
++          return
+       # If training has not started, return a message saying the transformation is ongoing. 
+       # Currently we have no mean of tracking transformation progress.
+       if self.current_epoch == 0:
+@@ -859,7 +907,28 @@ class BaseSynthesizer:
+       if self.messageSender is not None:
+           self.messageSender.reportLoss(current_loss,remaining_epochs,estimated_remaining_time,message,self.passed_training_time)
+       
+-      # Start another timer if necessary
+-      if self.current_epoch <= self._epochs:  # or whatever condition you want to stop the updates
+-          self.timer = threading.Timer(self.checkpoint_interval_seconds, self.update_frontend)
+-          self.timer.start()    
++      # Start another timer if necessary. Construct outside the lock, then
++      # publish and start only if this run is still current.
++      if (
++          self._progress_stopped
++          or generation != self._progress_generation
++          or self._epochs is None
++          or self.current_epoch > self._epochs
++      ):
++          return
++      timer = threading.Timer(
++          self.checkpoint_interval_seconds,
++          self.update_frontend,
++          args=(generation,),
++      )
++      timer.daemon = True
++      with self._progress_lock:
++          if (
++              self._progress_stopped
++              or generation != self._progress_generation
++              or self.current_epoch > self._epochs
++          ):
++              timer.cancel()
++              return
++          self.timer = timer
++          timer.start()    
+diff --git a/tests/unit/test_train_timer_cleanup.py b/tests/unit/test_train_timer_cleanup.py
+new file mode 100644
+index 0000000..d544644
+--- /dev/null
++++ b/tests/unit/test_train_timer_cleanup.py
+@@ -0,0 +1,228 @@
++"""Failed train() must stop the progress timer in wrappers that override train()."""
++import pandas as pd
++import pytest
++
++from stg.CART.cart_synthesizer import CARTSynthesizer
++from stg.DPCART.dpcart_synthesizer import DPCARTSynthesizer
++from stg.SMOTE.smote_synthesizer import SMOTESynthesizer
++
++try:
++    from stg.GaussianCopula.gaussian_copula_synthesizer import (
++        SDV_AVAILABLE,
++        GaussianCopulaSynthesizer,
++    )
++except ImportError:
++    SDV_AVAILABLE = False
++    GaussianCopulaSynthesizer = None
++
++
++DF = pd.DataFrame({"a": [0.0, 1.0, 2.0, 3.0], "b": [1.0, 0.0, 1.0, 0.0], "y": [0, 1, 0, 1]})
++
++
++def _assert_timer_stopped(model):
++    timer = getattr(model, "timer", None)
++    assert timer is not None, "start_threading() did not start a timer"
++    timer.join(timeout=1)
++    assert not timer.is_alive(), "progress timer still running after a failed fit"
++
++
++def test_cart_train_failure_stops_progress_timer(monkeypatch):
++    model = CARTSynthesizer(checkpoint_interval_seconds=30, epochs=1)
++
++    def boom(*args, **kwargs):
++        raise RuntimeError("backend failed")
++
++    monkeypatch.setattr(model, "_encode_categorical_data", boom)
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(DF)
++    _assert_timer_stopped(model)
++
++
++def test_dpcart_train_failure_stops_progress_timer(monkeypatch):
++    model = DPCARTSynthesizer(checkpoint_interval_seconds=30, epochs=1)
++
++    def boom(*args, **kwargs):
++        raise RuntimeError("backend failed")
++
++    monkeypatch.setattr(model, "_encode_categorical_data", boom)
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(DF)
++    _assert_timer_stopped(model)
++
++
++def test_smote_train_failure_stops_progress_timer():
++    model = SMOTESynthesizer(checkpoint_interval_seconds=30, epochs=1)
++
++    class BoomDF(pd.DataFrame):
++        def copy(self, deep=True):
++            raise RuntimeError("backend failed")
++
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(BoomDF(DF))
++    _assert_timer_stopped(model)
++
++
++@pytest.mark.skipif(not SDV_AVAILABLE, reason="sdv not installed")
++def test_gaussian_copula_train_failure_stops_progress_timer(monkeypatch):
++    model = GaussianCopulaSynthesizer(checkpoint_interval_seconds=30, epochs=1)
++
++    def boom(*args, **kwargs):
++        raise RuntimeError("backend failed")
++
++    monkeypatch.setattr(
++        "stg.GaussianCopula.gaussian_copula_synthesizer.Metadata.detect_from_dataframes",
++        boom,
++    )
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(DF)
++    _assert_timer_stopped(model)
++
++
++def test_cart_train_failure_stops_timer_when_epochs_unset(monkeypatch):
++    """Default constructors leave epochs unset; cleanup must still cancel the timer."""
++    model = CARTSynthesizer(checkpoint_interval_seconds=30)
++
++    def boom(*args, **kwargs):
++        raise RuntimeError("backend failed")
++
++    monkeypatch.setattr(model, "_encode_categorical_data", boom)
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(DF)
++    _assert_timer_stopped(model)
++
++
++class _Recorder:
++    def __init__(self):
++        self.messages = []
++
++    def reportLoss(self, current_loss, remaining_epochs, estimated_remaining_time, message, passed_training_time):
++        self.messages.append(message)
++
++
++def test_cart_train_failure_does_not_report_completion(monkeypatch):
++    recorder = _Recorder()
++    model = CARTSynthesizer(checkpoint_interval_seconds=30, epochs=1, messageSender=recorder)
++
++    def boom(*args, **kwargs):
++        raise RuntimeError("backend failed")
++
++    monkeypatch.setattr(model, "_encode_categorical_data", boom)
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(DF)
++    _assert_timer_stopped(model)
++    assert "Training completed!" not in recorder.messages
++
++
++def test_cart_train_failure_keeps_original_error_when_frontend_raises(monkeypatch):
++    class BoomSender:
++        def reportLoss(self, *args, **kwargs):
++            raise RuntimeError("frontend failed")
++
++    model = CARTSynthesizer(checkpoint_interval_seconds=30, epochs=1, messageSender=BoomSender())
++
++    def boom(*args, **kwargs):
++        raise RuntimeError("backend failed")
++
++    monkeypatch.setattr(model, "_encode_categorical_data", boom)
++    with pytest.raises(RuntimeError, match="backend failed"):
++        model.train(DF)
++    _assert_timer_stopped(model)
++
++
++def test_stop_threading_still_reports_completion_after_success():
++    recorder = _Recorder()
++    model = CARTSynthesizer(checkpoint_interval_seconds=30, epochs=1, messageSender=recorder)
++    model.start_threading()
++    model.stop_threading()
++    _assert_timer_stopped(model)
++    assert recorder.messages == ["Training completed!"]
++
++
++def test_successful_train_inside_unrelated_except_still_reports_completion():
++    recorder = _Recorder()
++    model = CARTSynthesizer(checkpoint_interval_seconds=30, epochs=1, messageSender=recorder)
++    try:
++        raise ValueError("unrelated")
++    except ValueError:
++        model.train(DF)
++    assert "Training completed!" in recorder.messages
++    _assert_timer_stopped(model)
++
++
++def test_previous_run_callback_cannot_reschedule_after_new_run(monkeypatch):
++    import threading
++    import time
++
++    model = CARTSynthesizer(checkpoint_interval_seconds=0.05, epochs=5)
++    waiting = threading.Event()
++    go = threading.Event()
++    constructed = {"n": 0}
++    orig_timer = threading.Timer
++
++    class GateTimer(orig_timer):
++        def __init__(self, interval, function, args=None, kwargs=None):
++            constructed["n"] += 1
++            if constructed["n"] == 2:
++                waiting.set()
++                go.wait(timeout=2)
++                interval = 30
++            super().__init__(interval, function, args=args, kwargs=kwargs)
++
++    monkeypatch.setattr(threading, "Timer", GateTimer)
++    model.start_threading()
++    assert waiting.wait(timeout=1), "first-run callback did not reach timer reschedule"
++    first_generation = model._progress_generation
++    model.stop_threading(False)
++    # Keep the second run from firing during the stale-callback window.
++    model.checkpoint_interval_seconds = 30
++    model.start_threading()
++    second_timer = model.timer
++    go.set()
++    time.sleep(0.1)
++    assert model._progress_generation == first_generation + 1
++    assert model.timer is second_timer
++    assert second_timer is not None and second_timer.is_alive()
++    model.stop_threading(False)
++    second_timer.join(timeout=1)
++    assert not second_timer.is_alive()
++
++
++def test_cart_pickle_round_trip_after_progress_lock():
++    import pickle
++
++    model = CARTSynthesizer()
++    restored = pickle.loads(pickle.dumps(model))
++    assert restored.trained_data is None
++    restored.stop_threading()
++
++
++def test_in_flight_callback_cannot_reschedule_after_stop(monkeypatch):
++    import threading
++    import time
++
++    model = CARTSynthesizer(checkpoint_interval_seconds=0.05, epochs=5)
++    waiting = threading.Event()
++    go = threading.Event()
++    constructed = {"n": 0}
++    orig_timer = threading.Timer
++
++    class GateTimer(orig_timer):
++        def __init__(self, interval, function, args=None, kwargs=None):
++            constructed["n"] += 1
++            if constructed["n"] >= 2:
++                waiting.set()
++                go.wait(timeout=2)
++                interval = 30
++            super().__init__(interval, function, args=args, kwargs=kwargs)
++
++    monkeypatch.setattr(threading, "Timer", GateTimer)
++    model.start_threading()
++    assert waiting.wait(timeout=1), "callback did not reach timer reschedule"
++    model.stop_threading()
++    go.set()
++    time.sleep(0.1)
++    timer = model.timer
++    assert timer is None or not timer.is_alive()
++    if timer is not None:
++        timer.cancel()
++        timer.join(timeout=1)

@@ -1,0 +1,55 @@
+{
+  "name": "Choose an open source license",
+  "slug": "choose-an-open-source-license",
+  "keepStatus": "keepCandidate",
+  "description": "A short decision guide that helps a learner pick a software license, or see when data and documentation need a different license.",
+  "url": "https://choosealicense.com/",
+  "repoUrl": "https://github.com/github/choosealicense.com",
+  "domain": "General Open Source",
+  "topic": "Legal",
+  "subTopic": "Licensing",
+  "educationalLevel": "Beginner",
+  "learningResourceType": "guide",
+  "author": "GitHub",
+  "provider": "GitHub",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "timeRequired": "PT10M",
+  "inLanguage": [
+    "en"
+  ],
+  "keywords": [
+    "licensing",
+    "MIT",
+    "GPL",
+    "choose a license",
+    "copyright"
+  ],
+  "prerequisiteNotes": "No account required. The non-software page at https://choosealicense.com/non-software/ covers data, documentation, fonts, and hardware.",
+  "learningObjectives": "After this resource, the learner should be able to:\n- Choose among community, permissive, and copyleft software licenses for a simple case.\n- Explain what happens if a project has no license.\n- Identify when data or documentation needs a non-software license.",
+  "ospoRelevance": "",
+  "abstract": "GitHub's Choose a License site walks through a short decision tree for software licenses and points to Creative Commons and other licenses for data and documentation. Site content is CC BY 3.0; the repository is MIT. Duration is a curator estimate from page length, not a provider schedule. This supports license choice. It is not a mixed code, data, and documentation case, and it does not replace the INTERSECT Software Licensing workshop already in the catalog. The Network licensing lesson at https://ucospo.net/oss-license-workshop/ is still pre-alpha and is not proposed here.",
+  "dateCreated": "2026-12-22",
+  "dateModified": "2026-12-18",
+  "creativeWorkStatus": "Active",
+  "audience": "Researcher, Librarian / Information Professional, Research Software Engineer / Developer",
+  "roles": [
+    "Maintainer",
+    "Contributor"
+  ],
+  "pathways": [
+    "getting-started",
+    "maintaining"
+  ],
+  "prerequisites": [],
+  "competencyRequired": "Basic idea of open source",
+  "topics": [
+    "Licensing, Copyright & Reuse",
+    "Getting Started with Open Source"
+  ],
+  "audiences": [
+    "Researcher",
+    "Librarian / Information Professional",
+    "Research Software Engineer / Developer"
+  ],
+  "notes": "Unreviewed candidate prepared 2026-12-22. Partial fit for issue #215 licensing judgment and issue #83. Catalog as a guide, not a workshop. Confirm timeRequired method with a curator. Do not promote to keep without Education Committee review."
+}

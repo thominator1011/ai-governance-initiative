@@ -84,3 +84,62 @@ Commit `cd13ecad89a0142fe517ae9ff0d71a9b2aa3b809` on the same branch. Net diff a
 ## 2026-12-15, Screen Wake Lock 390
 
 Pull request https://github.com/w3c/screen-wake-lock/pull/390. Commit `962b8db9528898d8b1288c02867695494754393c` on `gh-pages`. One paragraph in the auto-release section. `release()` is not changed. HTML Tidy 5.8.0 reported no warnings. Not reviewed. Not merged. DPV 502 was not touched. WPT 65548 was not commented on.
+
+## 2026-12-20, Workstream C technical pull requests
+
+Opened as `thominator1011`. Recorded as submitted, not accepted. Left unchanged pending review. Rechecked December 20, 2026: all three remain open, with no reviews, no comments, and no merge.
+
+| Item | State | Public URL |
+| --- | --- | --- |
+| PolicyEngine #9176 | submitted, not accepted | https://github.com/PolicyEngine/policyengine-us/pull/12721 |
+| CQL #415 | submitted, not accepted | https://github.com/cqframework/cql-execution/pull/435 |
+| CQL #428 | submitted, not accepted | https://github.com/cqframework/cql-execution/pull/436 |
+
+## 2026-12-20, Workstream A technical submissions
+
+Opened or posted as `thominator1011`. Recorded as submitted, not accepted. Held items were not submitted.
+
+| Item | State | Public URL |
+| --- | --- | --- |
+| Benefits Recommender language metadata | submitted, not accepted | https://github.com/cagov/benefits-recommender/pull/33 |
+| climakitae #777 | submitted, not accepted | https://github.com/cal-adapt/climakitae/pull/845 |
+| climakitae #777 review tag | comment posted after review-request refusal | https://github.com/cal-adapt/climakitae/pull/845#issuecomment-7882299213 |
+| Engaged California demographic counts | issue opened | https://github.com/cagov/caldata-engaged-california/issues/259 |
+| DWR #92 | comment posted | https://github.com/DWR-QA-Program/caldata-dsa-outlier-tool/issues/92#issuecomment-7882271312 |
+| GTFS Validator #1637 | comment posted | https://github.com/MobilityData/gtfs-validator/issues/1637#issuecomment-7882271594 |
+| OpenDSM #662 | comment posted | https://github.com/opendsm/opendsm/issues/662#issuecomment-7882271905 |
+| GTFS Validator #1775 | submitted, not accepted | https://github.com/MobilityData/gtfs-validator/pull/2332 |
+| OpenDSM #661 | submitted, not accepted | https://github.com/opendsm/opendsm/pull/676 |
+| OpenDSM #665 | submitted, not accepted | https://github.com/opendsm/opendsm/pull/677 |
+
+OpenDSM #676 and #677 were committed with `Signed-off-by: appofanGithub <125628460+appofanGithub@users.noreply.github.com>` after the contributor authorized that sign-off. DCO checks passed. The Test workflows are `action_required`.
+
+GTFS #2332 was opened without Slack contact. CLAassistant reports that the Contributor License Agreement is not signed. The pull-request workflows are `action_required`.
+
+Not submitted: GTFS #1960, OpenDSM #663, Cal-ITP #4395, DWR code patches, Engaged California population/vocabulary/parser patches.
+
+## 2026-12-22, UCLA technical sprint
+
+Opened or posted as `thominator1011`. Recorded as submitted, not accepted. Personal-review boxes were left unchecked. Cal-Adapt #848 was not opened. Cal-Adapt #845 was not modified, and no new reply was posted.
+
+| Item | State | Public URL | CI / remaining blocker |
+| --- | --- | --- | --- |
+| ACM #424 | submitted, not accepted | https://github.com/uclaacm/membership-portal-ui/pull/438 | First-time workflow `ESLint` is `action_required`: https://github.com/uclaacm/membership-portal-ui/actions/runs/51005568513 |
+| ACM #433 | submitted, not accepted | https://github.com/uclaacm/membership-portal-ui/pull/439 | First-time workflow `CI` is `action_required`: https://github.com/uclaacm/membership-portal-ui/actions/runs/51005577362. Depends on draft PR #423. |
+| CDL #792 | submitted, not accepted | https://github.com/CDLUC3/dmptool-utils/pull/38 | No GitHub Actions workflows in the repository. |
+| UC OSPO #215 | comment posted; waiting for assignment | https://github.com/UC-OSPO-Network/education/issues/215#issuecomment-7942341465 | Issue remains unassigned. No catalog PR. |
+
+The three pull-request commits also contain `Co-authored-by: Grok Build <cursoragent@cursor.com>`, added by the local commit hook.
+
+## 2026-12-22, UCLA research infrastructure
+
+Opened or posted as `thominator1011`. Recorded as submitted, not accepted. table-synthesizers #49 was not submitted. Existing C-012 through C-015 submissions, Cal-Adapt #845/#848, and the outreach calendar were not modified.
+
+| Item | State | Public URL | CI / remaining blocker |
+| --- | --- | --- | --- |
+| OpenVLHarness VERBOSE | submitted, not accepted | https://github.com/uclanlp/OpenVLHarness/pull/15 | First-time workflow `tests` is `action_required`: https://github.com/uclanlp/OpenVLHarness/actions/runs/51125100366 |
+| CaLab #146 | submitted, not accepted | https://github.com/miniscope/CaLab/pull/863 | First-time workflow `CI` is `action_required`: https://github.com/miniscope/CaLab/actions/runs/51125111751 |
+| CaLab #510 | submitted, not accepted | https://github.com/miniscope/CaLab/pull/864 | First-time workflow `CI` is `action_required`: https://github.com/miniscope/CaLab/actions/runs/51125114970 |
+| table-synthesizers #96 | comment posted; waiting for contract choice | https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96#issuecomment-7961101946 | No patch. Issue remains open. |
+
+The three pull-request commits also contain `Co-authored-by: Grok Build <cursoragent@cursor.com>`, added by the local commit hook.

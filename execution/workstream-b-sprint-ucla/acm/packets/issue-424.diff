@@ -1,0 +1,229 @@
+diff --git a/app/internship/components/AdminApplicationDetailDrawer.jsx b/app/internship/components/AdminApplicationDetailDrawer.jsx
+index 9424cc3..bc08513 100644
+--- a/app/internship/components/AdminApplicationDetailDrawer.jsx
++++ b/app/internship/components/AdminApplicationDetailDrawer.jsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import StatusUpdateDropdown from "./StatusUpdateDropdown";
++import sortApplicationResponses from "@/lib/sortApplicationResponses";
+ import "@/components/Internship/OfficerDashboard.scss";
+ 
+ const CHOICE_FIELDS = [
+@@ -31,7 +32,7 @@ const CHOICE_FIELDS = [
+ export default function AdminApplicationDetailDrawer({ application, committees, onClose, onApplicationChanged }) {
+   if (!application) return null;
+ 
+-  const committeeLookup = new Map(committees.map((c) => [c.id ?? c._id, c.displayName ?? c.name]));
++  const committeeLookup = new Map(committees.map((c) => [c.id ?? c._id, c]));
+ 
+   const choices = CHOICE_FIELDS
+     .map((choice) => ({ ...choice, committeeId: application[choice.committeeField] }))
+@@ -99,10 +100,14 @@ export default function AdminApplicationDetailDrawer({ application, committees,
+         </section>
+ 
+         {choices.map((choice) => {
+-          const responses = Array.isArray(application[choice.responsesField])
+-            ? application[choice.responsesField]
+-            : [];
+-          const committeeName = committeeLookup.get(choice.committeeId) ?? choice.committeeId;
++          const committee = committeeLookup.get(choice.committeeId);
++          const responses = sortApplicationResponses(
++            Array.isArray(application[choice.responsesField])
++              ? application[choice.responsesField]
++              : [],
++            committee?.customQuestions,
++          );
++          const committeeName = committee?.displayName ?? committee?.name ?? choice.committeeId;
+ 
+           return (
+             <section key={choice.rank} className="application-detail-drawer__section">
+diff --git a/app/internship/components/ApplicationDetailDrawer.jsx b/app/internship/components/ApplicationDetailDrawer.jsx
+index 6808b62..a32595f 100644
+--- a/app/internship/components/ApplicationDetailDrawer.jsx
++++ b/app/internship/components/ApplicationDetailDrawer.jsx
+@@ -1,12 +1,20 @@
+ "use client";
+ 
+ import StatusUpdateDropdown from "./StatusUpdateDropdown";
++import sortApplicationResponses from "@/lib/sortApplicationResponses";
+ 
+ const CHOICE_RANK_LABELS = { 1: "1st Choice", 2: "2nd Choice", 3: "3rd Choice" };
+ 
+-export default function ApplicationDetailDrawer({ application, onClose, onApplicationChanged }) {
++export default function ApplicationDetailDrawer({
++  application,
++  customQuestions,
++  onClose,
++  onApplicationChanged,
++}) {
+   if (!application) return null;
+ 
++  const orderedResponses = sortApplicationResponses(application.myResponses, customQuestions);
++
+   return (
+     <div className="application-detail-drawer__overlay" onClick={onClose}>
+       <div
+@@ -82,11 +90,11 @@ export default function ApplicationDetailDrawer({ application, onClose, onApplic
+ 
+         <section className="application-detail-drawer__section">
+           <h4>Committee Responses</h4>
+-          {application.myResponses.length === 0 ? (
++          {orderedResponses.length === 0 ? (
+             <p className="application-detail-drawer__empty">No responses submitted.</p>
+           ) : (
+             <dl className="application-detail-drawer__responses">
+-              {application.myResponses.map((response) => (
++              {orderedResponses.map((response) => (
+                 <div key={response.questionKey}>
+                   <dt>{response.question}</dt>
+                   <dd>{response.answer}</dd>
+diff --git a/components/Internship/OfficerDashboard.jsx b/components/Internship/OfficerDashboard.jsx
+index be87904..2fa8a90 100644
+--- a/components/Internship/OfficerDashboard.jsx
++++ b/components/Internship/OfficerDashboard.jsx
+@@ -507,6 +507,7 @@ export default function OfficerDashboard() {
+ 
+       <ApplicationDetailDrawer
+         application={selectedApplication}
++        customQuestions={myCommittee?.customQuestions}
+         onClose={() => setSelectedApplicationId(null)}
+         onApplicationChanged={handleApplicationChanged}
+       />
+diff --git a/lib/sortApplicationResponses.js b/lib/sortApplicationResponses.js
+new file mode 100644
+index 0000000..040a648
+--- /dev/null
++++ b/lib/sortApplicationResponses.js
+@@ -0,0 +1,20 @@
++// Officer and admin application pop-ups render stored responses in save order.
++// Applicants see committee questions sorted by `order`, and answers are appended
++// as each question is filled in, so save order often does not match the form.
++export default function sortApplicationResponses(responses, customQuestions) {
++  if (!Array.isArray(responses) || responses.length === 0) return [];
++
++  const questions = Array.isArray(customQuestions) ? [...customQuestions] : [];
++  questions.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
++  const indexByKey = new Map(questions.map((question, index) => [question.questionKey, index]));
++
++  return [...responses].sort((left, right) => {
++    const leftIndex = indexByKey.has(left.questionKey)
++      ? indexByKey.get(left.questionKey)
++      : Number.POSITIVE_INFINITY;
++    const rightIndex = indexByKey.has(right.questionKey)
++      ? indexByKey.get(right.questionKey)
++      : Number.POSITIVE_INFINITY;
++    return leftIndex - rightIndex;
++  });
++}
+diff --git a/tests/sort-application-responses.tests.js b/tests/sort-application-responses.tests.js
+new file mode 100644
+index 0000000..ba0485f
+--- /dev/null
++++ b/tests/sort-application-responses.tests.js
+@@ -0,0 +1,105 @@
++import sortApplicationResponses from "@/lib/sortApplicationResponses";
++
++const QUESTIONS = [
++  { questionKey: "why_hack", questionText: "Why do you want to join Hack?", order: 0 },
++  { questionKey: "experience", questionText: "Describe a project you built.", order: 1 },
++  { questionKey: "availability", questionText: "How many hours can you commit?", order: 2 },
++];
++
++describe("sortApplicationResponses", () => {
++  test("orders stored answers to match the committee question order", () => {
++    const storedOutOfOrder = [
++      { questionKey: "availability", question: "How many hours can you commit?", answer: "8 hours" },
++      { questionKey: "why_hack", question: "Why do you want to join Hack?", answer: "I like building tools." },
++      { questionKey: "experience", question: "Describe a project you built.", answer: "A class scheduler." },
++    ];
++
++    expect(sortApplicationResponses(storedOutOfOrder, QUESTIONS).map((response) => response.questionKey)).toEqual([
++      "why_hack",
++      "experience",
++      "availability",
++    ]);
++  });
++
++  test("uses the question order field rather than array position", () => {
++    const questionsOutOfArrayOrder = [
++      { questionKey: "availability", questionText: "How many hours can you commit?", order: 2 },
++      { questionKey: "why_hack", questionText: "Why do you want to join Hack?", order: 0 },
++      { questionKey: "experience", questionText: "Describe a project you built.", order: 1 },
++    ];
++    const stored = [
++      { questionKey: "experience", question: "Describe a project you built.", answer: "A class scheduler." },
++      { questionKey: "availability", question: "How many hours can you commit?", answer: "8 hours" },
++      { questionKey: "why_hack", question: "Why do you want to join Hack?", answer: "I like building tools." },
++    ];
++
++    expect(sortApplicationResponses(stored, questionsOutOfArrayOrder).map((response) => response.questionKey)).toEqual([
++      "why_hack",
++      "experience",
++      "availability",
++    ]);
++  });
++
++  test("keeps unknown question keys after known committee questions", () => {
++    const stored = [
++      { questionKey: "legacy", question: "Old question", answer: "kept" },
++      { questionKey: "why_hack", question: "Why do you want to join Hack?", answer: "I like building tools." },
++    ];
++
++    expect(sortApplicationResponses(stored, QUESTIONS).map((response) => response.questionKey)).toEqual([
++      "why_hack",
++      "legacy",
++    ]);
++  });
++
++  test("returns an empty list when there are no responses", () => {
++    expect(sortApplicationResponses([], QUESTIONS)).toEqual([]);
++    expect(sortApplicationResponses(null, QUESTIONS)).toEqual([]);
++  });
++
++  test("matches by questionKey and keeps each answer with its question", () => {
++    const stored = [
++      { questionKey: "availability", question: "Hours?", answer: "8 hours" },
++      { questionKey: "why_hack", question: "Why Hack?", answer: "I like building tools." },
++      { questionKey: "experience", question: "Project?", answer: "A class scheduler." },
++    ];
++
++    expect(sortApplicationResponses(stored, QUESTIONS)).toEqual([
++      { questionKey: "why_hack", question: "Why Hack?", answer: "I like building tools." },
++      { questionKey: "experience", question: "Project?", answer: "A class scheduler." },
++      { questionKey: "availability", question: "Hours?", answer: "8 hours" },
++    ]);
++  });
++
++  test("keeps stored order when committee questions are missing", () => {
++    const stored = [
++      { questionKey: "availability", question: "How many hours can you commit?", answer: "8 hours" },
++      { questionKey: "why_hack", question: "Why do you want to join Hack?", answer: "I like building tools." },
++    ];
++
++    expect(sortApplicationResponses(stored, undefined).map((response) => response.questionKey)).toEqual([
++      "availability",
++      "why_hack",
++    ]);
++    expect(sortApplicationResponses(stored, []).map((response) => response.questionKey)).toEqual([
++      "availability",
++      "why_hack",
++    ]);
++  });
++
++  test("keeps historical questions after current ones and preserves their stored order", () => {
++    const stored = [
++      { questionKey: "legacy_b", question: "Old question B", answer: "second leftover" },
++      { questionKey: "availability", question: "How many hours can you commit?", answer: "8 hours" },
++      { questionKey: "legacy_a", question: "Old question A", answer: "first leftover" },
++      { questionKey: "why_hack", question: "Why do you want to join Hack?", answer: "I like building tools." },
++    ];
++
++    expect(sortApplicationResponses(stored, QUESTIONS).map((response) => response.questionKey)).toEqual([
++      "why_hack",
++      "availability",
++      "legacy_b",
++      "legacy_a",
++    ]);
++  });
++});

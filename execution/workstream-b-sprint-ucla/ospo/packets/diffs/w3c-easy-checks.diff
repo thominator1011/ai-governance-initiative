@@ -1,0 +1,57 @@
+--- /dev/null	2026-12-22 01:20:29
++++ b/src/content/lessons/w3c-easy-checks.json	2026-12-22 01:19:28
+@@ -0,0 +1,54 @@
++{
++  "name": "Easy Checks – A First Review of Web Accessibility",
++  "slug": "w3c-easy-checks",
++  "keepStatus": "keepCandidate",
++  "description": "A W3C WAI checklist for a first accessibility review, including keyboard access, headings, contrast, and media alternatives.",
++  "url": "https://www.w3.org/WAI/test-evaluate/preliminary/",
++  "repoUrl": "",
++  "domain": "General Open Source",
++  "topic": "Etc., Software Development Best Practices",
++  "subTopic": "Inclusivity",
++  "educationalLevel": "Beginner",
++  "learningResourceType": "guide",
++  "author": "W3C Web Accessibility Initiative",
++  "provider": "W3C WAI",
++  "license": "https://www.w3.org/copyright/document-license-2023/",
++  "timeRequired": "PT45M",
++  "inLanguage": [
++    "en"
++  ],
++  "keywords": [
++    "accessibility",
++    "keyboard",
++    "wcag",
++    "easy checks",
++    "evaluation"
++  ],
++  "prerequisiteNotes": "No account required. A draft replacement is published at https://www.w3.org/WAI/test-evaluate/easy-checks/. Prefer the current published page until W3C retires it.",
++  "learningObjectives": "After this resource, the learner should be able to:\n- Run a first accessibility review of a web page.\n- Check keyboard focus and heading structure.\n- Explain why a first review is not a full accessibility evaluation.",
++  "ospoRelevance": "",
++  "abstract": "W3C WAI Easy Checks helps a learner start assessing a web page. Checks include alternative text, headings, contrast, keyboard focus, zoom, captions, and form labels. The page states that these checks are quick and not definitive. WAI material may be used with attribution under W3C terms. Duration is a curator estimate. This is testing practice beyond writing markup. It is aimed at web pages, not at notebooks, PDFs, or slide decks.",
++  "dateCreated": "2026-12-22",
++  "dateModified": "2024-03-21",
++  "creativeWorkStatus": "Active",
++  "audience": "Librarian / Information Professional, Research Software Engineer / Developer, Community Manager",
++  "roles": [
++    "Contributor",
++    "Maintainer"
++  ],
++  "pathways": [
++    "contributing",
++    "maintaining"
++  ],
++  "prerequisites": [],
++  "competencyRequired": "Ability to open and inspect a web page",
++  "topics": [
++    "Accessibility & Inclusive Design"
++  ],
++  "audiences": [
++    "Librarian / Information Professional",
++    "Research Software Engineer / Developer",
++    "Community Manager"
++  ],
++  "notes": "Unreviewed candidate prepared 2026-12-22. Partial fit for issue #215 accessibility beyond markup: keyboard and first-review testing of web pages. Does not cover notebooks, PDFs, or slides. Confirm license URL with a curator; W3C Document License is not a Creative Commons URL. Do not promote to keep without Education Committee review."
++}

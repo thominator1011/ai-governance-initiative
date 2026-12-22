@@ -2,7 +2,7 @@
 
 Record of candidate contributions for the AI Governance Initiative. An empty row is not a finding. Acceptance is recorded only when an external body has actually decided, and only with evidence linked from `evidence/`.
 
-Last updated: 2026-12-16. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. Re-read 2026-12-14: C9.5.8 is still in the draft, and the newest release tags are still v1.0 and v1.01. C-002 is review-approved and unmerged, with an unanswered break-glass comment. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. C-008 and C-011 were submitted on 2026-12-16 and are not adopted. C-009 and the UCSA, USAC, and UCSD transcript emails were handed to Thomas the same night for manual send from the UCLA account. Do not open Mail, Keychain, or request macOS permissions. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`. The December 14 verification is `execution/sprint8/workstream-d/VERIFICATION_LOG.md`. The December 16 verification is `execution/sprint8/workstream-b/VERIFICATION_LOG.md`. Form receipts are `execution/sprint8/workstream-b/sent/SUBMISSIONS.md`.
+Last updated: 2026-12-22. UCLA research-infrastructure submissions C-016 through C-019 were opened or posted that day and are not accepted. C-012 through C-015 remain submitted and not accepted. table-synthesizers #49 remains held. Cal-Adapt #848 remains held. Audits under `audits/` are complete. C-001 was merged into the AISVS 1.02 development draft on 2026-11-21. That merge is not a numbered release. Re-read 2026-12-14: C9.5.8 is still in the draft, and the newest release tags are still v1.0 and v1.01. C-002 is review-approved and unmerged, with an unanswered break-glass comment. C-003 and C-005 are submitted and not accepted. C-004, C-006, and C-007 were not sent. C-008 and C-011 were submitted on 2026-12-16 and are not adopted. C-009 and the UCSA, USAC, and UCSD transcript emails were handed to Thomas the same night for manual send from the UCLA account. Do not open Mail, Keychain, or request macOS permissions. URLs are in `execution/SUBMISSION_LOG.md`. The November 21 verification is `execution/sprint7/ADMISSIONS_VERIFICATION_LOG.md`. The December 14 verification is `execution/sprint8/workstream-d/VERIFICATION_LOG.md`. The December 16 verification is `execution/sprint8/workstream-b/VERIFICATION_LOG.md`. Form receipts are `execution/sprint8/workstream-b/sent/SUBMISSIONS.md`.
 
 The analysis behind this register is `audits/SUMMARY.md`. Temporary labels T001–T005 map to C-001–C-005. IDs are not reused.
 
@@ -41,6 +41,14 @@ Draft C-001 through C-005 under `contributions/`, one directory per ID. Leave ev
 | C-009 | `ready` | `execution/sprint8/workstream-b/packets/B2_BRUINCHAT_INQUIRY.md`. Handed to Thomas 2026-12-16 for manual send. Cases `NOT RUN`. | A named BruinChat owner, or written permission for a sandbox or a short manual run. |
 | C-010 | `dropped` | `execution/sprint8/workstream-b/B3_UCSD_CASES.md`. Do not send. The transcript email is a separate manual send. | Wrong lane. The UCSD ask is the transcript-matching question. |
 | C-011 | `submitted` | `execution/sprint8/workstream-b/sent/2026-12-16-guide-feedback.txt`. Guide form, 2026-12-16. Guide text unchanged. | Guide text that validates a confidence threshold by the error rate among outputs that pass it and the share referred for review. |
+| C-012 | `submitted` | ACM #424 patch. Pull request https://github.com/uclaacm/membership-portal-ui/pull/438. | Merge that sorts officer and admin application pop-up responses by committee question order. |
+| C-013 | `submitted` | ACM #433 e2e files. Pull request https://github.com/uclaacm/membership-portal-ui/pull/439. Target `feat/testing`. | Merge of the officer create-event e2e test. |
+| C-014 | `submitted` | CDL #792 question-join patch. Pull request https://github.com/CDLUC3/dmptool-utils/pull/38. | Merge that joins custom-section questions on `versionedCustomSections.customSectionId`. |
+| C-015 | `submitted` | OSPO #215 assignment-request comment. https://github.com/UC-OSPO-Network/education/issues/215#issuecomment-7942341465. No catalog PR. | Maintainer assignment of #215, or a written decline. |
+| C-016 | `submitted` | OpenVLHarness VERBOSE patch. Pull request https://github.com/uclanlp/OpenVLHarness/pull/15. | Merge that keeps `VERBOSE` from changing multiple-choice scores. |
+| C-017 | `submitted` | CaLab #146 patch. Pull request https://github.com/miniscope/CaLab/pull/863. | Merge that converts CaTune Peak and FWHM numeric entry from milliseconds. |
+| C-018 | `submitted` | CaLab #510 first-slice property tests. Pull request https://github.com/miniscope/CaLab/pull/864. | Merge of the bounded wire and ledger property tests. |
+| C-019 | `submitted` | table-synthesizers #96 maintainer question. https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96#issuecomment-7961101946. No patch. | Maintainer choice of impute versus reject for library-path SMOTE missing values. |
 
 Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tracks without a candidate.
 
@@ -59,6 +67,14 @@ Incident-evidence work and D1/D2 designs have no ID. They are recorded under Tra
 | C-009 | `execution/sprint8/workstream-b` | `ready` | `proposed-change` | BruinChat inquiry in `newfile1.md`. Fixture `newfile4.md`. Not run. Handed to Thomas for manual send. | checked | AI reliability, human oversight | 2026-12-16 | none | none | `execution/sprint8/workstream-b/SOURCE_LEDGER.md` |
 | C-010 | `execution/sprint8/workstream-b` | `dropped` | `proposed-change` | Four UCSD financial-aid cases written before the packet was read. Do not send. | checked | AI reliability | 2026-12-16 | none | none | `execution/sprint8/workstream-b/DASHBOARD.md` |
 | C-011 | `execution/sprint8/workstream-b` | `submitted` | `proposed-change` | Risk 3 confidence clarification, `newfile2.md`. Guide PDFs re-read 2026-12-16. Form submitted the same day. Guide text unchanged. | checked | AI reliability, human oversight, transparency | 2026-12-16 | 2026-12-16, Alchemer guide form. Receipt text only. No confirmation number. | none | `execution/sprint8/workstream-b/sent/2026-12-16-guide-feedback.txt` |
+| C-012 | `execution/workstream-b-sprint-ucla` | `submitted` | `proposed-change` | ACM membership-portal-ui issue #424. https://github.com/uclaacm/membership-portal-ui/issues/424 | checked | transparency | 2026-12-22 | 2026-12-22, GitHub pull request, https://github.com/uclaacm/membership-portal-ui/pull/438 | none | `execution/SUBMISSION_LOG.md` |
+| C-013 | `execution/workstream-b-sprint-ucla` | `submitted` | `proposed-change` | ACM membership-portal-ui issue #433. https://github.com/uclaacm/membership-portal-ui/issues/433 | checked | AI reliability | 2026-12-22 | 2026-12-22, GitHub pull request, https://github.com/uclaacm/membership-portal-ui/pull/439 | none | `execution/SUBMISSION_LOG.md` |
+| C-014 | `execution/workstream-b-sprint-ucla` | `submitted` | `proposed-change` | CDL dmptool-doc issue #792. https://github.com/CDLUC3/dmptool-doc/issues/792 | checked | transparency | 2026-12-22 | 2026-12-22, GitHub pull request, https://github.com/CDLUC3/dmptool-utils/pull/38 | none | `execution/SUBMISSION_LOG.md` |
+| C-015 | `execution/workstream-b-sprint-ucla` | `submitted` | `proposed-change` | UC OSPO education issue #215. https://github.com/UC-OSPO-Network/education/issues/215 | checked | human oversight | 2026-12-22 | 2026-12-22, assignment-request comment, https://github.com/UC-OSPO-Network/education/issues/215#issuecomment-7942341465 | none | `execution/SUBMISSION_LOG.md` |
+| C-016 | `execution/workstream-b-sprint-ucla-research` | `submitted` | `proposed-change` | OpenVLHarness `can_infer_option` VERBOSE scoring. https://github.com/uclanlp/OpenVLHarness | checked | AI reliability | 2026-12-22 | 2026-12-22, GitHub pull request, https://github.com/uclanlp/OpenVLHarness/pull/15 | none | `execution/SUBMISSION_LOG.md` |
+| C-017 | `execution/workstream-b-sprint-ucla-research` | `submitted` | `proposed-change` | CaLab issue #146. https://github.com/miniscope/CaLab/issues/146 | checked | AI reliability | 2026-12-22 | 2026-12-22, GitHub pull request, https://github.com/miniscope/CaLab/pull/863 | none | `execution/SUBMISSION_LOG.md` |
+| C-018 | `execution/workstream-b-sprint-ucla-research` | `submitted` | `proposed-change` | CaLab issue #510. https://github.com/miniscope/CaLab/issues/510 | checked | AI reliability | 2026-12-22 | 2026-12-22, GitHub pull request, https://github.com/miniscope/CaLab/pull/864 | none | `execution/SUBMISSION_LOG.md` |
+| C-019 | `execution/workstream-b-sprint-ucla-research` | `submitted` | `proposed-change` | table-synthesizers issue #96. https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96 | checked | AI reliability | 2026-12-22 | 2026-12-22, maintainer question, https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96#issuecomment-7961101946 | none | `execution/SUBMISSION_LOG.md` |
 
 ## Candidate details
 
@@ -284,6 +300,134 @@ Restored on 2026-12-16 as a backup page edit, separate from the BruinChat inquir
 - **Acceptance:** none
 - **Next action:** None for these four financial-aid cases. Do not send them. The transcript-matching email was handed to Thomas on 2026-12-16 for manual send to tritonai@ucsd.edu. Do not open Mail, Keychain, or request macOS permissions.
 
+### C-012 — ACM internship application responses in committee question order
+
+- **Audit:** `execution/workstream-b-sprint-ucla`
+- **Exact source:** https://github.com/uclaacm/membership-portal-ui/issues/424, open on 2026-12-22. Base `main` `89dd82984654bb15a87b786cb1f690f0db64d885`.
+- **Document status:** `proposed-change`
+- **Gap or error:** Officer and admin application pop-ups rendered stored responses in save order rather than the committee's configured question order.
+- **Proposed change:** Sort those pop-up responses by `customQuestions.order`, matching on `questionKey`. Applicant Step 4 review and officer CSV export are unchanged.
+- **Deliverable:** https://github.com/uclaacm/membership-portal-ui/pull/438
+- **Themes:** transparency
+- **Contribution policy:** PR template only. No CONTRIBUTING.md found. Template boxes left unchecked.
+- **AI-assistance policy:** No written AI ban found. The pull-request body discloses substantial AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A merge of pull request 438, or a maintainer decision that the current save-order display should stay.
+- **Acceptance:** none
+- **Next action:** Wait. First-time CI is `action_required`. Do not ping maintainers.
+
+### C-013 — ACM officer create-event e2e test
+
+- **Audit:** `execution/workstream-b-sprint-ucla`
+- **Exact source:** https://github.com/uclaacm/membership-portal-ui/issues/433, open on 2026-12-22. Base `feat/testing` `f4b75566740a4cc34952f4ad2c5fe38106db8a59`.
+- **Document status:** `proposed-change`
+- **Gap or error:** Issue #433 asks for an e2e test of an officer creating an event. `main` still has no Playwright harness.
+- **Proposed change:** Add `tests/e2e/events/officer-create-event.spec.ts` and the matching plan file on `feat/testing`. Depends on draft PR #423.
+- **Deliverable:** https://github.com/uclaacm/membership-portal-ui/pull/439
+- **Themes:** AI reliability
+- **Contribution policy:** PR template only. Template boxes left unchecked.
+- **AI-assistance policy:** Issue #433 asks to use the repo's AI Playwright skills. The pull-request body discloses substantial AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A merge of pull request 439 after the e2e harness is available on the target branch.
+- **Acceptance:** none
+- **Next action:** Wait. First-time CI is `action_required`. Do not ping maintainers.
+
+### C-014 — CDL custom-section question join
+
+- **Audit:** `execution/workstream-b-sprint-ucla`
+- **Exact source:** https://github.com/CDLUC3/dmptool-doc/issues/792, open on 2026-12-22. Code repo `CDLUC3/dmptool-utils` `main` `2ef3a0d9f3bf71da40e1f539992d94eea2456049`.
+- **Document status:** `proposed-change`
+- **Gap or error:** `SQL_NARRATIVE_CUSTOM_SECTIONS` joined custom questions on `versionedCustomSections.id`, while Apollo stores unversioned `customSections.id` in `versionedCustomQuestions.versionedSectionId`.
+- **Proposed change:** Join custom questions on `versionedCustomSections.customSectionId`. Keep the answers join on `versionedCustomSections.id`.
+- **Deliverable:** https://github.com/CDLUC3/dmptool-utils/pull/38
+- **Themes:** transparency
+- **Contribution policy:** CONTRIBUTING.md and PR template. Self-review box left unchecked. CONTRIBUTING still points issue reporting at `dmptool-types`; the ticket lives in `dmptool-doc`.
+- **AI-assistance policy:** No written AI ban found. The pull-request body discloses substantial AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A merge of pull request 38, or a maintainer decision that the current join is correct.
+- **Acceptance:** none
+- **Next action:** Wait. The repository has no GitHub Actions workflows. Do not ping maintainers.
+
+### C-015 — UC OSPO education practice-gap assignment request
+
+- **Audit:** `execution/workstream-b-sprint-ucla`
+- **Exact source:** https://github.com/UC-OSPO-Network/education/issues/215, open on 2026-12-22. CONTRIBUTING.md requires a comment and assignment before a pull request.
+- **Document status:** `proposed-change`
+- **Gap or error:** Issue #215 asks for hands-on resources the catalog could not find or still needs to write, including repository governance and maintainer security response.
+- **Proposed change:** Request assignment. Do not open a catalog pull request until assigned.
+- **Deliverable:** https://github.com/UC-OSPO-Network/education/issues/215#issuecomment-7942341465
+- **Themes:** human oversight
+- **Contribution policy:** Comment and wait for assignment before a PR. Followed.
+- **AI-assistance policy:** No written AI ban found. The comment discloses AI drafting assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** Assignment of issue 215, or a maintainer reply that the work is not wanted.
+- **Acceptance:** none
+- **Next action:** Wait for assignment. Do not open a catalog PR. Do not ping maintainers.
+
+### C-016 — OpenVLHarness VERBOSE must not change multiple-choice scores
+
+- **Audit:** `execution/workstream-b-sprint-ucla-research`
+- **Exact source:** https://github.com/uclanlp/OpenVLHarness, `main` `e6d4da703898410490e971c2d829adfb081f789f` on 2026-12-22.
+- **Document status:** `proposed-change`
+- **Gap or error:** `can_infer_option` treated any non-empty `VERBOSE` value as a reason to reject a lone `A` in a long prediction.
+- **Proposed change:** Parse `VERBOSE` as a logging switch and leave default unset scoring unchanged.
+- **Deliverable:** https://github.com/uclanlp/OpenVLHarness/pull/15
+- **Themes:** AI reliability
+- **Contribution policy:** No CONTRIBUTING.md found. MIT license.
+- **AI-assistance policy:** No written AI ban found. The pull-request body discloses substantial AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A merge of pull request 15, or a maintainer decision that the current VERBOSE behavior should stay.
+- **Acceptance:** none
+- **Next action:** Wait. First-time workflow `tests` is `action_required`. Do not ping maintainers.
+
+### C-017 — CaTune Peak and FWHM numeric entry in milliseconds
+
+- **Audit:** `execution/workstream-b-sprint-ucla-research`
+- **Exact source:** https://github.com/miniscope/CaLab/issues/146, open on 2026-12-22. Base `main` `91a66aa71d22f91da6900f06e505781801144a3c`.
+- **Document status:** `proposed-change`
+- **Gap or error:** Peak and FWHM boxes display milliseconds, but numeric entry parsed and clamped those keystrokes as seconds.
+- **Proposed change:** Convert displayed milliseconds back to seconds, keep the typed draft until Enter or blur, and commit `onCommit` once per completed edit.
+- **Deliverable:** https://github.com/miniscope/CaLab/pull/863
+- **Themes:** AI reliability
+- **Contribution policy:** `docs/CONTRIBUTING.md` and `CLAUDE.md`. Squash-only maintainer merges.
+- **AI-assistance policy:** No written AI ban found. The pull-request body discloses substantial AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A merge of pull request 863, or a maintainer decision that the current numeric entry should stay.
+- **Acceptance:** none
+- **Next action:** Wait. First-time workflow `CI` is `action_required`. Do not ping maintainers.
+
+### C-018 — CaLab discover wire and ledger property tests
+
+- **Audit:** `execution/workstream-b-sprint-ucla-research`
+- **Exact source:** https://github.com/miniscope/CaLab/issues/510, open on 2026-12-22. Base `main` `91a66aa71d22f91da6900f06e505781801144a3c`.
+- **Document status:** `proposed-change`
+- **Gap or error:** Issue #510 asks for remaining property tests for discover, extract, and refine. This submission is a first bounded slice for wire and ledger only.
+- **Proposed change:** Add scalar/slice round trips, a no-panic reader check, and a finite-ledger check. Existing deterministic wire tests stay unchanged.
+- **Deliverable:** https://github.com/miniscope/CaLab/pull/864
+- **Themes:** AI reliability
+- **Contribution policy:** `docs/CONTRIBUTING.md` and `CLAUDE.md`. Related to #510, not a close.
+- **AI-assistance policy:** No written AI ban found. The pull-request body discloses substantial AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A merge of pull request 864, or a maintainer decision that the current tests are sufficient.
+- **Acceptance:** none
+- **Next action:** Wait. First-time workflow `CI` is `action_required`. Do not ping maintainers.
+
+### C-019 — table-synthesizers SMOTE missing-value contract question
+
+- **Audit:** `execution/workstream-b-sprint-ucla-research`
+- **Exact source:** https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96, open on 2026-12-22.
+- **Document status:** `proposed-change`
+- **Gap or error:** Library-path `sample_smote()` raises on NaN, while command-line `main()` imputes first. The issue asks maintainers to choose impute or reject.
+- **Proposed change:** Ask which contract the library path should follow. No patch until that choice is written.
+- **Deliverable:** https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96#issuecomment-7961101946
+- **Themes:** AI reliability
+- **Contribution policy:** TabSyn `CONTRIBUTING.md` asks to open an issue for significant work. The existing issue already asks for the contract choice.
+- **AI-assistance policy:** No written AI ban found. The comment discloses AI assistance.
+- **External submission:** 2026-12-22, `thominator1011`
+- **External result criterion:** A maintainer reply choosing impute or reject for the library path.
+- **Acceptance:** none
+- **Next action:** Wait for the maintainer reply. Do not open a patch. Do not ping maintainers.
+
 ## Tracks without a candidate
 
 ### Incident evidence
@@ -306,6 +450,10 @@ Do not draft these for the November set. Conditions for revisiting them are in `
 - GPC issue #146 worker text, after an editor chooses.
 - AI Testing Guide AITG-APP-13 and AITG-APP-14 procedures, then the AITG-APP-10 stated-preference case, only if review resumes.
 - AI Content Disclosure erratum, when the chairs open a new version.
+- Cal-Adapt climakitae #848 units patch. Held until pull request 845 merges or maintainers indicate otherwise. Do not open that pull request yet.
+- ACM membership-portal-ui #425. Backend `questionType` support is still missing.
+- UC OSPO catalog records and the original AI verification exercise. Wait for assignment of #215. Do not catalog unreviewed `keepCandidate` drafts.
+- UCLA IMLS checker and lesson investigations. No bounded patch is ready.
 
 ## Abandoned work
 
@@ -333,6 +481,10 @@ External submissions require explicit approval before they are sent. The four Wa
 | 2026-11-18 | C-005 | GitHub issue, `thomasLiu963` | approved, whole batch | https://github.com/w3c/gpc/issues/165 | Closed 2026-11-19 by an editor comment that quoted the cache rule. No specification edit. |
 | 2026-11-20 | C-005 test | Web Platform Tests pull request, `thominator1011` | approved, this pull request | https://github.com/web-platform-tests/wpt/pull/65548 | Open. Two new files. No assistance section. Reviewer request refused. |
 | 2026-11-20 | S1 | GitHub issue, `thominator1011` | approved, this issue | https://github.com/OWASP/www-project-ai-security-and-privacy-guide/issues/291 | Open on 2026-11-21. Zero comments. Still not covered by the current oversight bullet. No pull request. |
+| 2026-12-22 | C-012 | GitHub pull request, `thominator1011` | `approve ACM 424 PR` | https://github.com/uclaacm/membership-portal-ui/pull/438 | Open. First-time CI `action_required`. Not merged. |
+| 2026-12-22 | C-013 | GitHub pull request, `thominator1011` | `approve ACM 433 PR` | https://github.com/uclaacm/membership-portal-ui/pull/439 | Open against `feat/testing`. First-time CI `action_required`. Not merged. |
+| 2026-12-22 | C-014 | GitHub pull request, `thominator1011` | `approve CDL 792 PR` | https://github.com/CDLUC3/dmptool-utils/pull/38 | Open. No GitHub Actions workflows. Not merged. |
+| 2026-12-22 | C-015 | Comment on existing issue, `thominator1011` | `approve OSPO 215 assignment comment` | https://github.com/UC-OSPO-Network/education/issues/215#issuecomment-7942341465 | Posted. Issue still unassigned. No catalog PR. |
 
 ## Evidence index
 

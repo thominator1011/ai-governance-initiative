@@ -1,0 +1,55 @@
+--- /dev/null	2026-12-22 01:20:29
++++ b/src/content/lessons/section508-create-accessible-pdfs.json	2026-12-22 01:19:33
+@@ -0,0 +1,52 @@
++{
++  "name": "Create Accessible PDFs",
++  "slug": "section508-create-accessible-pdfs",
++  "keepStatus": "keepCandidate",
++  "description": "Section508.gov guidance and checklists for creating and testing PDF documents, including tags and reading order.",
++  "url": "https://www.section508.gov/create/pdfs/",
++  "repoUrl": "",
++  "domain": "General Open Source",
++  "topic": "Etc., Software Development Best Practices",
++  "subTopic": "Inclusivity",
++  "educationalLevel": "Beginner",
++  "learningResourceType": "guide",
++  "author": "U.S. General Services Administration",
++  "provider": "Section508.gov",
++  "license": "",
++  "timeRequired": "PT30M",
++  "inLanguage": [
++    "en"
++  ],
++  "keywords": [
++    "accessibility",
++    "pdf",
++    "tagged pdf",
++    "section 508",
++    "documents"
++  ],
++  "prerequisiteNotes": "No account required. Companion pages cover accessible presentations and documents. Testing guidance is at https://www.section508.gov/test/testing-overview/.",
++  "learningObjectives": "After this resource, the learner should be able to:\n- Explain why a tagged PDF is needed for assistive technology.\n- Use a PDF testing checklist on a sample document.\n- Identify common PDF accessibility failures.",
++  "ospoRelevance": "",
++  "abstract": "Section508.gov explains how to create accessible PDFs and links a PDF testing and remediation guide and a PDF testing checklist. The page notes that PDFs are often less accessible than HTML. Duration is a curator estimate. License needs a curator check: U.S. government material, catalog license field left empty until confirmed. This addresses PDF testing named in issue #215. It is not a keyboard or screen-reader lab.",
++  "dateCreated": "2026-12-22",
++  "creativeWorkStatus": "Active",
++  "audience": "Librarian / Information Professional, Researcher, Community Manager",
++  "roles": [
++    "Contributor"
++  ],
++  "pathways": [
++    "contributing"
++  ],
++  "prerequisites": [],
++  "competencyRequired": "Ability to open a PDF",
++  "topics": [
++    "Accessibility & Inclusive Design",
++    "Documentation & Technical Writing"
++  ],
++  "audiences": [
++    "Librarian / Information Professional",
++    "Researcher",
++    "Community Manager"
++  ],
++  "notes": "Unreviewed candidate prepared 2026-12-22. Partial fit for issue #215 accessibility beyond markup, specifically PDFs. Confirm license and whether a U.S. federal 508 framing fits UC learners. Do not promote to keep without Education Committee review."
++}

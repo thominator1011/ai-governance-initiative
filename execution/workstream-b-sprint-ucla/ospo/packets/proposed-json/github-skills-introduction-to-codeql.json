@@ -1,0 +1,56 @@
+{
+  "name": "GitHub Skills: Introduction to CodeQL",
+  "slug": "github-skills-introduction-to-codeql",
+  "keepStatus": "keepCandidate",
+  "description": "A GitHub Skills exercise on enabling code scanning, reviewing alerts, and acting on a typical vulnerability.",
+  "url": "https://github.com/skills/introduction-to-codeql",
+  "repoUrl": "https://github.com/skills/introduction-to-codeql",
+  "domain": "General Open Source",
+  "topic": "Security",
+  "subTopic": "Security",
+  "educationalLevel": "Intermediate",
+  "learningResourceType": "lab",
+  "author": "GitHub",
+  "provider": "GitHub",
+  "license": "https://opensource.org/license/mit",
+  "timeRequired": "",
+  "inLanguage": [
+    "en"
+  ],
+  "keywords": [
+    "code scanning",
+    "codeql",
+    "vulnerabilities",
+    "github",
+    "security"
+  ],
+  "prerequisiteNotes": "A GitHub account is required. GitHub lists Introduction to GitHub as a prerequisite. Use a public exercise repository to avoid private-repository Actions usage.",
+  "learningObjectives": "After this resource, the learner should be able to:\n- Enable code scanning on a repository.\n- Review a code scanning alert.\n- Take action to fix a reported vulnerability.",
+  "ospoRelevance": "",
+  "abstract": "GitHub Skills exercise on enabling CodeQL code scanning, reviewing alerts, and fixing a typical vulnerability such as SQL injection. GitHub describes it as taking less than 30 minutes and names open source maintainers among the audience. This is practice for triaging a security alert. It does not cover dependency advisories, credential rotation, or SBOM preparation.",
+  "dateCreated": "2026-12-22",
+  "creativeWorkStatus": "Active",
+  "audience": "Research Software Engineer / Developer, Open Source Maintainer",
+  "roles": [
+    "Maintainer"
+  ],
+  "pathways": [
+    "maintaining"
+  ],
+  "prerequisites": [
+    {
+      "type": "lesson",
+      "value": "github-skills"
+    }
+  ],
+  "competencyRequired": "Git and GitHub basics",
+  "topics": [
+    "Security & Supply Chain",
+    "Quality, Testing, Review & Automation"
+  ],
+  "audiences": [
+    "Research Software Engineer / Developer",
+    "Open Source Maintainer"
+  ],
+  "notes": "Unreviewed candidate prepared 2026-12-22. Addresses issue #215 maintainer security response, specifically alert triage. Complements openssf-secure-software-labs and github-skills-secure-repository-supply-chain. Do not promote to keep without Education Committee review."
+}

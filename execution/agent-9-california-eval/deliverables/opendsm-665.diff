@@ -11,23 +11,20 @@ index 64f7632..689293b 100644
  * Dependency updates: `uv.lock` moves to current releases, which clears the open security advisories on filelock and virtualenv. The Docker image takes uv 0.13.11, and the workflows take setup-python 7.1.0 and gh-action-pypi-publish 1.14.3.
  * Tests (`eemeter/hourly_caltrack`): the two single-record billing savings snapshots compare at `rtol` 1e-3, with an `atol` of 0.6 on every `std` value and of 1e-3 of the mean prediction on the other values in load units, the precision to which a billing fit on 60 days or four records determines its predictions; `pearson_r` keeps the default `atol`, and every other snapshot keeps the 1e-5 defaults. `TolerantJSONSnapshotExtension.with_tolerance` builds the per-test extension from an `atol` per top-level key and per leaf name, and integer leaves compare exactly in every snapshot.
 diff --git a/opendsm/common/stats/basic.py b/opendsm/common/stats/basic.py
-index fd18a9d..06449b7 100644
+index fd18a9d..32431d2 100644
 --- a/opendsm/common/stats/basic.py
 +++ b/opendsm/common/stats/basic.py
 @@ -117,6 +117,8 @@ def weighted_std(
  ) -> float:
      """Calculate weighted standard deviation with optional normalization.
  
-+    Weights are normalized on a copy, so the caller's array is unchanged.
++    Weights are normalized without rewriting the caller's array.
 +
      Args:
          x: Input data array
          w: Weights for each data point
-@@ -128,9 +130,10 @@ def weighted_std(
-     """
-     n = float(len(x))
+@@ -130,7 +132,7 @@ def weighted_std(
  
-+    w = w.copy()
      w_sum = np.sum(w)
      if w_sum < 1 - w_sum_err or w_sum > 1 + w_sum_err:
 -        w /= w_sum

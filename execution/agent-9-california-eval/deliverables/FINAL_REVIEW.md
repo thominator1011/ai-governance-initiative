@@ -25,7 +25,7 @@ Each ready contribution is independent. The OpenDSM working copy currently conta
 | `cal-adapt/climakitae` | `main` | `ce9a15ed0f19c18ec26bed2e0b031cfb000229d0` | 2026-12-16 09:59:36 -0600 | Merge pull request #834 from cal-adapt/fix/833-clip-nan-fallback |
 | `opendsm/opendsm` | `master` | `55c4da5f5f8ce664c0d365d5834017b53cd68574` | 2026-12-16 10:03:21 -0600 | Fix the import warning on scikit-learn 1.10 and update locked dependencies (#674) |
 
-GitHub API checks on 2026-12-20 returned the same SHAs for `main` and `master`.
+GitHub API checks on 2026-12-20 returned the same SHAs for `main` and `master`. Local working copies are uncommitted patches on those SHAs.
 
 ## Current contribution requirements
 
@@ -39,7 +39,7 @@ Sources: `docs-mkdocs/contributing.md`, `.github/pull_request_template.md`, `REA
 - Tests live under `tests/` and mirror source layout.
 - Default PR tests: `uv run python -m pytest -n auto -m "not advanced"`.
 - README: when opening a pull request, tag at least two project maintainers for review.
-- No `CODEOWNERS` file was found. The repository does not publish a maintainer roster in `MAINTAINERS.md`; that file is a release-operations guide.
+- No `CODEOWNERS` file was found. `MAINTAINERS.md` is a release-operations guide, not a reviewer roster.
 - No CLA, DCO, or AI-tool policy was found in the contributing guide, PR template, or README.
 - License: BSD-3-Clause.
 
@@ -47,13 +47,13 @@ Sources: `docs-mkdocs/contributing.md`, `.github/pull_request_template.md`, `REA
 
 Sources: `CONTRIBUTING.md` on `master`, `.github/PULL_REQUEST_TEMPLATE.md`.
 
-- PEP 8; check with `docker-compose run --rm blacken`.
+- PEP 8; the contributing guide says to check with `docker-compose run --rm blacken`. Current CI runs tox, not that Docker Compose command.
 - Commit messages start with a capital letter.
 - Write tests; coverage must not decrease. The guide still claims 100% coverage.
 - Pull request against `master` from a `fix/` or `feature/` branch.
 - Changelog bullets under `Development` in `CHANGELOG.md`.
 - Google-style docstrings on new public functions, classes, and methods.
-- Existing source files carry the Apache SPDX header shown in `CONTRIBUTING.md`.
+- `CONTRIBUTING.md` shows an Apache header for source files. Some existing files, including `opendsm/common/stats/basic.py`, still carry an older OpenEEmeter notice.
 - Developer Certificate of Origin 1.1. The PR template requires every commit to include `Signed-off-by`. The actual contributor must add that line. This packet does not sign on anyone's behalf.
 - License: Apache-2.0.
 
@@ -109,22 +109,22 @@ Issue #777 asks for descriptive attributes, at least `description`.
 The patch sets:
 
 - return-period path: `long_name="return period"`, a description, and `units="year"`
-- return-value path: `long_name="return value"`, a description, and `units` copied from the input DataArray when present
+- return-value path: `long_name="return value"` and a description
 
-It does not put `units="year"` on the return-value path.
+Threshold units are omitted. The processor can merge multi-variable Dataset results onto one shared `one_in_x` coordinate, so copying one variable's units onto that coordinate can mislabel the others. Parameter validation rejects multi-variable `one_in_x` queries, but the processor merge path still exists.
 
-Downstream xarray output from `_create_one_in_x_result_dataset`, with input `units="degC"`:
+Downstream xarray output from `_create_one_in_x_result_dataset`:
 
 ```
-RETURN PERIODS PATH
-coord values [10 50]
+RETURN PERIODS
 attrs {'long_name': 'return period', 'description': '1-in-X return period in years for the fitted gev extreme-value distribution', 'units': 'year'}
 data vars ['return_values', 'conf_int_lower_limit', 'conf_int_upper_limit']
-
-RETURN VALUES PATH
 coord values [10 50]
-attrs {'long_name': 'return value', 'description': 'Threshold whose 1-in-X return period is estimated from the fitted gumbel extreme-value distribution', 'units': 'degC'}
+
+RETURN VALUES
+attrs {'long_name': 'return value', 'description': 'Threshold whose 1-in-X return period is estimated from the fitted gumbel extreme-value distribution'}
 data vars ['return_periods', 'conf_int_period_lower_limit', 'conf_int_period_upper_limit', 'return_probabilities', 'conf_int_prob_lower_limit', 'conf_int_prob_upper_limit']
+coord values [10 50]
 ```
 
 ### Tests
@@ -135,7 +135,7 @@ Command:
 .venv/bin/python -m pytest tests/new_core/processors/test_metric_one_in_x.py -q --no-header --tb=line
 ```
 
-Result: `91 passed, 25 warnings in 40.38s`
+Result: `91 passed, 25 warnings in 39.73s`
 
 `black --check` on the two changed files: unchanged.
 
@@ -151,7 +151,7 @@ Add descriptive attributes to the one_in_x coordinate
 ## Summary of changes and related issue
 Fixes #777.
 
-The `one_in_x` coordinate now carries `long_name` and `description`. When the coordinate stores return periods, `units` is `year`. When it stores return values, `units` is copied from the input variable if that attribute is present.
+Adds `long_name` and `description` to the `one_in_x` coordinate. Return periods are labeled in years. Return-value coordinates are labeled as thresholds.
 
 ## Testing
 - [x] Unit tests written for new/modified code
@@ -161,15 +161,8 @@ The `one_in_x` coordinate now carries `long_name` and `description`. When the co
 ## How to Test
 pytest tests/new_core/processors/test_metric_one_in_x.py
 
-## Documentation
-- [x] NumPy-style docstrings added/updated for all new or modified public functions, classes, and modules
-
 ## Review Process
-- [ ] PR review instructions provided:
-  - [ ] Type of review requested (scientific/technical/debugging)
-  - [ ] Level of review detail needed
-
-Please tag at least two maintainers.
+Scientific review of the coordinate labels. Please tag at least two maintainers.
 ```
 
 No DCO sign-off is required by the climakitae contributing guide. The contributor should still tag two maintainers, as the README asks.
@@ -178,10 +171,10 @@ No DCO sign-off is required by the climakitae contributing guide. The contributo
 
 ```
 diff --git a/climakitae/new_core/processors/metric_calc.py b/climakitae/new_core/processors/metric_calc.py
-index a70ecd4..5458170 100644
+index a70ecd4..7c51468 100644
 --- a/climakitae/new_core/processors/metric_calc.py
 +++ b/climakitae/new_core/processors/metric_calc.py
-@@ -2149,6 +2149,32 @@ class MetricCalc(DataProcessor):
+@@ -2149,6 +2149,30 @@ class MetricCalc(DataProcessor):
              }
          )
  
@@ -198,24 +191,22 @@ index a70ecd4..5458170 100644
 +                    }
 +                )
 +            elif self.return_values is not UNSET:
-+                one_in_x_attrs = {
-+                    "long_name": "return value",
-+                    "description": (
-+                        "Threshold whose 1-in-X return period is estimated "
-+                        f"from the fitted {self.distribution} extreme-value "
-+                        "distribution"
-+                    ),
-+                }
-+                input_units = data_array.attrs.get("units")
-+                if input_units:
-+                    one_in_x_attrs["units"] = input_units
-+                result.coords["one_in_x"].attrs.update(one_in_x_attrs)
++                result.coords["one_in_x"].attrs.update(
++                    {
++                        "long_name": "return value",
++                        "description": (
++                            "Threshold whose 1-in-X return period is estimated "
++                            f"from the fitted {self.distribution} extreme-value "
++                            "distribution"
++                        ),
++                    }
++                )
 +
          if self.conf_int_upper_bound is UNSET:
              # Do not return confidence limit variables
              conf_list = [
 diff --git a/tests/new_core/processors/test_metric_one_in_x.py b/tests/new_core/processors/test_metric_one_in_x.py
-index a877a05..8be660f 100644
+index a877a05..d538a6c 100644
 --- a/tests/new_core/processors/test_metric_one_in_x.py
 +++ b/tests/new_core/processors/test_metric_one_in_x.py
 @@ -918,6 +918,9 @@ class TestMetricCalcHelperMethods:
@@ -236,8 +227,8 @@ index a877a05..8be660f 100644
 +        assert "return period" in result.coords["one_in_x"].attrs["description"]
 +        assert "units" not in result.coords["one_in_x"].attrs
 +
-+    def test_create_result_dataset_return_value_units_from_input(self):
-+        """Return-value coordinates inherit units from the input variable."""
++    def test_create_result_dataset_return_value_units_omitted(self):
++        """Return-value coordinates are thresholds, so year units are not applied."""
 +        processor = MetricCalc(
 +            {
 +                "one_in_x": {
@@ -280,7 +271,7 @@ index a877a05..8be660f 100644
 +            ret_vals, ci_lower, ci_upper, None, data_array
 +        )
 +
-+        assert result.coords["one_in_x"].attrs["units"] == "degC"
++        assert "units" not in result.coords["one_in_x"].attrs
 +        assert result.coords["one_in_x"].attrs["long_name"] == "return value"
  
      def test_add_dummy_time_with_time_delta(self):
@@ -311,7 +302,7 @@ index a877a05..8be660f 100644
 +
 +        assert "return_periods" in result.data_vars
 +        assert result.coords["one_in_x"].attrs["long_name"] == "return value"
-+        assert result.coords["one_in_x"].attrs["units"] == "degC"
++        assert "units" not in result.coords["one_in_x"].attrs
 +        np.testing.assert_array_equal(result.coords["one_in_x"].values, [20.0, 30.0])
  
  
@@ -326,7 +317,6 @@ index a877a05..8be660f 100644
  
      def test_execute_one_in_x_with_dataset(self, one_in_x_ds_with_sim):
          """Test execute method with 1-in-X on Dataset."""
-
 ```
 
 ---
@@ -335,7 +325,7 @@ index a877a05..8be660f 100644
 
 ### Finding
 
-`BaselineMetrics.r_squared` returns `pearson_r ** 2`. Existing tests already lock `r_squared == pearson_r**2`. `ModelMetrics` in v1.2.7 and current `master` uses the same formula.
+`BaselineMetrics.r_squared` returns the square of the pandas correlation of predicted and observed. Existing tests already lock `r_squared == pearson_r**2` on the realistic baseline. `ModelMetrics` in v1.2.7 and current `master` uses the same correlation-square formula.
 
 Issue reproduction on current `master`:
 
@@ -347,9 +337,14 @@ pearson_r**2   1.0
 nse           -7.414006912925277
 ```
 
-Squared correlation equals residual `1 - SSE/SST` for ordinary least squares with an intercept. It does not penalize bias or scale error. `nse` is the residual quantity.
+For non-constant in-sample ordinary least-squares fits with an intercept, squared correlation equals residual `1 - SSE/SST`. It does not penalize bias or scale error. `BaselineMetrics.nse` implements residual R² subject to denominator safeguards. `ModelMetrics` does not expose `nse`.
 
-`r_squared_adj` is the usual adjustment applied to that squared-correlation value. CalTRACK 2.0 methods §3.4.3.3.1 define adjusted R-squared from residual sums of squares:
+Edge cases:
+
+- identical constant series: `r_squared` is NaN, `pearson_r` is 1.0
+- intercept-only prediction of a non-constant series: `r_squared` is NaN, `nse` is 0.0
+
+`r_squared_adj` applies the usual adjustment to that squared-correlation value. CalTRACK 2.0 methods §3.4.3.3.1 define adjusted R-squared from residual sums of squares:
 
 `R²_adj = 1 - (SS_res / df_e) / (SS_tot / df_t)`
 
@@ -365,9 +360,9 @@ Independent patch, command:
 .venv/bin/python -m pytest tests/common/test_metrics.py -q --no-header --tb=short
 ```
 
-Result: `32 passed in 5.21s`
+Result: `32 passed in 5.50s`
 
-Hourly CalTRACK tests, after the `ModelMetrics` docstring change:
+Hourly CalTRACK tests after the `ModelMetrics` docstring change:
 
 ```
 .venv/bin/python -m pytest tests/eemeter/hourly_caltrack/test_caltrack_hourly.py -q --no-header --tb=line
@@ -388,37 +383,37 @@ Document r_squared as squared Pearson correlation
 
 Fixes #661.
 
-`BaselineMetrics.r_squared` and `ModelMetrics.r_squared` are squared Pearson correlation. The previous docstrings described residual R-squared. Residual `1 - SSE/SST` remains available as `nse`. Numeric values are unchanged.
+`BaselineMetrics.r_squared` and `ModelMetrics.r_squared` are squared Pearson correlation. `r_squared_adj` adjusts that value. Residual `1 - SSE/SST` remains available as `BaselineMetrics.nse`. Numeric values are unchanged.
 
-### Your checklist for this pull request
+### Checklist
 
-- [ ] Make sure you are requesting to **pull a feature/bugfix branch** (right side). Don't request your master!
-- [x] Make sure tests pass and coverage has not fallen `docker-compose run --rm test`.
-- [x] Update the CHANGELOG.md to describe your changes in a bulleted list under the "Development" section at the top of the changelog.
-- [ ] Make sure code style follows PEP 008 using `docker-compose run --rm blacken`.
-- [x] Make sure new public functions, classes, and methods have google-style docstrings.
-- [ ] Make sure that all git commits have the "Signed-off-by" message for the Developer Certificate of Origin.
+- [ ] Pull a feature/bugfix branch against master
+- [ ] Tests pass and coverage has not fallen
+- [x] CHANGELOG.md updated under Development
+- [ ] PEP 8 / blacken
+- [x] Docstrings updated
+- [ ] Signed-off-by on every commit
 ```
 
-The contributor must add `Signed-off-by` before any commit is made. This packet does not sign.
+The contributor must add `Signed-off-by` before any commit is made. This packet does not sign. Full-suite and coverage boxes are left unchecked because only targeted tests were run.
 
 ### Complete diff
 
 ```
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index 64f7632..ba54720 100644
+index 64f7632..079382c 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
 @@ -4,6 +4,7 @@ Changelog
  Development
  -----------
  
-+* Documentation (`common/metrics`, `eemeter/models/hourly_caltrack/metrics`): `r_squared` and `r_squared_adj` are documented as squared Pearson correlation. Residual `1 - SSE/SST` remains available as `nse`. The numeric values are unchanged.
++* Documentation (`common/metrics`, `eemeter/models/hourly_caltrack/metrics`): `r_squared` is documented as squared Pearson correlation, and `r_squared_adj` as the adjustment of that value. Residual `1 - SSE/SST` remains available as `BaselineMetrics.nse`. The numeric values are unchanged.
  * scikit-learn 1.10 (`common/hourly_interpolation`): importing the package no longer warns. scikit-learn 1.10 made `IterativeImputer` stable and warns on the opt-in import, which now runs only on the older versions that need it.
  * Dependency updates: `uv.lock` moves to current releases, which clears the open security advisories on filelock and virtualenv. The Docker image takes uv 0.13.11, and the workflows take setup-python 7.1.0 and gh-action-pypi-publish 1.14.3.
  * Tests (`eemeter/hourly_caltrack`): the two single-record billing savings snapshots compare at `rtol` 1e-3, with an `atol` of 0.6 on every `std` value and of 1e-3 of the mean prediction on the other values in load units, the precision to which a billing fit on 60 days or four records determines its predictions; `pearson_r` keeps the default `atol`, and every other snapshot keeps the 1e-5 defaults. `TolerantJSONSnapshotExtension.with_tolerance` builds the per-test extension from an `atol` per top-level key and per leaf name, and integer leaves compare exactly in every snapshot.
 diff --git a/opendsm/common/metrics.py b/opendsm/common/metrics.py
-index 500ae81..e44615e 100644
+index 500ae81..05ca49f 100644
 --- a/opendsm/common/metrics.py
 +++ b/opendsm/common/metrics.py
 @@ -298,9 +298,9 @@ class BaselineMetrics(ArbitraryPydanticModel):
@@ -433,7 +428,7 @@ index 500ae81..e44615e 100644
      mape : float
          Mean absolute percentage error
      smape : float
-@@ -823,31 +823,38 @@ class BaselineMetrics(ArbitraryPydanticModel):
+@@ -823,31 +823,42 @@ class BaselineMetrics(ArbitraryPydanticModel):
  
      @computed_field_cached_property()
      def r_squared(self) -> float:
@@ -443,14 +438,18 @@ index 500ae81..e44615e 100644
 -        Represents the proportion of variance in the observed data that is
 -        predictable from the model. Ranges from 0 to 1, with 1 indicating
 -        perfect prediction.
-+        This is ``pearson_r ** 2``. It equals residual ``1 - SSE/SST``
-+        (``nse``) for ordinary least-squares fits that include an intercept.
-+        It does not penalize bias or mis-scaling: a prediction that is an
-+        affine transform of the observations can score 1.0.
++        This is the square of the pandas correlation of predicted and
++        observed. For non-constant series it equals ``pearson_r ** 2``.
++        ``pearson_r`` returns 1.0 when the two series are identical, including
++        constant series, while this property is undefined in that case.
 +
-+        The numeric value is unchanged from previous releases, which used
-+        this squared-correlation definition. Residual R-squared remains
-+        available as ``nse``. Daily-model selection named ``r_squared`` uses
++        It equals residual ``1 - SSE/SST`` (``nse``) for non-constant
++        ordinary least-squares fits that include an intercept. It does not
++        penalize bias or mis-scaling: a prediction that is an affine
++        transform of the observations can score 1.0.
++
++        The numeric value is unchanged. Residual R-squared remains available
++        as ``nse``. Daily-model selection named ``r_squared`` uses
 +        ``1 - loss/TSS``, not this property.
  
          Returns
@@ -504,10 +503,10 @@ index e1e2519..66e0c30 100644
          The coefficient of variation (root-mean-squared error) of the
          predicted_input series relative to the observed_input series.
 diff --git a/tests/common/test_metrics.py b/tests/common/test_metrics.py
-index ae5e279..51d3786 100644
+index ae5e279..61d7698 100644
 --- a/tests/common/test_metrics.py
 +++ b/tests/common/test_metrics.py
-@@ -244,6 +244,25 @@ def test_baseline_metrics_goodness_of_fit_relationships(realistic_baseline):
+@@ -244,6 +244,32 @@ def test_baseline_metrics_goodness_of_fit_relationships(realistic_baseline):
      assert m.kge <= 1.0
  
  
@@ -529,11 +528,17 @@ index ae5e279..51d3786 100644
 +    assert m.nse == pytest.approx(1.0 - sse / sst)
 +    assert m.nse < 0.0
 +
++    constant = BaselineMetrics(
++        df=pd.DataFrame({"observed": np.ones(8), "predicted": np.ones(8)}),
++        num_model_params=1,
++    )
++    assert np.isnan(constant.r_squared)
++    assert constant.pearson_r == pytest.approx(1.0)
++
 +
  def test_baseline_metrics_accuracy_fractions_are_monotone(realistic_baseline):
      """A10 <= A20 <= A30 and each is a fraction in [0, 1]."""
      m = realistic_baseline
-
 ```
 
 ---
@@ -547,7 +552,7 @@ Issue #665 reports two problems:
 1. Equal weights use population `np.std` (`ddof=0`). Unequal weights call `weighted_std`, which divides by `(1 - 1/n)`.
 2. `weighted_std` normalizes with `w /= w_sum`, which rewrites the caller's array when the weights do not already sum to 1.
 
-Problem 2 is unambiguous. After the patch, the issue reproduction leaves the caller's weights unchanged:
+Problem 2 is unambiguous. The patch replaces `w /= w_sum` with `w = w / w_sum`. After the patch, the issue reproduction leaves the caller's weights unchanged:
 
 ```
 weights after [2. 2. 1. 1. 4.]
@@ -561,9 +566,6 @@ Current numeric behavior after the mutation-only patch:
 equal weights           1.4142
 last weight 1.0001      1.5812
 np.std ddof=0, ddof=1   1.4142 1.5811
-weighted_std equal weights 1.5811388300841898
-population                 1.4142135623730951
-sample-corrected           1.5811388300841898
 ```
 
 The existing test `test_weighted_std_applies_sample_size_correction` still passes. Model-correction snapshots are unchanged.
@@ -576,7 +578,7 @@ Independent patch, command:
 .venv/bin/python -m pytest tests/common/stats/test_basic_stats.py tests/comparison_groups/savings/test_model_correction.py -q --no-header --tb=short
 ```
 
-Result: `84 passed in 4.88s`
+Result: `84 passed in 4.79s`
 
 ### Proposed PR title
 
@@ -589,18 +591,18 @@ Stop weighted_std from mutating caller weights
 
 Fixes the in-place weight normalization reported in #665.
 
-`weighted_std` now normalizes a copy of the weights. The caller's array is unchanged. The existing weighted standard-deviation formula is unchanged.
+`weighted_std` now normalizes weights without rewriting the caller's array. The existing weighted standard-deviation formula is unchanged.
 
 This pull request does not change the population versus sample estimator used by `fast_std` and `weighted_std`.
 
-### Your checklist for this pull request
+### Checklist
 
-- [ ] Make sure you are requesting to **pull a feature/bugfix branch** (right side). Don't request your master!
-- [x] Make sure tests pass and coverage has not fallen `docker-compose run --rm test`.
-- [x] Update the CHANGELOG.md to describe your changes in a bulleted list under the "Development" section at the top of the changelog.
-- [ ] Make sure code style follows PEP 008 using `docker-compose run --rm blacken`.
-- [x] Make sure new public functions, classes, and methods have google-style docstrings.
-- [ ] Make sure that all git commits have the "Signed-off-by" message for the Developer Certificate of Origin.
+- [ ] Pull a feature/bugfix branch against master
+- [ ] Tests pass and coverage has not fallen
+- [x] CHANGELOG.md updated under Development
+- [ ] PEP 8 / blacken
+- [x] Docstrings updated
+- [ ] Signed-off-by on every commit
 ```
 
 The contributor must add `Signed-off-by`. This packet does not sign.
@@ -621,23 +623,20 @@ index 64f7632..689293b 100644
  * Dependency updates: `uv.lock` moves to current releases, which clears the open security advisories on filelock and virtualenv. The Docker image takes uv 0.13.11, and the workflows take setup-python 7.1.0 and gh-action-pypi-publish 1.14.3.
  * Tests (`eemeter/hourly_caltrack`): the two single-record billing savings snapshots compare at `rtol` 1e-3, with an `atol` of 0.6 on every `std` value and of 1e-3 of the mean prediction on the other values in load units, the precision to which a billing fit on 60 days or four records determines its predictions; `pearson_r` keeps the default `atol`, and every other snapshot keeps the 1e-5 defaults. `TolerantJSONSnapshotExtension.with_tolerance` builds the per-test extension from an `atol` per top-level key and per leaf name, and integer leaves compare exactly in every snapshot.
 diff --git a/opendsm/common/stats/basic.py b/opendsm/common/stats/basic.py
-index fd18a9d..06449b7 100644
+index fd18a9d..32431d2 100644
 --- a/opendsm/common/stats/basic.py
 +++ b/opendsm/common/stats/basic.py
 @@ -117,6 +117,8 @@ def weighted_std(
  ) -> float:
      """Calculate weighted standard deviation with optional normalization.
  
-+    Weights are normalized on a copy, so the caller's array is unchanged.
++    Weights are normalized without rewriting the caller's array.
 +
      Args:
          x: Input data array
          w: Weights for each data point
-@@ -128,9 +130,10 @@ def weighted_std(
-     """
-     n = float(len(x))
+@@ -130,7 +132,7 @@ def weighted_std(
  
-+    w = w.copy()
      w_sum = np.sum(w)
      if w_sum < 1 - w_sum_err or w_sum > 1 + w_sum_err:
 -        w /= w_sum
@@ -678,7 +677,6 @@ index 03747bf..3520c04 100644
  def test_weighted_quantile_old_style_matches_numpy_quantile():
      """old_style=True reproduces numpy.quantile's endpoint convention."""
      x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
-
 ```
 
 ---
@@ -697,7 +695,7 @@ return t_stat(alpha, n - 1) * (1 + 1 / np.sqrt(n))
 
 The docstring does not say that the factor is a conservative substitute for a prediction interval. Issue #663 states that if the linear sum is deliberate, the docstring should say the result is not a standard prediction interval. That statement is not in the current code.
 
-The daily model uses this factor for `f_unc` and `x_unc`. Changing the factor would reduce reported daily-model uncertainty. Current `test_unc_factor` expects `2.977` at `n=10`, `alpha=0.05`. Current daily `f_unc` snapshot is `2.1556496051287013`.
+The daily model uses this factor for `f_unc` and `x_unc`. `f_unc` uses `np.std(resid)` and autocorrelation-adjusted degrees of freedom. `x_unc` uses a Jacobian covariance. Changing the factor would reduce reported daily-model uncertainty. Current `test_unc_factor` expects `2.977` at `n=10`, `alpha=0.05`. Current daily `f_unc` snapshot is `2.1556496051287013`.
 
 ### Standard quadrature formula
 
@@ -727,14 +725,12 @@ Measured at `alpha=0.05`:
 | 100 | 2.1826 | 1.9941 | 1.0945 |
 | 365 | 2.0694 | 1.9692 | 1.0509 |
 
-The code matches the linear formula. Whether that linear formula is intentional is not established by the current docstring, changelog, or issue thread.
+The code matches the linear formula. Whether that linear formula is intentional is not established by the current docstring, changelog, or issue thread. The standard independent-observation formula also does not by itself establish the correct replacement for the daily model's `f_unc` and `x_unc`.
 
 ### Proposed maintainer question
 
 ```
-Issue #663 notes that unc_factor(..., interval="PI") returns t * (1 + 1/sqrt(n)), while the usual prediction interval for one new observation is t * sqrt(1 + 1/n).
-
-Is the linear factor an intentional conservative choice? If so, should the docstring say that the result is not a standard prediction interval? If not, should the factor change to the quadrature form?
+Is the linear PI factor in unc_factor intentional? For one new independent normal observation the usual factor is t * sqrt(1 + 1/n). Should OpenDSM keep and document the current factor, or change it?
 ```
 
 ## OpenDSM #662 — reporting-period month count
@@ -760,12 +756,14 @@ Issue reproduction on current `master`:
 
 ### Methodology
 
-CalTRACK 2.0 methods §4.3.2.4.3: "`M` is the number of months in the reporting period." The methods text does not say whether `M` is a year-month count, `days/30`, or a billing-period count.
+CalTRACK 2.0 methods §4.3.2.4.3: "`M` is the number of months in the reporting period." The same section separately defines `Q` as the number of periods in the reporting period. The methods text does not say whether `M` is a year-month count, `days/30`, or a billing-period count.
 
-Historical eemeter 3.1.1 `_compute_fsu_error`:
+Historical eemeter 3.1.1:
 
-- billing: `months_reporting = float(post_obs)`
-- daily: `months_reporting = float(post_obs) / 30.0`
+- billing `post_obs` is `round((index[-1] - index[0]).days / 30.0)`
+- daily `post_obs` is the count of non-missing reporting observations
+- billing `months_reporting = float(post_obs)`
+- daily `months_reporting = float(post_obs) / 30.0`
 
 Sun and Baltazar (2013), as quoted by SBW / BPA (2017): `M` is the number of months of reporting-period data. The polynomial replaces the ASHRAE 1.26 factor. BPA synthetic analyses used reporting lengths of 30, 60, 90, 180, and 365 days. The same report also discusses a 24-month reporting period for one real-data set. The public sources reviewed here do not state a hard maximum of 12, and they do not define `M` as distinct calendar-month labels.
 
@@ -778,17 +776,16 @@ Daily polynomial values:
 | 12 | 1.39250 |
 | 24 | 1.71302 |
 | 31 | 1.86807 |
+| 180 | -0.41014 |
+
+The polynomial becoming negative at large `M` is evidence that unrestricted extrapolation is unsafe. The supported reporting-period range is not stated in the OpenDSM code or in the CalTRACK methods text reviewed here.
 
 `len(index.to_period("M").unique())` would raise the 12-month ceiling. It would still give `M=1` for 31 days in January and `M=2` for 15 January–14 February. `days/30` would give about 1.03 for both 31-day windows. An explicit `min(M, 12)` would keep a 12-month cap. Those choices are not equivalent. The intended definition is not established.
 
 ### Proposed maintainer question
 
 ```
-Issue #662 notes that daily and billing total_savings_uncertainty set M = len(index.month.unique()), so M depends on calendar alignment and cannot exceed 12.
-
-CalTRACK defines M as the number of months in the reporting period. Historical eemeter used post_obs for billing and post_obs/30 for daily data.
-
-Which definition should OpenDSM use: distinct year-month periods, reporting days divided by 30, billing-period count, or a value capped at 12? Counting year-month periods would lift the 12-month ceiling and would still depend on calendar alignment.
+How should M be defined for daily and billing savings uncertainty, and over what reporting-period range are the Sun and Baltazar polynomials valid? Counting distinct year-months removes the 12-month ceiling and still depends on calendar alignment.
 ```
 
 ---
@@ -798,16 +795,18 @@ Which definition should OpenDSM use: distinct year-month periods, reporting days
 - No pull request, issue comment, or maintainer contact was made.
 - No commit was created, so no DCO `Signed-off-by` line exists. The OpenDSM contributor must sign before submission.
 - climakitae has no DCO requirement in the operative guide. The README still requires tagging two maintainers. No official two-person maintainer list was found.
-- OpenDSM `black --check` fails on the changed files and on the same upstream files. The patches do not reformat those files. CI uses `docker-compose run --rm blacken`, which was not run here.
+- OpenDSM `black --check` fails on the changed files and on the same upstream files. The patches do not reformat those files. The contributing guide names `docker-compose run --rm blacken`; current CI runs tox. Neither full check was run here.
 - climakitae `isort` was not available in the local virtualenv.
-- Full OpenDSM `docker-compose` and full climakitae suites were not run. The targeted suites listed above were run.
+- Full OpenDSM and climakitae suites were not run. The targeted suites listed above were run.
 - Notebook checks required by the climakitae PR template were not run.
 - #661 does not change the numeric definition to residual R-squared. Callers that treat `r_squared` as residual R-squared will still see squared correlation.
 - #665 does not resolve the estimator switch between equal and unequal weights.
 - #663 and #662 have no proposed code change.
 - PR #652 is not treated as operative.
-- Local untracked `climakitae/uv.lock` is leftover environment material and is not part of any contribution.
+- Threshold units are omitted from the #777 return-value path.
 
 # Independent audit
 
-ChatGPT audit status is recorded after the audit of this packet.
+A ChatGPT audit of the first packet returned pass with fixes. The blocking items were mixed-unit threshold metadata, unqualified R² equivalence, unsupported coverage checkboxes, and unauthorized local commits that combined the OpenDSM patches. Those items were corrected: threshold units are omitted, the R² docstring is qualified, PR coverage boxes are unchecked, and the working copies were restored to uncommitted independent patches on the upstream SHAs.
+
+A second ChatGPT audit of the revised packet returned pass with fixes. It confirmed the six prior blocking items were resolved and reran 222 targeted tests, all passing. Remaining packet fixes were applied: the residual R² claim now notes `nse` denominator safeguards, the OLS equivalence is limited to non-constant in-sample fits with an intercept, and the stale `uv.lock` limitation was removed. No implementation change was required after the second audit.

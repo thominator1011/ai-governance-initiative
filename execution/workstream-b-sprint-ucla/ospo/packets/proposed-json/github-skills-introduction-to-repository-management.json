@@ -1,0 +1,57 @@
+{
+  "name": "GitHub Skills: Introduction to Repository Management",
+  "slug": "github-skills-introduction-to-repository-management",
+  "keepStatus": "keepCandidate",
+  "description": "A GitHub Skills exercise on rulesets, collaborator roles, code owners, and security-update process for a shared repository.",
+  "url": "https://github.com/skills/introduction-to-repository-management",
+  "repoUrl": "https://github.com/skills/introduction-to-repository-management",
+  "domain": "General Open Source",
+  "topic": "Community",
+  "subTopic": "Governance",
+  "educationalLevel": "Intermediate",
+  "learningResourceType": "lab",
+  "author": "GitHub",
+  "provider": "GitHub",
+  "license": "https://opensource.org/license/mit",
+  "timeRequired": "",
+  "inLanguage": [
+    "en"
+  ],
+  "keywords": [
+    "repository management",
+    "rulesets",
+    "code owners",
+    "collaborators",
+    "governance"
+  ],
+  "prerequisiteNotes": "A GitHub account is required. GitHub lists Introduction to GitHub, Communicate using Markdown, and Review pull requests as prerequisites. The exercise takes less than one hour.",
+  "learningObjectives": "After this resource, the learner should be able to:\n- Add a ruleset that restricts repository content.\n- Assign responsibility for parts of the code to named collaborators.\n- Establish ground rules and a process for managing security updates.",
+  "ospoRelevance": "",
+  "abstract": "GitHub Skills exercise in which learners prepare a sample repository so more people can collaborate safely. Steps include rulesets, contributor procedures, code owners, the difference between personal and organization repositories, collaboration ground rules, and a security-update process. GitHub describes it as an overview of many features, not a detailed treatment of any one subject. It gives hands-on practice assigning decision rights. It does not cover maintainer handover or archiving an inactive project.",
+  "dateCreated": "2026-12-22",
+  "creativeWorkStatus": "Active",
+  "audience": "Open Source Maintainer, Project / Program Lead, Research Software Engineer / Developer",
+  "roles": [
+    "Maintainer"
+  ],
+  "pathways": [
+    "maintaining"
+  ],
+  "prerequisites": [
+    {
+      "type": "lesson",
+      "value": "github-skills"
+    }
+  ],
+  "competencyRequired": "GitHub pull requests and Markdown",
+  "topics": [
+    "Community, Governance & Conduct",
+    "Project Planning, Maintenance & Sustainability"
+  ],
+  "audiences": [
+    "Open Source Maintainer",
+    "Project / Program Lead",
+    "Research Software Engineer / Developer"
+  ],
+  "notes": "Unreviewed candidate prepared 2026-12-22. Partial fit for issue #215 governance and stewardship: decision rights and collaboration rules, not handover or archive. Do not promote to keep without Education Committee review."
+}

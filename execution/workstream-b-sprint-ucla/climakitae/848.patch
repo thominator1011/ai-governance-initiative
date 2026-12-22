@@ -1,0 +1,143 @@
+diff --git a/climakitae/new_core/processors/metric_calc.py b/climakitae/new_core/processors/metric_calc.py
+index a70ecd4f..2408e191 100644
+--- a/climakitae/new_core/processors/metric_calc.py
++++ b/climakitae/new_core/processors/metric_calc.py
+@@ -2140,6 +2140,33 @@ class MetricCalc(DataProcessor):
+         if p_vals is not None:
+             result["p_values"] = p_vals
+ 
++        # apply_ufunc keeps the input variable attributes, so derived outputs
++        # otherwise inherit the source units and long_name.
++        if self.return_values is not UNSET:
++            period_attrs = {"units": "year", "long_name": "return period"}
++            probability_attrs = {"units": "1", "long_name": "return probability"}
++            for name in (
++                "return_periods",
++                "conf_int_period_lower_limit",
++                "conf_int_period_upper_limit",
++            ):
++                if name in result:
++                    result[name].attrs.update(period_attrs)
++                    result[name].attrs.pop("standard_name", None)
++            for name in (
++                "return_probabilities",
++                "conf_int_prob_lower_limit",
++                "conf_int_prob_upper_limit",
++            ):
++                if name in result:
++                    result[name].attrs.update(probability_attrs)
++                    result[name].attrs.pop("standard_name", None)
++        if "p_values" in result:
++            result["p_values"].attrs.update(
++                {"units": "1", "long_name": "goodness-of-fit p-value"}
++            )
++            result["p_values"].attrs.pop("standard_name", None)
++
+         # Add attributes
+         result.attrs.update(
+             {
+diff --git a/tests/new_core/processors/test_metric_one_in_x.py b/tests/new_core/processors/test_metric_one_in_x.py
+index a877a050..b763aba3 100644
+--- a/tests/new_core/processors/test_metric_one_in_x.py
++++ b/tests/new_core/processors/test_metric_one_in_x.py
+@@ -1022,6 +1022,100 @@ class TestMetricCalcHelperMethods:
+         assert np.isinf(result.conf_int_prob_upper_limit.sel(one_in_x=10))
+         assert np.isnan(result.conf_int_prob_lower_limit.sel(one_in_x=50))
+ 
++    def test_return_value_mode_relabels_derived_variable_units(self):
++        """Return periods and probabilities must not keep the input variable units."""
++        config = {
++            "one_in_x": {
++                "return_values": [20.0, 30.0],
++                "distribution": "gev",
++                "goodness_of_fit_test": True,
++                "bootstrap_runs": 8,
++                "bootstrap_seed": 42,
++                "alpha": 0.05,
++            }
++        }
++        rng = np.random.default_rng(42)
++        data = xr.DataArray(
++            rng.gumbel(loc=20, scale=3, size=(365 * 12, 1)),
++            dims=["time", "sim"],
++            coords={
++                "time": pd.date_range("1990-01-01", periods=365 * 12, freq="D"),
++                "sim": ["sim_0"],
++            },
++            name="t2max",
++            attrs={
++                "units": "degC",
++                "long_name": "Daily maximum temperature",
++                "standard_name": "air_temperature",
++                "frequency": "day",
++            },
++        )
++
++        result = MetricCalc(config)._calculate_one_in_x_single(data)
++        repeat = MetricCalc(config)._calculate_one_in_x_single(data)
++
++        for name in (
++            "return_periods",
++            "conf_int_period_lower_limit",
++            "conf_int_period_upper_limit",
++        ):
++            assert result[name].attrs["units"] == "year"
++            assert result[name].attrs["long_name"] == "return period"
++            assert "standard_name" not in result[name].attrs
++            np.testing.assert_array_equal(result[name].values, repeat[name].values)
++        for name in (
++            "return_probabilities",
++            "conf_int_prob_lower_limit",
++            "conf_int_prob_upper_limit",
++        ):
++            assert result[name].attrs["units"] == "1"
++            assert result[name].attrs["long_name"] == "return probability"
++            assert "standard_name" not in result[name].attrs
++            np.testing.assert_array_equal(result[name].values, repeat[name].values)
++        assert result.p_values.attrs["units"] == "1"
++        assert result.p_values.attrs["long_name"] == "goodness-of-fit p-value"
++        assert "standard_name" not in result.p_values.attrs
++
++    def test_return_period_mode_keeps_input_units_on_return_values(self):
++        """Return values and their confidence intervals remain in the input units."""
++        config = {
++            "one_in_x": {
++                "return_periods": [10, 50],
++                "distribution": "gev",
++                "goodness_of_fit_test": False,
++                "bootstrap_runs": 8,
++                "bootstrap_seed": 42,
++                "alpha": 0.05,
++            }
++        }
++        rng = np.random.default_rng(42)
++        data = xr.DataArray(
++            rng.gumbel(loc=20, scale=3, size=(365 * 12, 1)),
++            dims=["time", "sim"],
++            coords={
++                "time": pd.date_range("1990-01-01", periods=365 * 12, freq="D"),
++                "sim": ["sim_0"],
++            },
++            name="t2max",
++            attrs={
++                "units": "degC",
++                "long_name": "Daily maximum temperature",
++                "frequency": "day",
++            },
++        )
++
++        result = MetricCalc(config)._calculate_one_in_x_single(data)
++        repeat = MetricCalc(config)._calculate_one_in_x_single(data)
++
++        for name in (
++            "return_values",
++            "conf_int_lower_limit",
++            "conf_int_upper_limit",
++        ):
++            assert result[name].attrs["units"] == "degC"
++            assert result[name].attrs["long_name"] == "Daily maximum temperature"
++            np.testing.assert_array_equal(result[name].values, repeat[name].values)
++
+     def test_add_dummy_time_with_time_delta(self):
+         """Test add_dummy_time_to_wl with time_delta dimension."""
+         # Create data with time_delta dimension (warming level data)

@@ -1,0 +1,14 @@
+diff --git a/src/maDMP.ts b/src/maDMP.ts
+--- a/src/maDMP.ts
++++ b/src/maDMP.ts
+@@ -590,9 +590,9 @@ const SQL_NARRATIVE_CUSTOM_SECTIONS = `
+       LEFT JOIN versionedCustomQuestions vcq
+         ON vcq.versionedTemplateCustomizationId = vtc.id
+         AND vcq.versionedSectionType = 'CUSTOM'
+-        AND vcq.versionedSectionId = vcs.id
++        AND vcq.versionedSectionId = vcs.customSectionId
+         LEFT JOIN answers a
+-          ON a.versionedCustomSectionId = vcs.id
++          ON a.versionedCustomSectionId = vcs.customSectionId
+           AND a.versionedCustomQuestionId = vcq.id
+           AND a.planId = ?
