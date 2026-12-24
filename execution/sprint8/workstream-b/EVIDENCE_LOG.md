@@ -27,6 +27,7 @@ No external result yet. A draft is not a stage on this list. Thomas confirmed on
 | dsagt | investigated | 2026-12-19 | Issue 85 is present and already assigned. No new reproduced defect. No pull request prepared. |
 | OATutor | submitted | 2026-12-19 | Pull request opened: https://github.com/CAHLR/OATutor/pull/155. Not reviewed, merged, or adopted. |
 | ALCF skills | submitted | 2026-12-19 | Pull request opened: https://github.com/argonne-lcf/alcf-agent-skillset/pull/8. Live scheduler not queried. Not reviewed, merged, or adopted. |
+| ALCF skills | merged | 2026-12-23 | Merged into `main` by `jtchilders` as commit `697b84722d3583aa8e62cfab0264ce6476cfd899`. Aurora, Crux, and Polaris queue limits on `main` match the pull request. Build Registry attempt 2 failed on a generated `INDEX.md` date change from 2026-12-19 to 2026-12-23. No new commit was made. |
 | genesis-skills | held | 2026-12-19 | Patch still applies to 70dce5a. Six calibration tests and make verify-new-skill passed. CONTRIBUTING.md requires line-by-line review. Pull request not opened. |
 | benchmark-builder | held | 2026-12-19 | Patch still applies to 770747d. Five tests, Codabench checks, and the skill validator passed. CONTRIBUTING.md requires line-by-line review. Pull request not opened. |
 | ALCF docs | held | 2026-12-19 | Patch still applies to b7fec99. Vale 0/0/0. mkdocs --strict exited 0. Inbound links 13 valid, 0 invalid. The pull-request template asks the author to confirm the full diff was reviewed. Pull request not opened. |
@@ -39,4 +40,4 @@ No external result yet. A draft is not a stage on this list. Thomas confirmed on
 | benchmark-builder | submitted | 2026-12-20 | Pull request opened: https://github.com/AI-ModCon/benchmark-builder/pull/9. Open. Not reviewed, merged, or adopted. |
 | ALCF docs | submitted | 2026-12-20 | Pull request opened: https://github.com/argonne-lcf/user-guides/pull/1450. Open. Not reviewed, merged, or adopted. Label could not be added. |
 
-B1 and the CMCAF note are submitted. Neither is acknowledged by a person, adopted, or implemented. The OATutor, ALCF skills, Genesis, Benchmark Builder, and ALCF docs pull requests are open. Genesis issues #31 and #32 are open. They are not reviewed, merged, or adopted. The NERSC merge request is not opened.
+B1 and the CMCAF note are submitted. Neither is acknowledged by a person, adopted, or implemented. ALCF skills pull request 8 was merged on 2026-12-23. The OATutor, Genesis, Benchmark Builder, and ALCF docs pull requests are open. Genesis issues #31 and #32 are open. They are not reviewed, merged, or adopted. The NERSC merge request is not opened.

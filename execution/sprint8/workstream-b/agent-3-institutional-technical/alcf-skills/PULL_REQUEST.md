@@ -3,7 +3,7 @@
 Repository: https://github.com/argonne-lcf/alcf-agent-skillset
 Base checked 19 December 2026: `main` at `cb8bf9f37312ccd7597157c94571253c4a799ed0`, last push 9 December 2026. Merged pull request #7 on 9 December 2026, "Correct queue limits, add scheduler polling etiquette."
 Patch: `0001-queue-limits.patch`
-Opened 19 December 2026: https://github.com/argonne-lcf/alcf-agent-skillset/pull/8. Not reviewed, merged, or adopted.
+Opened 19 December 2026: https://github.com/argonne-lcf/alcf-agent-skillset/pull/8. Merged 23 December 2026 by `jtchilders` as commit `697b84722d3583aa8e62cfab0264ce6476cfd899`. Build Registry failed on a generated `INDEX.md` date stamp. No follow-up commit was made.
 
 ## Published pages versus the live scheduler
 

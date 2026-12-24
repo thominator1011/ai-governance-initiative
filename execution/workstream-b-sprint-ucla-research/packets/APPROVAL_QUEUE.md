@@ -20,4 +20,4 @@ Held, no phrase:
 - `uclaacm/agent-arena-starter`: no LICENSE; contribution permission unconfirmed
 - `UCLA-Trustworthy-AI-Lab/altruagent-starter`: no LICENSE
 
-Existing public work stays unchanged: ACM #438, ACM #439, CDL #38, OSPO #215 comment, Cal-Adapt #845, Cal-Adapt #848 hold.
+Existing public work stays unchanged except the approved 2026-12-23 update to Cal-Adapt #845: ACM #438, ACM #439, CDL #38, OSPO #215 comment, Cal-Adapt #848 hold.

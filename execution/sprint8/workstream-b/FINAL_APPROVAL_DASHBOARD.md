@@ -1,6 +1,6 @@
 # Final approval dashboard
 
-20 December 2026. Five GitHub pull requests are open. Genesis issues #31 and #32 remain open. The NERSC merge request is not opened. No email was sent. Institutional email uses thominator369@g.ucla.edu.
+20 December 2026. Five GitHub pull requests are open. Genesis issues #31 and #32 remain open. The NERSC merge request is not opened. No email was sent. Institutional email uses thominator369@g.ucla.edu. Re-read 23 December 2026: ALCF skills pull request 8 is merged. The other listed pull requests were not rechecked in that pass.
 
 This dashboard consolidates the original technical queue and Sprint 2. The institutional outreach calendar below is unchanged. The single personal-review file is [`FINAL_TECHNICAL_REVIEW.md`](FINAL_TECHNICAL_REVIEW.md). Personal-review boxes there are unchecked.
 
@@ -18,9 +18,10 @@ These are open. They are not reviewed, merged, or adopted.
 
 ### ALCF agent-skills queue limits
 
-- Status: open at https://github.com/argonne-lcf/alcf-agent-skillset/pull/8
+- Status: merged on 2026-12-23 at https://github.com/argonne-lcf/alcf-agent-skillset/pull/8. Merge commit `697b84722d3583aa8e62cfab0264ce6476cfd899`.
 - Packet: `agent-3-institutional-technical/alcf-skills/`
 - Phrase already used: `approve ALCF skills pull request`
+- Build Registry failed after the merge because `INDEX.md` still said `Last built: 2026-12-19`. No follow-up change was made.
 
 ### genesis-skills ECE last bin
 

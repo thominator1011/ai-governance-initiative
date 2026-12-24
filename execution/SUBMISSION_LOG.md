@@ -143,3 +143,15 @@ Opened or posted as `thominator1011`. Recorded as submitted, not accepted. table
 | table-synthesizers #96 | comment posted; waiting for contract choice | https://github.com/UCLA-Trustworthy-AI-Lab/table-synthesizers/issues/96#issuecomment-7961101946 | No patch. Issue remains open. |
 
 The three pull-request commits also contain `Co-authored-by: Grok Build <cursoragent@cursor.com>`, added by the local commit hook.
+
+## 2026-12-23
+
+Verified and, where approved, published as `thominator1011`. Cal-Adapt #848 was not opened.
+
+| Item | State | Public URL | Notes |
+| --- | --- | --- | --- |
+| climakitae #845 | submitted; up to date with `main`; not merged | https://github.com/cal-adapt/climakitae/pull/845 | Head `2f81cac517054c7d8e2156bf68325ca32d6595bf` merges upstream `main` `99ff1266`. Approved comment: https://github.com/cal-adapt/climakitae/pull/845#issuecomment-8009062235. Workflows on the new head are `action_required`. Docs coverage is expected to fail for an outside contributor. |
+| climakitae #848 | held; unpublished | https://github.com/cal-adapt/climakitae/issues/848 | Issue remains open. No pull request from this account. |
+| ALCF skills #8 | merged | https://github.com/argonne-lcf/alcf-agent-skillset/pull/8 | Merged 2026-12-23T20:42:01Z by `jtchilders`. Merge commit `697b84722d3583aa8e62cfab0264ce6476cfd899`. `main` now has the Aurora, Crux, and Polaris queue-limit corrections. |
+| ALCF Build Registry | failed after merge; no new change | https://github.com/argonne-lcf/alcf-agent-skillset/actions/runs/50508085064 | Attempt 1 on 2026-12-19 was `action_required`. Attempt 2 on 2026-12-23 failed because `scripts/build_registry.py` rewrote `INDEX.md` from `Last built: 2026-12-19` to `2026-12-23`. The workflow ignores only `generated:` lines, which covers `skills.yaml` and not the `INDEX.md` date. The same date-only diff failed the post-merge `main` run https://github.com/argonne-lcf/alcf-agent-skillset/actions/runs/51433506971. Skill count stayed 18. No follow-up commit was made. |
+| ARIA Practices #3516 | comment already posted; no new follow-up | https://github.com/w3c/aria-practices/issues/3516 | Latest comment is from `eshaanjain26` on 2026-12-22, association `NONE`. No editor reply. The example still uses `aria-modal="true"` without `inert`. Wait for a maintainer choice. Do not post or open a pull request without approval. |
